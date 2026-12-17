@@ -33,11 +33,11 @@ class SkillController extends Controller
             'pending' => $pending,
             'approved' => Skill::approved()->count(),
             'categories' => Category::orderBy('sort_order')->get(['id', 'name']),
-            'skills' => Skill::with('categories:id,name')->withCount('freelancers')
+            'skills' => Skill::with('categories:id,name')->withCount(['freelancers', 'projects'])
                 ->where('is_approved', $tab === 'approved')
                 ->when($search !== '', fn ($q) => $q->where('name', 'like', '%'.addcslashes($search, '%_\\').'%'))
                 ->when($category, fn ($q) => $q->whereHas('categories', fn ($c) => $c->whereKey($category)))
-                ->orderByDesc('freelancers_count')->orderBy('name')
+                ->orderByRaw('freelancers_count + projects_count desc')->orderBy('name')
                 ->paginate(30)->withQueryString(),
             'names' => Skill::approved()->orderBy('name')->pluck('name'),
         ]);
@@ -65,7 +65,7 @@ class SkillController extends Controller
         return back()->with('status', $wasPending ? 'Skill approved. It is now suggested to everyone.' : 'Skill saved.');
     }
 
-    /** Moves everyone who has this skill to another one, e.g. "Larvel" → "Laravel". */
+    /** Moves every freelancer and project with this skill to another one, e.g. "Larvel" → "Laravel". */
     public function merge(Request $request, Skill $skill): RedirectResponse
     {
         $name = Str::squish((string) $request->validate(['into' => ['required', 'string', 'max:60']])['into']);
@@ -75,9 +75,11 @@ class SkillController extends Controller
         }
 
         $this->withAffectedProfiles($skill, function () use ($skill, $target) {
-            $has = DB::table('freelancer_skill')->where('skill_id', $target->id)->pluck('freelancer_profile_id');
-            DB::table('freelancer_skill')->where('skill_id', $skill->id)->whereNotIn('freelancer_profile_id', $has)->update(['skill_id' => $target->id]);
-            $skill->delete(); // people who had both keep the target
+            foreach (['freelancer_skill' => 'freelancer_profile_id', 'project_skill' => 'project_id'] as $table => $owner) {
+                $has = DB::table($table)->where('skill_id', $target->id)->pluck($owner);
+                DB::table($table)->where('skill_id', $skill->id)->whereNotIn($owner, $has)->update(['skill_id' => $target->id]);
+            }
+            $skill->delete(); // whoever had both keeps the target
         });
         AdminActivity::record('skill.merged', "Merged skill “{$skill->name}” into “{$target->name}”", $target);
 

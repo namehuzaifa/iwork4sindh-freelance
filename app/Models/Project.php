@@ -1,0 +1,164 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\Money;
+use Database\Factories\ProjectFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
+
+class Project extends Model
+{
+    /** @use HasFactory<ProjectFactory> */
+    use HasFactory;
+
+    public const OPEN = 'open';
+
+    public const CLOSED = 'closed';
+
+    public const REMOVED = 'removed';
+
+    public const STATUSES = [self::OPEN => 'Open', self::CLOSED => 'Closed', self::REMOVED => 'Removed'];
+
+    /** What a project card shows. */
+    public const CARD = ['client.clientProfile', 'skills'];
+
+    protected $fillable = [
+        'category_id', 'title', 'description', 'budget_type', 'currency', 'budget_min', 'budget_max',
+        'size', 'duration', 'experience_level', 'commitment', 'talent_scope', 'screening_question',
+    ];
+
+    protected $attributes = ['status' => self::OPEN, 'is_featured' => false];
+
+    protected function casts(): array
+    {
+        return [
+            'budget_min' => 'float', 'budget_max' => 'float', 'is_featured' => 'boolean',
+            'closed_at' => 'datetime', 'removed_at' => 'datetime',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        // The slug never changes, so shared links keep working after an edit.
+        static::creating(fn (Project $project) => $project->slug ??= static::makeSlug($project->title));
+    }
+
+    private static function makeSlug(string $title): string
+    {
+        $base = trim(Str::limit(Str::slug(str_replace('/', ' ', $title)), 80, ''), '-') ?: 'project';
+
+        do {
+            $slug = $base.'-'.Str::lower(Str::random(6));
+        } while (static::where('slug', $slug)->exists());
+
+        return $slug;
+    }
+
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function skills(): BelongsToMany
+    {
+        return $this->belongsToMany(Skill::class)->withPivot('position')->orderByPivot('position');
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(ProjectAttachment::class)->orderBy('id');
+    }
+
+    public function savedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'saved_projects');
+    }
+
+    /** @param array<int, string> $names */
+    public function syncSkillNames(array $names): void
+    {
+        $this->skills()->sync(
+            collect(Skill::idsFor($names))->mapWithKeys(fn ($id, $position) => [$id => ['position' => $position]])->all()
+        );
+    }
+
+    /** Projects that freelancers can find: open, from a client whose account is active. */
+    public function scopeOpen(Builder $query): void
+    {
+        $query->where('projects.status', self::OPEN)->whereHas('client', fn ($client) => $client->visible());
+    }
+
+    public function isOpen(): bool
+    {
+        return $this->status === self::OPEN;
+    }
+
+    public function isRemoved(): bool
+    {
+        return $this->status === self::REMOVED;
+    }
+
+    /** Closed projects stay readable for people who have the link. Removed ones are only for their owner. */
+    public function isVisibleTo(?User $user): bool
+    {
+        if ($user?->id === $this->user_id) {
+            return true;
+        }
+
+        return ! $this->isRemoved() && ! $this->client->isSuspended() && $this->client->email_verified_at !== null;
+    }
+
+    public function acceptsFreelancersFrom(?string $countryCode): bool
+    {
+        return $this->talent_scope !== 'pakistan' || $countryCode === 'PK';
+    }
+
+    /** "Rs 35,000" or "Rs 1,200 – Rs 2,000/hr" */
+    public function getBudgetLabelAttribute(): string
+    {
+        $from = Money::format($this->budget_min, $this->currency);
+
+        return $this->budget_type === 'hourly' ? "{$from} – ".Money::format($this->budget_max, $this->currency).'/hr' : $from;
+    }
+
+    public function getTypeLabelAttribute(): string
+    {
+        return config("marketplace.budget_types.{$this->budget_type}", '');
+    }
+
+    public function getSizeLabelAttribute(): string
+    {
+        return config("marketplace.project_sizes.{$this->size}", '');
+    }
+
+    public function getDurationLabelAttribute(): string
+    {
+        return config("marketplace.durations.{$this->duration}", '');
+    }
+
+    public function getLevelLabelAttribute(): string
+    {
+        return config("marketplace.levels.{$this->experience_level}", '');
+    }
+
+    public function getCommitmentLabelAttribute(): string
+    {
+        return config("marketplace.commitments.{$this->commitment}", '');
+    }
+
+    public function getTalentLabelAttribute(): string
+    {
+        return config("marketplace.talent_scopes.{$this->talent_scope}", '');
+    }
+}

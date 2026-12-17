@@ -6,7 +6,7 @@
   <h1>Verify your email</h1>
   <p class="fl-auth__sub">Enter the 6-digit code we sent to <strong>{{ $user->email }}</strong></p>
   @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
-  @if (session('otp_error'))<x-note icon="bi-exclamation-circle">{{ session('otp_error') }}</x-note>@endif
+  @if (session('otp_error'))<x-note icon="bi-exclamation-circle" warn>{{ session('otp_error') }}</x-note>@endif
   <form method="post" action="{{ route('verify.store') }}" id="otpForm" data-once>
     @csrf
     <label class="sr-only" for="code">6-digit code</label>

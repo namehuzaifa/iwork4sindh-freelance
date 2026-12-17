@@ -34,7 +34,6 @@
 .btn-danger { background: #C93B3B; border-color: #C93B3B; color: var(--white); }
 .btn-danger:hover { background: #A92E2E; border-color: #A92E2E; color: var(--white); }
 .fl-status { white-space: nowrap; }
-.fl-status--bad { color: #B23434; background: var(--danger-50); }
 
 /* Lists */
 .adm-filters { display: flex; flex-wrap: wrap; gap: var(--s-3); padding: var(--s-4) var(--s-5); border-bottom: 1px solid var(--gray-200); }
@@ -133,3 +132,6 @@
 .adm-ini { width: 40px; height: 40px; font-size: var(--fs-xs); }
 .table-wrap { position: relative; } /* keeps the hidden "Actions" headings inside the scroll area */
 .table .chip { white-space: nowrap; }
+.adm-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1280px) { .adm-grid--3 { grid-template-columns: minmax(0, 1fr); } }
+.dash__head > .row { flex-wrap: wrap; }

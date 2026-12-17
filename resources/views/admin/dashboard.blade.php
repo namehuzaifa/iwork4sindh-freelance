@@ -14,10 +14,10 @@
 @section('content')
 <div class="kpis">
   @foreach ([
-    ['bi-people', $total, 'All users', null],
-    ['bi-person-workspace', $freelancers, 'Freelancers', null],
-    ['bi-building', $clients, 'Clients', null],
-    ['bi-person-plus', $recent, 'New in 30 days', ($difference > 0 ? '+' : '').number_format($difference).' vs previous 30 days'],
+    ['bi-people', $total, 'All users', number_format($freelancers).' '.Str::plural('freelancer', $freelancers).' · '.number_format($clients).' '.Str::plural('client', $clients)],
+    ['bi-person-plus', $recent, 'New users in 30 days', ($difference > 0 ? '+' : '').number_format($difference).' vs previous 30 days'],
+    ['bi-megaphone', $openProjects, 'Open projects', number_format($newProjects).' new in 30 days'],
+    ['bi-collection', $allProjects, 'All projects', null],
   ] as [$icon, $value, $label, $note])
     <div class="card kpi"><span class="icon-box"><i class="bi {{ $icon }}"></i></span><div><strong>{{ number_format($value) }}</strong><span>{{ $label }}</span>@if ($note)<span class="adm-delta">{{ $note }}</span>@endif</div></div>
   @endforeach
@@ -55,7 +55,12 @@
     </ul>
   </section>
 </div>
-<div class="adm-grid">
+<div class="adm-grid adm-grid--3">
+  <section class="card card--flush"><div class="card__head"><h2>Latest projects</h2><a class="link-arrow" href="{{ route('admin.projects.index') }}">All projects <i class="bi bi-arrow-right"></i></a></div>
+    @forelse ($latestProjects as $project)
+      <a class="adm-mini" href="{{ route('admin.projects.show', $project) }}"><div><strong>{{ $project->title }}</strong><small>{{ $project->client->display_name }} · {{ \App\Models\Project::STATUSES[$project->status] }}</small></div><time datetime="{{ $project->created_at->toIso8601String() }}">{{ $project->created_at->diffForHumans(short: true) }}</time></a>
+    @empty<x-empty icon="bi-megaphone" title="No projects yet" />@endforelse
+  </section>
   <section class="card card--flush"><div class="card__head"><h2>Latest users</h2><a class="link-arrow" href="{{ route('admin.users.index') }}">All users <i class="bi bi-arrow-right"></i></a></div>
     @forelse ($latestUsers as $user)
       <a class="adm-mini" href="{{ route('admin.users.show', $user) }}"><x-avatar :user="$user" size="sm" /><div><strong>{{ $user->display_name }}</strong><small>{{ ucfirst($user->role) }} · {{ $user->location ?: 'No location' }}</small></div><time datetime="{{ $user->created_at->toIso8601String() }}">{{ $user->created_at->diffForHumans(short: true) }}</time></a>

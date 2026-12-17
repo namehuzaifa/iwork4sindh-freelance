@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\ContactMessage;
+use App\Models\Project;
 use App\Models\Skill;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -28,6 +29,10 @@ class DashboardController extends Controller
             'signups' => $signups,
             'recent' => $signups->sum('freelancers') + $signups->sum('clients'),
             'previous' => $previous,
+            'openProjects' => Project::open()->count(),
+            'newProjects' => Project::where('created_at', '>=', today()->subDays(self::DAYS - 1))->count(),
+            'allProjects' => Project::count(),
+            'latestProjects' => Project::with('client.clientProfile')->latest('id')->limit(5)->get(),
             'todo' => [
                 ['New messages', ContactMessage::where('status', 'new')->count(), 'bi-envelope', route('admin.messages.index', ['status' => 'new'])],
                 ['Skills to review', Skill::where('is_approved', false)->count(), 'bi-stars', route('admin.skills.index')],

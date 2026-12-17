@@ -35,8 +35,8 @@ Create an empty database called `iwork4sindh_freelance_test`, then run `php arti
 | Path | What |
 |---|---|
 | `routes/web.php`, `routes/admin.php` | Website and admin panel addresses |
-| `config/marketplace.php` | Lists and limits (experience levels, currencies, upload counts, code expiry) |
-| `app/Services` | Sign-up codes, Google check, image storage, profile strength |
+| `config/marketplace.php` | Lists and limits (experience levels, currencies, exchange rates, upload counts, code expiry) |
+| `app/Services` | Sign-up codes, Google check, image storage, profile strength, project search |
 | `app/Support/ProfileRules.php` | Validation shared by the profile wizard and editor |
 | `resources/views/layouts` | Page shells: `app` (home, profiles, dashboards), `site` (contact, FAQ, legal pages), `auth`, `admin`, all on `base` |
 | `public/assets` | CSS, JavaScript, images |
@@ -52,8 +52,8 @@ Users and admins are separate: two tables, two logins (`web` and `admin` guards)
 | 1 | Sign up, log in, email code, Google, password reset | Done |
 | 2 | Freelancer and client profiles | Done |
 | 3 | Admin panel | Done. Identity checks (KYC) come later |
-| 4 | Projects: post, browse, search | Next |
-| 5 | Find talent, saved items | |
+| 4 | Projects: post, browse, search, save | Done |
+| 5 | Find talent, saved talent, invites | Next |
 | 6 | Proposals | |
 | 7 | Offers and contracts | |
 | 8 | Project workspace | |
@@ -68,4 +68,6 @@ Screens of later modules show a "coming soon" page for now. The platform does no
 - `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` set to the real HTTPS address, `SESSION_SECURE_COOKIE=true`
 - Real SMTP settings, and the domain added in Google Cloud console
 - Do not run `DemoSeeder`
+- PHP upload limits: `upload_max_filesize` at least 25M and `post_max_size` at least 32M (project attachments)
+- Update the exchange rates (`pkr`) in `config/marketplace.php` now and then. They are only used to compare budgets in the Find Work filter
 - Settle the rights of the hero photo (see `freelance/assets/images/home/CREDITS.txt`)

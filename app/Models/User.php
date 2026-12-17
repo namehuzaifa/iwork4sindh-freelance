@@ -6,6 +6,8 @@ use App\Notifications\ResetPasswordNotification;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -73,6 +75,24 @@ class User extends Authenticatable
     public function emailOtp(): HasOne
     {
         return $this->hasOne(EmailOtp::class);
+    }
+
+    /** Projects posted by a client. */
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
+    }
+
+    /** Projects a freelancer saved for later. */
+    public function savedProjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class, 'saved_projects')->withPivot('created_at');
+    }
+
+    /** Read once per page: every project card asks for it. */
+    public function hasSaved(Project $project): bool
+    {
+        return once(fn () => $this->savedProjects()->pluck('projects.id'))->contains($project->id);
     }
 
     public function isFreelancer(): bool

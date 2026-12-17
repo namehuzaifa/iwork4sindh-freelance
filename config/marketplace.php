@@ -2,10 +2,12 @@
 
 /* Fixed option lists used by forms, validation and display. */
 return [
+    /* "pkr" is the approximate value of one unit in rupees (State Bank of Pakistan, 14 December 2026). It is only used
+       to compare budgets in different currencies, never to change an amount. Update it now and then. */
     'currencies' => [
-        'PKR' => ['symbol' => 'Rs', 'label' => 'Pakistani Rupee'],
-        'USD' => ['symbol' => '$', 'label' => 'US Dollar'],
-        'EUR' => ['symbol' => '€', 'label' => 'Euro'],
+        'PKR' => ['symbol' => 'Rs', 'label' => 'Pakistani Rupee', 'pkr' => 1],
+        'USD' => ['symbol' => '$', 'label' => 'US Dollar', 'pkr' => 276],
+        'EUR' => ['symbol' => '€', 'label' => 'Euro', 'pkr' => 298],
     ],
 
     'levels' => ['entry' => 'Entry level', 'intermediate' => 'Intermediate', 'expert' => 'Expert'],
@@ -16,6 +18,18 @@ return [
         'as_needed' => 'As needed — open to offers',
         'unavailable' => 'Not available right now',
     ],
+
+    /* Projects */
+    'budget_types' => ['fixed' => 'Fixed price', 'hourly' => 'Hourly'],
+    'project_sizes' => ['small' => 'Small', 'medium' => 'Medium', 'large' => 'Large'],
+    'durations' => [
+        'under_1_month' => 'Less than 1 month', '1_to_3_months' => '1 to 3 months',
+        '3_to_6_months' => '3 to 6 months', 'over_6_months' => 'More than 6 months',
+    ],
+    'commitments' => ['part_time' => 'Less than 30 hrs/week', 'full_time' => 'More than 30 hrs/week'],
+    'talent_scopes' => ['worldwide' => 'Worldwide', 'pakistan' => 'Pakistan only'],
+    /* Budget filter of "Find Work", in US dollars: [from, to). */
+    'budget_bands' => ['under-100' => [0, 100], '100-500' => [100, 500], '500-1000' => [500, 1000], 'over-1000' => [1000, null]],
 
     'language_levels' => ['Basic', 'Conversational', 'Fluent', 'Native'],
 
@@ -40,6 +54,7 @@ return [
 
     'limits' => [
         'skills_min' => 3, 'skills_max' => 15, 'portfolio' => 12, 'portfolio_images' => 5,
+        'project_skills' => 10, 'project_files' => 5, 'project_files_mb' => 25,
         'experiences' => 20, 'educations' => 10, 'certifications' => 20, 'languages' => 15,
     ],
 

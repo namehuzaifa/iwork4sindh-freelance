@@ -16,7 +16,7 @@ class CategoryController extends Controller
     public function index(): View
     {
         return view('admin.categories', [
-            'categories' => Category::withCount(['freelancers', 'skills'])->orderBy('sort_order')->orderBy('name')->get(),
+            'categories' => Category::withCount(['freelancers', 'projects', 'skills'])->orderBy('sort_order')->orderBy('name')->get(),
         ]);
     }
 
@@ -40,8 +40,8 @@ class CategoryController extends Controller
 
     public function destroy(Category $category): RedirectResponse
     {
-        if ($category->freelancers()->exists()) {
-            return back()->with('error', 'Freelancers use this category, so it cannot be deleted. Hide it instead.');
+        if ($category->freelancers()->exists() || $category->projects()->exists()) {
+            return back()->with('error', 'Freelancers or projects use this category, so it cannot be deleted. Hide it instead.');
         }
         $category->delete();
         AdminActivity::record('category.deleted', "Deleted category “{$category->name}”");

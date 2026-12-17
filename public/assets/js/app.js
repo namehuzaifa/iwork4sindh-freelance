@@ -18,14 +18,14 @@ window.FL = window.FL || {};
     const digits = Number.isInteger(value) ? 0 : 2;
     return `${APP.currencies[currency]}${currency === 'PKR' ? ' ' : ''}${value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
   };
-  FL.toast = (message) => {
+  FL.toast = (message, type = 'ok') => {
     let toast = document.getElementById('flToast');
     if (!toast) {
       toast = document.createElement('div');
       toast.id = 'flToast'; toast.className = 'fl-toast'; toast.setAttribute('role', 'status');
       document.body.appendChild(toast);
     }
-    toast.innerHTML = `<i class="bi bi-check-circle-fill"></i>${FL.esc(message)}`;
+    toast.innerHTML = `<i class="bi ${type === 'ok' ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill'}"></i>${FL.esc(message)}`;
     toast.classList.add('is-on');
     clearTimeout(toast.timer);
     toast.timer = setTimeout(() => toast.classList.remove('is-on'), 3000);
@@ -175,6 +175,88 @@ window.FL = window.FL || {};
       <input class="input mt-4" data-city-other="${id}" placeholder="Type your city" aria-label="Type your city" maxlength="120" hidden>
       <input type="hidden" data-city-value="${id}" value="${FL.esc(city)}"></div>`;
   FL.city = (id, root = document) => $(`input[data-city-value="${id}"]`, root).value;
+
+  /* ---------- Skill tags with suggestions ----------
+     Returns { values(), refresh() }. refresh() redraws the suggestions after the category changed. */
+  FL.skillPicker = (root, { skills: initial = [], max, suggestions, onChange = () => {} }) => {
+    const skills = [...initial];
+    root.innerHTML = `<div class="fl-tags-input"><input type="text" placeholder="Type any skill" aria-label="Add a skill" maxlength="60"></div>
+      <button class="btn btn-outline btn-sm mt-4" type="button" data-add-typed><i class="bi bi-plus-lg"></i>Add skill</button>
+      <p class="help mb-0 mt-2" aria-live="polite"></p><div class="fl-suggest"></div>`;
+    const box = $('.fl-tags-input', root), input = $('input', root), hint = $('.help', root), suggest = $('.fl-suggest', root);
+    const has = (name) => skills.some(s => s.toLowerCase() === name.toLowerCase());
+    const draw = () => {
+      $$('.fl-tag', box).forEach(t => t.remove());
+      input.insertAdjacentHTML('beforebegin', skills.map((s, i) => `<span class="fl-tag">${FL.esc(s)}<button type="button" data-remove="${i}" aria-label="Remove ${FL.esc(s)}"><i class="bi bi-x"></i></button></span>`).join(''));
+      suggest.innerHTML = suggestions().filter(s => !has(s)).slice(0, 10).map(s => `<button type="button" data-suggest="${FL.esc(s)}"><i class="bi bi-plus"></i> ${FL.esc(s)}</button>`).join('');
+    };
+    const add = (value) => {
+      const name = value.replace(/\s+/g, ' ').trim();
+      if (!name) return;
+      if (has(name)) hint.textContent = 'That skill is already added.';
+      else if (skills.length >= max) hint.textContent = `You can add up to ${max} skills. Remove one to add another.`;
+      else { skills.push(name); hint.textContent = ''; onChange(); }
+      draw();
+    };
+    const addTyped = () => { input.value.split(',').forEach(add); input.value = ''; };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTyped(); } });
+    $('[data-add-typed]', root).addEventListener('click', () => { addTyped(); input.focus(); });
+    box.addEventListener('click', (e) => { const r = e.target.closest('[data-remove]'); if (r) { skills.splice(Number(r.dataset.remove), 1); hint.textContent = ''; onChange(); draw(); } else input.focus(); });
+    suggest.addEventListener('click', (e) => { const s = e.target.closest('[data-suggest]'); if (s) add(s.dataset.suggest); });
+    draw();
+    return { refresh: draw, values: () => { addTyped(); return [...skills]; } };
+  };
+
+  /* ---------- Filters that update the list without reloading the page ----------
+     <form data-live="resultsId">. Without JavaScript the form still works as a normal search. */
+  $$('form[data-live]').forEach(form => {
+    const target = form.dataset.live, panel = $('.filters', form) || form, scrim = $('.filters-scrim');
+    let running = null;
+    const setPanel = (open) => { panel.classList.toggle('is-open', open); if (scrim) scrim.hidden = !open; document.body.style.overflow = open ? 'hidden' : ''; };
+    const load = async () => {
+      const query = new URLSearchParams([...new FormData(form)].filter(([, value]) => value !== ''));
+      const url = `${form.action}${query.size ? `?${query}` : ''}`;
+      running?.abort();
+      const request = running = new AbortController();
+      const list = document.getElementById(target);
+      list.setAttribute('aria-busy', 'true');
+      try {
+        const response = await fetch(url, { signal: request.signal, headers: { Accept: 'text/html' } });
+        if (!response.ok) throw new Error(`Search failed (${response.status})`);
+        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        list.innerHTML = page.getElementById(target).innerHTML;
+        history.replaceState(null, '', url);
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+        console.error(error);
+        FL.toast('The list could not be updated. Please try again.', 'error');
+      }
+      if (running === request) list.removeAttribute('aria-busy');
+    };
+    form.addEventListener('change', (e) => { if (e.target.type !== 'search' && e.target.type !== 'text') load(); });
+    form.addEventListener('submit', (e) => { e.preventDefault(); setPanel(false); load(); });
+    $$('[data-filter-open]').forEach(b => b.addEventListener('click', () => setPanel(true)));
+    $$('[data-filter-close]').forEach(b => b.addEventListener('click', () => setPanel(false)));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel.classList.contains('is-open')) setPanel(false); });
+  });
+
+  /* ---------- Heart buttons: <button data-save="address" aria-pressed="false"> ---------- */
+  document.addEventListener('click', async (e) => {
+    const button = e.target.closest('[data-save]');
+    if (!button || button.disabled) return;
+    const saved = button.getAttribute('aria-pressed') !== 'true';
+    button.disabled = true;
+    try {
+      await FL.request(saved ? 'PUT' : 'DELETE', button.dataset.save);
+      button.setAttribute('aria-pressed', String(saved));
+      button.classList.toggle('is-on', saved);
+      $('i', button).className = `bi ${saved ? 'bi-heart-fill' : 'bi-heart'}`;
+      const text = $('[data-save-text]', button);
+      if (text) text.textContent = saved ? 'Saved' : 'Save project'; else button.setAttribute('aria-label', saved ? 'Remove from saved' : 'Save');
+      FL.toast(saved ? 'Saved. Find it under “Saved projects”.' : 'Removed from your saved projects.');
+    } catch (error) { FL.toast(error.message, 'error'); }
+    button.disabled = false;
+  });
 
   /* ---------- Header menus ---------- */
   const dropdowns = $$('[data-dd]');

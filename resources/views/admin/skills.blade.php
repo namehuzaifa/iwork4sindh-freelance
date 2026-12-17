@@ -15,21 +15,23 @@
     <button class="btn btn-primary btn-sm" type="submit">Search</button>
   </form>
   @if ($skills->isEmpty())
-    <x-empty icon="bi-stars" :title="$tab === 'pending' ? 'Nothing to review' : 'No skills found'" :text="$tab === 'pending' ? 'New skills typed by freelancers will appear here.' : 'Try another search.'" />
+    <x-empty icon="bi-stars" :title="$tab === 'pending' ? 'Nothing to review' : 'No skills found'" :text="$tab === 'pending' ? 'New skills typed by freelancers and clients will appear here.' : 'Try another search.'" />
   @else
     <div class="table-wrap"><table class="table">
-      <thead><tr><th>Skill</th><th>Categories</th><th class="num">Freelancers</th><th>Added</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <thead><tr><th>Skill</th><th>Categories</th><th class="num">Freelancers</th><th class="num">Projects</th><th>Added</th><th><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>
         @foreach ($skills as $skill)
           @php
             $values = ['_action' => route('admin.skills.update', $skill), '_method' => 'PUT', 'name' => $skill->name, 'categories' => $skill->categories->pluck('id')];
             $mergeValues = ['_action' => route('admin.skills.merge', $skill), 'into' => '', '$text' => ['skill' => $skill->name]];
-            $warning = "Delete “{$skill->name}”?".($skill->freelancers_count ? " It will be removed from {$skill->freelancers_count} ".Str::plural('profile', $skill->freelancers_count).'.' : '');
+            $used = $skill->freelancers_count + $skill->projects_count;
+            $warning = "Delete “{$skill->name}”?".($used ? " It will be removed from {$used} ".($used === 1 ? 'profile or project.' : 'profiles and projects.') : '');
           @endphp
           <tr>
             <td><strong>{{ $skill->name }}</strong></td>
             <td>@forelse ($skill->categories as $category)<span class="chip chip--sm">{{ $category->name }}</span>@empty<span class="adm-none">None</span>@endforelse</td>
             <td class="num">{{ $skill->freelancers_count }}</td>
+            <td class="num">{{ $skill->projects_count }}</td>
             <td class="nowrap">{{ $skill->created_at?->format('j M Y') }}</td>
             <td><div class="adm-actions">
               <button class="btn btn-sm {{ $skill->is_approved ? 'btn-soft' : 'btn-primary' }}" type="button" data-modal-open="skill" data-fill="{{ json_encode($values) }}">{{ $skill->is_approved ? 'Edit' : 'Approve' }}</button>
@@ -49,7 +51,7 @@
   <div class="field"><span class="label">Suggest it in these categories</span><div class="adm-checks">@foreach ($categories as $category)<label class="check"><input type="checkbox" name="categories[]" value="{{ $category->id }}"> {{ $category->name }}</label>@endforeach</div></div>
 </x-admin.modal>
 <x-admin.modal id="merge" title="Merge skills" submit="Merge">
-  <p class="text-muted mb-0">Everyone with “<strong data-text="skill">this skill</strong>” will get the skill you choose, and the old name will be deleted. This cannot be undone.</p>
+  <p class="text-muted mb-0">Every profile and project with “<strong data-text="skill">this skill</strong>” will get the skill you choose, and the old name will be deleted. This cannot be undone.</p>
   <div class="field"><label class="label" for="mergeInto">Merge into <span class="req">*</span></label><input class="input" id="mergeInto" name="into" list="skillNames" autocomplete="off" placeholder="Start typing an approved skill" required><datalist id="skillNames">@foreach ($names as $name)<option value="{{ $name }}"></option>@endforeach</datalist></div>
 </x-admin.modal>
 @endsection

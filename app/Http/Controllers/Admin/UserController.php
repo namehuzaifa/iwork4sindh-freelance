@@ -29,7 +29,7 @@ class UserController extends Controller
 
     public function show(User $user): View
     {
-        $user->load(['clientProfile', 'freelancerProfile' => fn ($q) => $q->with(FreelancerProfile::DETAILS)]);
+        $user->loadCount('projects')->load(['clientProfile', 'freelancerProfile' => fn ($q) => $q->with(FreelancerProfile::DETAILS)]);
 
         return view('admin.users.show', [
             'user' => $user,

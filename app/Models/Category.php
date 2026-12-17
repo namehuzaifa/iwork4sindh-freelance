@@ -26,6 +26,11 @@ class Category extends Model
         return $this->hasMany(FreelancerProfile::class);
     }
 
+    public function projects(): HasMany
+    {
+        return $this->hasMany(Project::class);
+    }
+
     public function scopeActive(Builder $query): void
     {
         $query->where('is_active', true)->orderBy('sort_order')->orderBy('name');

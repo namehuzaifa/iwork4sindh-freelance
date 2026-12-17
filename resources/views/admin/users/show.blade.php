@@ -54,6 +54,7 @@
         <dl class="adm-dl">
           <dt>Name</dt><dd>{{ $client->display_name }}</dd>
           <dt>Type</dt><dd>{{ ucfirst($client->account_type) }}</dd>
+          <dt>Projects</dt><dd>@if ($user->projects_count)<a href="{{ route('admin.projects.index', ['client' => $user->id]) }}">{{ $user->projects_count }} {{ Str::plural('project', $user->projects_count) }}</a>@else None yet @endif</dd>
           <dt>Industry</dt><dd>{{ $client->industry ?: '—' }}</dd>
           <dt>Size</dt><dd>{{ $client->company_size ?: '—' }}</dd>
           <dt>Website</dt><dd>@if ($client->website)<a href="{{ $client->website }}" target="_blank" rel="noopener noreferrer nofollow">{{ $client->website }}</a>@else — @endif</dd>

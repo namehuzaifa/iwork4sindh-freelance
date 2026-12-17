@@ -26,6 +26,11 @@ class Skill extends Model
         return $this->belongsToMany(FreelancerProfile::class, 'freelancer_skill');
     }
 
+    public function projects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class);
+    }
+
     public function scopeApproved(Builder $query): void
     {
         $query->where('is_approved', true);

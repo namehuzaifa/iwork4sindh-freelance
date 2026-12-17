@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\FreelancerProfile;
+use App\Models\Project;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -24,7 +25,10 @@ class PublicProfileController extends Controller
         $own = (bool) $request->user()?->is($user);
         abort_unless($own || $profile->completed_at, 404);
 
-        return view('client.show', ['user' => $user, 'profile' => $profile, 'own' => $own]);
+        return view('client.show', [
+            'user' => $user, 'profile' => $profile, 'own' => $own,
+            'projects' => $user->projects()->open()->with(Project::CARD)->latest()->latest('id')->paginate(10),
+        ]);
     }
 
     private function find(string $slug, string $role): User

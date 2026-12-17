@@ -12,4 +12,10 @@ class Money
 
         return $symbol.($currency === 'PKR' ? ' ' : '').number_format($amount, $decimals);
     }
+
+    /** Approximate value in another currency, for comparing budgets only. */
+    public static function convert(float|int $amount, string $from, string $to): float
+    {
+        return $amount * config("marketplace.currencies.{$from}.pkr") / config("marketplace.currencies.{$to}.pkr");
+    }
 }

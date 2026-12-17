@@ -8,6 +8,7 @@
   $menu = [
       ['Dashboard', 'admin.dashboard', 'admin.dashboard', 'bi-grid-1x2', 0, false],
       ['Users', 'admin.users.index', 'admin.users.*', 'bi-people', 0, false],
+      ['Projects', 'admin.projects.index', 'admin.projects.*', 'bi-megaphone', 0, false],
       ['Categories', 'admin.categories.index', 'admin.categories.*', 'bi-tags', 0, false],
       ['Skills', 'admin.skills.index', 'admin.skills.*', 'bi-stars', \App\Models\Skill::where('is_approved', false)->count(), false],
       ['Messages', 'admin.messages.index', 'admin.messages.*', 'bi-envelope', \App\Models\ContactMessage::where('status', 'new')->count(), false],

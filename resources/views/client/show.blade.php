@@ -14,7 +14,11 @@
     <div class="fl-layout fl-layout--right">
       <div class="stack">
         <div class="card prose"><h2>About</h2><p class="pre-line">{{ $profile->about }}</p></div>
-        <div class="card"><h2 class="card-title">Open projects</h2><x-empty icon="bi-megaphone" title="No open projects" text="Projects from this client will appear here." /></div>
+        @if ($projects->isEmpty())
+          <div class="card"><h2 class="card-title">Open projects</h2><x-empty icon="bi-megaphone" title="No open projects" text="Projects from this client will appear here." /></div>
+        @else
+          <div><h2 class="mb-4" style="font-size:var(--fs-xl)">Open projects ({{ $projects->total() }})</h2><div class="fl-feed">@foreach ($projects as $project)<x-project-card :project="$project" />@endforeach</div>{{ $projects->links() }}</div>
+        @endif
       </div>
       <aside class="fl-side"><div class="card"><h2 class="card-title tag-title">Contact person</h2><ul class="fl-qa"><li><i class="bi bi-person"></i>{{ $profile->contact_name ?: $user->full_name }}</li>@if ($profile->contact_role)<li><i class="bi bi-briefcase"></i>{{ $profile->contact_role }}</li>@endif</ul></div></aside>
     </div>

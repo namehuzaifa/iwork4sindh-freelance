@@ -36,6 +36,11 @@
         <div class="card card--flush"><div class="card__head"><h2>Active projects</h2></div>
           <x-empty icon="bi-kanban" title="No active projects yet" text="When a client’s offer is accepted, the project will appear here."><a class="btn btn-outline btn-sm" href="{{ route('find-work') }}">Browse projects</a></x-empty>
         </div>
+        @if ($matches->isNotEmpty())
+          <div><div class="row-between mb-4"><h2 style="font-size:var(--fs-xl);margin:0">Best matches for you</h2><a class="link-arrow" href="{{ route('find-work') }}">See all <i class="bi bi-arrow-right"></i></a></div>
+            <div class="fl-feed">@foreach ($matches as $project)<x-project-card :project="$project" />@endforeach</div>
+          </div>
+        @endif
       </div>
       <aside class="fl-side">
         <div class="card">

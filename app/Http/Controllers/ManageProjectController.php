@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\ProjectRequest;
+use App\Models\Category;
+use App\Models\Project;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+/** A client posts, edits, closes and reopens their own projects. */
+class ManageProjectController extends Controller
+{
+    public function create(Request $request): View|RedirectResponse
+    {
+        if (! $request->user()->hasProfile()) {
+            return redirect()->route('client.profile.edit')->with('status', 'Complete your client profile first. Freelancers see it next to your project.');
+        }
+
+        return $this->form(new Project([
+            'budget_type' => 'fixed', 'currency' => 'PKR', 'size' => 'small', 'duration' => 'under_1_month',
+            'experience_level' => 'entry', 'commitment' => 'part_time', 'talent_scope' => 'worldwide',
+        ]));
+    }
+
+    public function store(ProjectRequest $request): JsonResponse
+    {
+        abort_unless($request->user()->hasProfile(), 403, 'Complete your client profile first.');
+        $this->save($request, $request->user()->projects()->make());
+        $request->session()->flash('status', 'Your project is live. Freelancers can find it now.');
+
+        return response()->json(['redirect' => route('dashboard')]);
+    }
+
+    public function edit(Request $request, Project $project): View
+    {
+        $this->authorizeOwner($request, $project);
+
+        return $this->form($project->load(['skills', 'category', 'attachments']));
+    }
+
+    public function update(ProjectRequest $request, Project $project): JsonResponse
+    {
+        $this->authorizeOwner($request, $project);
+        $this->save($request, $project);
+        $request->session()->flash('status', 'Your changes are saved.');
+
+        return response()->json(['redirect' => route('projects.show', $project)]);
+    }
+
+    public function close(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorizeOwner($request, $project);
+        if ($project->isOpen()) {
+            $project->forceFill(['status' => Project::CLOSED, 'closed_at' => now()])->save();
+        }
+
+        return back()->with('status', 'The project is closed. Freelancers no longer see it in search.');
+    }
+
+    public function reopen(Request $request, Project $project): RedirectResponse
+    {
+        $this->authorizeOwner($request, $project);
+        $project->forceFill(['status' => Project::OPEN, 'closed_at' => null])->save();
+
+        return back()->with('status', 'The project is open again.');
+    }
+
+    private function form(Project $project): View
+    {
+        return view('projects.form', [
+            'project' => $project,
+            'categories' => Category::where(fn ($q) => $q->where('is_active', true)->orWhere('id', $project->category_id))
+                ->orderBy('sort_order')->orderBy('name')
+                ->with(['skills' => fn ($q) => $q->approved()->orderBy('skills.id')])->get(),
+        ]);
+    }
+
+    private function save(ProjectRequest $request, Project $project): void
+    {
+        $data = $request->validated();
+        $project->fill(Arr::except($data, ['category', 'skills', 'files', 'remove_files']));
+        $project->category_id = Category::where('slug', $data['category'])->value('id');
+
+        DB::transaction(function () use ($project, $data) {
+            $project->save();
+            $project->syncSkillNames($data['skills']);
+            $project->attachments()->createMany(array_map(fn (UploadedFile $file) => [
+                'name' => mb_substr($file->getClientOriginalName(), -200),
+                'path' => $file->store('project-files', 'local'),
+                'size' => $file->getSize(),
+            ], $data['files'] ?? []));
+        });
+        // After the save: a deleted file cannot be brought back if the save fails.
+        $project->attachments()->whereKey($data['remove_files'] ?? [])->get()->each->delete();
+    }
+
+    /** Other people's projects "do not exist" here. A project an admin removed is locked for its owner too. */
+    private function authorizeOwner(Request $request, Project $project): void
+    {
+        abort_unless($project->user_id === $request->user()->id, 404);
+        abort_if($project->isRemoved(), 403, 'This project was removed by our team and cannot be changed.');
+    }
+}

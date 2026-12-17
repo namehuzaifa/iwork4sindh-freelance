@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Category;
 use App\Models\Country;
+use App\Models\Project;
 use App\Models\User;
 use App\Services\ProfileStrength;
 use Illuminate\Database\Seeder;
@@ -69,6 +70,24 @@ class DemoSeeder extends Seeder
                 'about' => "{$c['name']} hires freelancers on iWork4Sindh for projects across design, development and content.",
                 'completed_at' => now(),
             ]);
+        }
+
+        $this->projects();
+    }
+
+    private function projects(): void
+    {
+        foreach ($this->data('demo_projects') as $item) {
+            $client = User::where('email', "{$item['client']}@demo.test")->first();
+            if (! $client || $client->projects()->where('title', $item['title'])->exists()) {
+                continue;
+            }
+            $project = $client->projects()->make(collect($item)->only((new Project)->getFillable())->all());
+            $project->category_id = Category::where('slug', $item['category'])->value('id');
+            $project->is_featured = $item['featured'];
+            $project->created_at = now()->subHours($item['hours_ago']);
+            $project->save();
+            $project->syncSkillNames($item['skills']);
         }
     }
 

@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Project;
+use App\Models\User;
+use App\Support\Money;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+
+/** Search, filters and ordering of "Find Work". */
+class ProjectSearch
+{
+    /** URL parameter => [database column, option list] */
+    private const CHOICES = [
+        'type' => ['budget_type', 'budget_types'],
+        'level' => ['experience_level', 'levels'],
+        'duration' => ['duration', 'durations'],
+        'talent' => ['talent_scope', 'talent_scopes'],
+    ];
+
+    /** Reads the filters from the address. Anything unknown is ignored. */
+    public function filters(Request $request): array
+    {
+        $text = fn (string $key) => is_string($request->query($key)) ? trim($request->query($key)) : '';
+        $list = fn (string $key, string $options) => array_values(array_intersect(
+            array_filter(Arr::wrap($request->query($key)), 'is_string'), array_keys(config("marketplace.{$options}"))
+        ));
+
+        $filters = [
+            'q' => mb_substr($text('q'), 0, 100),
+            'cat' => $text('cat'),
+            'country' => $text('country'),
+            'budget' => $list('budget', 'budget_bands'),
+        ];
+        foreach (self::CHOICES as $key => [, $options]) {
+            $filters[$key] = $list($key, $options);
+        }
+
+        return $filters;
+    }
+
+    public function query(array $filters): Builder
+    {
+        $query = Project::open();
+
+        // Every word has to appear somewhere: in the title, the description or a skill.
+        foreach (array_slice(preg_split('/\s+/u', $filters['q'], -1, PREG_SPLIT_NO_EMPTY), 0, 6) as $word) {
+            $like = '%'.addcslashes($word, '%_\\').'%';
+            $query->where(fn (Builder $q) => $q
+                ->where('title', 'like', $like)
+                ->orWhere('description', 'like', $like)
+                ->orWhereHas('skills', fn ($skill) => $skill->where('name', 'like', $like)));
+        }
+        if ($filters['cat'] !== '') {
+            $query->whereHas('category', fn ($category) => $category->where('slug', $filters['cat']));
+        }
+        if ($filters['country'] !== '') {
+            $query->whereHas('client', fn ($client) => $client->where('country_code', $filters['country']));
+        }
+        foreach (self::CHOICES as $key => [$column]) {
+            $query->when($filters[$key], fn (Builder $q, $values) => $q->whereIn($column, $values));
+        }
+        $query->when($filters['budget'], fn (Builder $q, $bands) => $this->whereBudget($q, $bands));
+
+        return $query;
+    }
+
+    /** Projects that fit a freelancer come first: same category, then the number of shared skills. Others see featured projects first. */
+    public function bestFirst(Builder $query, ?User $user): Builder
+    {
+        if ($user?->isFreelancer() && $profile = $user->freelancerProfile) {
+            if ($user->country_code !== 'PK') {
+                $query->orderByRaw("talent_scope = 'pakistan'"); // they cannot apply to these, so they go last
+            }
+            $query->withCount(['skills as shared_skills' => fn ($skill) => $skill->whereKey($profile->skills->modelKeys())])
+                ->orderByRaw('shared_skills + if(projects.category_id = ?, 2, 0) desc', [(int) $profile->category_id]);
+        }
+
+        return $query->orderByDesc('is_featured')->latest()->latest('id');
+    }
+
+    /** The bands are in US dollars, so each one is converted to every currency a project can use. */
+    private function whereBudget(Builder $query, array $bands): void
+    {
+        $query->where('budget_type', 'fixed')->where(function (Builder $query) use ($bands) {
+            foreach ($bands as $band) {
+                [$from, $to] = config("marketplace.budget_bands.{$band}");
+                foreach (array_keys(config('marketplace.currencies')) as $currency) {
+                    $query->orWhere(fn (Builder $q) => $q->where('currency', $currency)
+                        ->where('budget_min', '>=', Money::convert($from, 'USD', $currency))
+                        ->when($to, fn ($q) => $q->where('budget_min', '<', Money::convert($to, 'USD', $currency))));
+                }
+            }
+        });
+    }
+}

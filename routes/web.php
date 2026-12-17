@@ -9,10 +9,13 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\ManageProjectController;
 use App\Http\Controllers\Profile\ClientProfileController;
 use App\Http\Controllers\Profile\FreelancerProfileController;
 use App\Http\Controllers\Profile\ProfileItemController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\PublicProfileController;
+use App\Http\Controllers\SavedProjectController;
 use Illuminate\Support\Facades\Route;
 
 /* ---------- Public pages ---------- */
@@ -27,6 +30,9 @@ Route::get('/locations/{country}/cities', [LocationController::class, 'cities'])
 Route::get('/freelancers/{slug}', [PublicProfileController::class, 'freelancer'])->name('freelancers.show');
 Route::get('/clients/{slug}', [PublicProfileController::class, 'client'])->name('clients.show');
 Route::get('/certificates/{certification}', [ProfileItemController::class, 'certificate'])->name('certificates.show');
+Route::get('/find-work', [ProjectController::class, 'index'])->name('find-work');
+Route::get('/projects/{project:slug}', [ProjectController::class, 'show'])->name('projects.show');
+Route::get('/project-files/{attachment}', [ProjectController::class, 'file'])->name('projects.file');
 
 /* ---------- Sign up, log in ----------
    Limits are per internet address and 10 minutes. The last word gives each form its own counter: without it Laravel
@@ -75,18 +81,29 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:client')->group(function () {
         Route::get('/company-profile', [ClientProfileController::class, 'edit'])->name('client.profile.edit');
         Route::put('/company-profile', [ClientProfileController::class, 'update'])->name('client.profile.update');
+
+        Route::get('/post-project', [ManageProjectController::class, 'create'])->name('post-project');
+        Route::post('/projects', [ManageProjectController::class, 'store'])->middleware('throttle:20,60,post-project')->name('projects.store');
+        Route::get('/projects/{project:slug}/edit', [ManageProjectController::class, 'edit'])->name('projects.edit');
+        Route::put('/projects/{project:slug}', [ManageProjectController::class, 'update'])->name('projects.update');
+        Route::post('/projects/{project:slug}/close', [ManageProjectController::class, 'close'])->name('projects.close');
+        Route::post('/projects/{project:slug}/reopen', [ManageProjectController::class, 'reopen'])->name('projects.reopen');
+    });
+
+    Route::get('/saved', [SavedProjectController::class, 'index'])->name('saved');
+    Route::middleware('role:freelancer')->group(function () {
+        Route::put('/projects/{project:slug}/save', [SavedProjectController::class, 'store'])->name('projects.save');
+        Route::delete('/projects/{project:slug}/save', [SavedProjectController::class, 'destroy'])->name('projects.unsave');
     });
 });
 
 /* ---------- Screens of the next modules. Each one is replaced by its real route when that module is built. ---------- */
-Route::view('/find-work', 'pages.coming-soon', ['title' => 'Find Work'])->name('find-work');
 Route::view('/find-talent', 'pages.coming-soon', ['title' => 'Find Talent'])->name('find-talent');
 Route::middleware('auth')->group(function () {
-    Route::view('/saved', 'pages.coming-soon', ['title' => 'Saved'])->name('saved');
     Route::view('/workspace', 'pages.coming-soon', ['title' => 'Project workspace'])->name('workspace');
     Route::view('/messages', 'pages.coming-soon', ['title' => 'Messages'])->name('messages');
     Route::view('/notifications', 'pages.coming-soon', ['title' => 'Notifications'])->name('notifications');
     Route::view('/settings', 'pages.coming-soon', ['title' => 'Settings'])->name('settings');
     Route::view('/proposals', 'pages.coming-soon', ['title' => 'Proposals & offers'])->middleware('role:freelancer')->name('proposals');
-    Route::view('/post-project', 'pages.coming-soon', ['title' => 'Post a project'])->middleware('role:client')->name('post-project');
+    Route::view('/projects/{slug}/proposal', 'pages.coming-soon', ['title' => 'Sending proposals'])->middleware('role:freelancer')->name('proposals.create');
 });

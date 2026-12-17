@@ -85,35 +85,9 @@
     return '';
   };
 
-  /* Skill tags with suggestions. Returns { values(), refresh() }. */
-  const skillPicker = (root, initial, category) => {
-    const skills = [...initial];
-    root.innerHTML = `<div class="fl-tags-input"><input type="text" placeholder="Type any skill" aria-label="Add a skill" maxlength="60"></div>
-      <button class="btn btn-outline btn-sm mt-4" type="button" data-add-typed><i class="bi bi-plus-lg"></i>Add skill</button>
-      <p class="help mb-0 mt-2" aria-live="polite"></p><div class="fl-suggest"></div>`;
-    const box = $('.fl-tags-input', root), input = $('input', root), hint = $('.help', root), suggest = $('.fl-suggest', root);
-    const has = (name) => skills.some(s => s.toLowerCase() === name.toLowerCase());
-    const draw = () => {
-      $$('.fl-tag', box).forEach(t => t.remove());
-      input.insertAdjacentHTML('beforebegin', skills.map((s, i) => `<span class="fl-tag">${esc(s)}<button type="button" data-remove="${i}" aria-label="Remove ${esc(s)}"><i class="bi bi-x"></i></button></span>`).join(''));
-      suggest.innerHTML = (P.suggestions[category()] || []).filter(s => !has(s)).slice(0, 10).map(s => `<button type="button" data-suggest="${esc(s)}"><i class="bi bi-plus"></i> ${esc(s)}</button>`).join('');
-    };
-    const add = (value) => {
-      const name = value.replace(/\s+/g, ' ').trim();
-      if (!name) return;
-      if (has(name)) hint.textContent = 'That skill is already added.';
-      else if (skills.length >= P.limits.skills_max) hint.textContent = `You can add up to ${P.limits.skills_max} skills. Remove one to add another.`;
-      else { skills.push(name); hint.textContent = ''; }
-      draw();
-    };
-    const addTyped = () => { input.value.split(',').forEach(add); input.value = ''; };
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTyped(); } });
-    $('[data-add-typed]', root).addEventListener('click', () => { addTyped(); input.focus(); });
-    box.addEventListener('click', (e) => { const r = e.target.closest('[data-remove]'); if (r) { skills.splice(Number(r.dataset.remove), 1); hint.textContent = ''; draw(); } else input.focus(); });
-    suggest.addEventListener('click', (e) => { const s = e.target.closest('[data-suggest]'); if (s) add(s.dataset.suggest); });
-    draw();
-    return { refresh: draw, values: () => { addTyped(); return [...skills]; } };
-  };
+  const skillPicker = (root, initial, category) => FL.skillPicker(root, {
+    skills: initial, max: P.limits.skills_max, suggestions: () => P.suggestions[category()] || [],
+  });
 
   if ($('#wizard')) wizard();
   if ($('#editForm')) editor();

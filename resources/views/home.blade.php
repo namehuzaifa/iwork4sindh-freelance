@@ -111,7 +111,7 @@
           <a class="btn btn-outline btn-sm" href="{{ route('find-work') }}">All projects <i class="bi bi-arrow-right"></i></a>
         </div>
         <div class="hx-cats hx-stagger">
-          @php $busiest = max(1, $categories->max('freelancers_count')); @endphp
+          @php $busiest = max(1, $categories->max('projects_count')); @endphp
           @foreach ($categories as $category)
             <a class="hx-cat reveal" style="--i:{{ $loop->index }}" href="{{ route('find-work', ['cat' => $category->slug]) }}">
               <span class="hx-cat__seal" aria-hidden="true"></span>
@@ -121,8 +121,8 @@
                 @foreach ($category->skills->take(2) as $skill)<em>{{ $skill->name }}</em>@endforeach
                 @if ($category->skills->count() > 2)<em class="is-more">+{{ $category->skills->count() - 2 }}</em>@endif
               </span>
-              <span class="hx-cat__foot"><span><b>{{ number_format($category->freelancers_count) }}</b> {{ Str::plural('freelancer', $category->freelancers_count) }}</span><i class="bi bi-arrow-right" aria-hidden="true"></i></span>
-              <span class="hx-cat__bar" aria-hidden="true"><i style="--w:{{ round(100 * $category->freelancers_count / $busiest) }}%"></i></span>
+              <span class="hx-cat__foot"><span><b>{{ number_format($category->projects_count) }}</b> {{ Str::plural('project', $category->projects_count) }}</span><i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+              <span class="hx-cat__bar" aria-hidden="true"><i style="--w:{{ round(100 * $category->projects_count / $busiest) }}%"></i></span>
             </a>
           @endforeach
         </div>
@@ -252,6 +252,22 @@
         <div class="grid grid-3">
           @foreach ($topTalent as $profile)<x-freelancer-card :profile="$profile" />@endforeach
         </div>
+      </div>
+    </section>
+    @endif
+
+    @if ($latestProjects->isNotEmpty())
+    <!-- ====================== 10. Latest projects =========== -->
+    <section class="hx-page">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Latest projects</div>
+            <h2>Fresh projects from around the world</h2>
+          </div>
+          <a class="btn btn-outline btn-sm" href="{{ route('find-work') }}">Browse all <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="grid grid-2">@foreach ($latestProjects as $project)<x-project-card :project="$project" />@endforeach</div>
       </div>
     </section>
     @endif
