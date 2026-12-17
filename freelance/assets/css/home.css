@@ -1,0 +1,684 @@
+/* ==========================================================================
+   iWork4Sindh Freelancing — home page
+   Namespaced .hx-* so nothing here can collide with main.css or freelancing.css.
+
+   Design language: the page is built on Ajrak, the block-printed cloth of
+   Sindh — but printed in the iWork4Sindh logo's own blue and white rather than
+   the cloth's madder red. The medallion, diamond and square motifs recur as
+   texture, as a rule between sections, and as the panel behind the hero photo.
+   Two builds of one drawing: tile.svg carries the full blue-and-white cloth,
+   mono.svg carries only its white resist lines, which CSS masks to draw the
+   pattern in any colour at any opacity.
+   ========================================================================== */
+
+:root {
+  /* The whole theme is the iWork4Sindh logo: its blue and white, nothing else.
+     #0A65CC is the mark's blue, #0895FC the wordmark's; both were sampled from
+     the logo files rather than guessed, and both already exist in main.css. */
+  --aj-ink:     var(--primary-500);   /* #0A65CC — logo blue, the Ajrak ground */
+  --aj-ink-600: var(--primary-600);   /* #0852A8 — pressed state */
+  --aj-deep:    var(--primary-700);   /* #073F82 — the print's dark field */
+  --aj-navy:    var(--primary-900);   /* #072D63 — dark bands */
+  --aj-sky:     var(--brand-sky);     /* #0895FC — wordmark blue, motif centres */
+  --aj-tint:    #F3F8FD;              /* cool near-white, in place of cream */
+  --aj-line:    #DCEAF8;              /* hairlines and card borders */
+
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+
+  /* ---- The cloth switch -------------------------------------------------
+     Everything drawn from the Ajrak blocks reads its colour from these three
+     lines and nowhere else, so the print can be flipped between the logo's
+     blue and the madder red of a real Ajrak by editing this block alone.
+
+     What each one is:
+       aj-cloth        the print on a light ground
+       aj-cloth-light  the print on a dark ground. On dark the motif has to be
+                       lighter than the ground or it vanishes, and madder is
+                       darker than any of these grounds, so this one is the
+                       undyed resist -- which is what a real Ajrak shows there
+       aj-cloth-tile   the full colour field behind the hero photo
+       aj-cloth-dark   the ground of the dark rule
+       aj-cloth-band   the ground of the dark band
+       aj-cloth-cta    the ground of the closing call to action
+
+     The logo's blue, as it is now -- the values are in the block below.
+
+     The madder red of a real Ajrak, if it is ever wanted again:
+       aj-cloth        #9E2B24
+       aj-cloth-light  #F7EDDC
+       aj-cloth-tile   url("../images/ajrak/tile-red.svg")
+       aj-cloth-dark   #7A211B
+       aj-cloth-band   linear-gradient(100deg, #7A211B 0%,
+                         rgba(122, 33, 27, .93) 44%, rgba(122, 33, 27, .74) 100%)
+       aj-cloth-cta    linear-gradient(130deg, #5E1A15, #7A211B 52%, #9E2B24)
+     Those were tried on 2026-12-09 and taken back out. They are kept here
+     because the switch is the whole point: pasting them in is the change.
+
+     Both tiles are always built by assets/images/ajrak/generate.js, so either
+     set works the moment it is pasted in. */
+  --aj-cloth:       var(--aj-ink);
+  --aj-cloth-light: var(--aj-line);
+  --aj-cloth-tile:  url("../images/ajrak/tile.svg");
+  --aj-cloth-dark:  var(--aj-navy);
+  --aj-cloth-band:  linear-gradient(100deg, var(--aj-navy) 0%, rgba(7, 45, 99, .93) 44%, rgba(7, 45, 99, .74) 100%);
+  --aj-cloth-cta:   linear-gradient(130deg, var(--aj-navy), var(--aj-deep) 52%, var(--primary-600));
+}
+
+/* ---------- Typography -------------------------------------------------- */
+
+/* Fraunces carries the headlines; Inter keeps every piece of UI text.
+   Only weight 600 is used, and that is all the font URL asks for — 77 KB
+   instead of the 143 KB three weights would cost. */
+.hx-hero h1,
+.hx-page h2,
+.hx-band h2,
+.hx-cta h2,
+.hx-path__body h3,
+.hx-quote blockquote,
+.hx-faq summary {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -.02em;
+}
+.hx-page h2, .hx-band h2, .hx-cta h2 { font-size: clamp(1.9rem, 1.3rem + 2.1vw, 2.8rem); line-height: 1.14; }
+
+/* Stagger helper: set --i on a .reveal child to delay it. */
+.hx-stagger > .reveal { transition-delay: calc(var(--i, 0) * 70ms); }
+
+/* ---------- Ajrak texture + rule ---------------------------------------- */
+
+/* One SVG, any colour: the lattice is used as a mask over a flat fill. */
+.hx-tex { position: relative; isolation: isolate; }
+.hx-tex > * { position: relative; z-index: 1; }
+.hx-tex::after {
+  content: ""; position: absolute; inset: 0; z-index: 0;
+  background-color: var(--tex-color, var(--aj-cloth));
+  opacity: var(--tex-opacity, .06);
+  -webkit-mask-image: url("../images/ajrak/mono.svg");
+          mask-image: url("../images/ajrak/mono.svg");
+  -webkit-mask-size: 200px 200px;
+          mask-size: 200px 200px;
+  pointer-events: none;
+}
+/* Fade the texture out where it would crowd the text. */
+.hx-tex--fade::after {
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  -webkit-mask-image: url("../images/ajrak/mono.svg"), radial-gradient(ellipse 80% 70% at 70% 30%, #000 20%, transparent 78%);
+          mask-image: url("../images/ajrak/mono.svg"), radial-gradient(ellipse 80% 70% at 70% 30%, #000 20%, transparent 78%);
+  -webkit-mask-size: 200px 200px, cover;
+          mask-size: 200px 200px, cover;
+}
+
+/* The printed selvedge of an Ajrak, used to close one section and open the next. */
+.hx-rule { position: relative; height: 26px; background: var(--aj-tint); }
+.hx-rule::before, .hx-rule::after { content: ""; position: absolute; left: 0; right: 0; height: 1px; background: var(--aj-cloth); opacity: .28; }
+.hx-rule::before { top: 0; }
+.hx-rule::after { bottom: 0; }
+.hx-rule span {
+  position: absolute; inset: 0;
+  background-color: var(--aj-cloth);
+  opacity: .55;
+  -webkit-mask-image: url("../images/ajrak/border.svg");
+          mask-image: url("../images/ajrak/border.svg");
+  -webkit-mask-size: 96px 32px;
+          mask-size: 96px 32px;
+  -webkit-mask-repeat: repeat-x;
+          mask-repeat: repeat-x;
+}
+.hx-rule--dark { background: var(--aj-cloth-dark); }
+.hx-rule--dark::before, .hx-rule--dark::after { background: var(--white); opacity: .22; }
+.hx-rule--dark span { background-color: var(--aj-cloth-light); opacity: .45; }
+
+/* ---------- 1. Hero ----------------------------------------------------- */
+
+.hx-hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  padding-block: clamp(52px, 6.5vw, 96px) clamp(84px, 10vw, 132px);
+  background:
+    radial-gradient(ellipse 60% 55% at 86% 14%, rgba(8, 149, 252, .13), transparent 72%),
+    radial-gradient(ellipse 55% 50% at 4% 92%, rgba(10, 101, 204, .10), transparent 72%),
+    linear-gradient(172deg, var(--aj-tint) 0%, var(--white) 100%);
+}
+.hx-hero .container {
+  position: relative; z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr);
+  gap: clamp(var(--s-8), 5vw, var(--s-16));
+  align-items: center;
+}
+
+.hx-pill {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  height: 32px; padding: 0 14px 0 4px;
+  border: 1px solid var(--aj-line);
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, .8);
+  backdrop-filter: blur(8px);
+  font-size: var(--fs-xs); font-weight: 600; color: var(--aj-ink-600);
+  box-shadow: var(--shadow-xs);
+}
+.hx-pill b {
+  display: inline-flex; align-items: center;
+  height: 24px; padding: 0 10px;
+  border-radius: var(--r-full);
+  background: var(--aj-ink); color: var(--white);
+  font-size: 11px; font-weight: 700; letter-spacing: .04em;
+}
+
+.hx-hero h1 {
+  margin: var(--s-5) 0 0;
+  max-width: 15ch;
+  font-size: clamp(2.5rem, 4.4vw, 4rem);
+  line-height: 1.06;
+  color: var(--gray-900);
+}
+/* The accent phrase runs between the logo's two blues — the mark's and the
+   wordmark's — so the headline carries the brand rather than a decoration. */
+.hx-hero h1 em {
+  position: relative; font-style: italic;
+  background: linear-gradient(96deg, var(--aj-deep), var(--aj-ink) 72%);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+@supports not (background-clip: text) { .hx-hero h1 em { color: var(--aj-ink); } }
+/* A printed underline rather than a flat rule: it echoes the border motif. */
+.hx-hero h1 em::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -.14em; height: 10px;
+  background-color: var(--aj-cloth);
+  opacity: .5;
+  -webkit-mask-image: url("../images/ajrak/border.svg");
+          mask-image: url("../images/ajrak/border.svg");
+  -webkit-mask-size: auto 20px;
+          mask-size: auto 20px;
+  -webkit-mask-position: center;
+          mask-position: center;
+  -webkit-mask-repeat: repeat-x;
+          mask-repeat: repeat-x;
+}
+.hx-lead {
+  margin: var(--s-5) 0 0; max-width: 46ch;
+  font-size: clamp(1.05rem, 1.4vw, 1.18rem);
+  line-height: 1.65; color: var(--gray-600);
+}
+
+/* Search */
+.hx-search { margin-top: var(--s-8); }
+.hx-search__tabs {
+  display: inline-flex; gap: 4px; padding: 4px; margin-bottom: var(--s-3);
+  border-radius: var(--r-full);
+  background: rgba(10, 101, 204, .08);
+}
+.hx-search__tabs button {
+  height: 36px; padding: 0 var(--s-5);
+  border: 0; border-radius: var(--r-full);
+  background: none; font: inherit; font-size: var(--fs-sm); font-weight: 600;
+  color: var(--gray-600); cursor: pointer;
+  transition: background .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.hx-search__tabs button:hover { color: var(--aj-ink); }
+.hx-search__tabs button.is-active { background: var(--white); color: var(--aj-ink); box-shadow: var(--shadow-xs); }
+.hx-search form {
+  display: flex; align-items: center; gap: var(--s-2);
+  padding: 7px 7px 7px var(--s-5);
+  border: 1px solid var(--aj-line);
+  border-radius: var(--r-full);
+  background: var(--white);
+  box-shadow: var(--shadow-md);
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.hx-search form:focus-within { border-color: var(--primary-300); box-shadow: var(--shadow-md), var(--ring); }
+.hx-search__field { display: flex; align-items: center; gap: var(--s-3); flex: 1; min-width: 0; }
+.hx-search__field > i { font-size: 1.15rem; color: var(--gray-400); flex: none; }
+.hx-search__field input {
+  flex: 1; min-width: 0; height: 44px;
+  border: 0; background: none; outline: none;
+  font: inherit; font-size: var(--fs-md); color: var(--gray-900);
+}
+/* gray-400 is 2.88:1 on white — unreadable. gray-600 is 5.82:1 and still
+   clearly lighter than the gray-900 the person types. */
+.hx-search__field input::placeholder { color: var(--gray-600); }
+.hx-search form .btn { flex: none; border-radius: var(--r-full); }
+
+/* Popular searches — shows what is actually on the platform. */
+.hx-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-top: var(--s-4); font-size: var(--fs-sm); }
+.hx-chips > span { color: var(--gray-600); margin-right: 2px; }
+.hx-chip {
+  display: inline-flex; align-items: center;
+  height: 30px; padding: 0 13px;
+  border: 1px solid var(--aj-line);
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, .72);
+  font-size: var(--fs-xs); font-weight: 500; color: var(--gray-700);
+  transition: border-color .18s var(--ease), background .18s var(--ease), color .18s var(--ease);
+}
+.hx-chip:hover { border-color: var(--aj-ink); background: var(--aj-ink); color: var(--white); }
+
+.hx-trust { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-6); margin-top: var(--s-6); font-size: var(--fs-sm); color: var(--gray-600); }
+.hx-trust span { display: inline-flex; align-items: center; gap: 7px; }
+.hx-trust i { color: var(--green-500); font-size: 1.05rem; }
+
+/* Hero stage: a composed photo, not a recycled list card. */
+.hx-stage { position: relative; }
+.hx-stage__frame {
+  position: relative;
+  aspect-ratio: 5 / 6;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--aj-line);
+  box-shadow: var(--shadow-lg);
+}
+.hx-stage__frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* An Ajrak-printed panel sits behind the photo, offset like a cloth underlay. */
+.hx-stage::before {
+  content: ""; position: absolute; z-index: -1;
+  inset: auto -20px -20px auto; width: 74%; height: 74%;
+  border-radius: 26px;
+  background-image: var(--aj-cloth-tile);
+  background-size: 168px 168px;
+  opacity: .92;
+}
+.hx-stage::after {
+  content: ""; position: absolute; z-index: -1;
+  left: -24px; top: -16px; width: 108px; height: 108px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(10, 101, 204, .32);
+}
+
+.hx-float {
+  position: absolute; z-index: 2;
+  display: flex; align-items: center; gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid rgba(255, 255, 255, .72);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, .9);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--fs-sm);
+  animation: hx-bob 6s var(--ease) infinite;
+}
+.hx-float strong { display: block; color: var(--gray-900); font-size: var(--fs-sm); line-height: 1.3; }
+.hx-float small { color: var(--gray-600); font-size: var(--fs-xs); }
+.hx-float--a { top: 12%; left: -11%; }
+.hx-float--b { bottom: 13%; right: -8%; animation-delay: -3s; }
+.hx-float--c {
+  bottom: -14px; left: 6%;
+  flex-direction: column; align-items: flex-start; gap: 0;
+  padding: var(--s-3) var(--s-5);
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--aj-ink-600), var(--aj-ink));
+  animation-delay: -1.5s;
+}
+.hx-float--c b { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 600; color: var(--white); letter-spacing: -.01em; }
+.hx-float--c small { color: rgba(255, 255, 255, .82); }
+@keyframes hx-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+
+/* ---------- 2. Stats strip (overlaps the hero) -------------------------- */
+
+.hx-stats-wrap { position: relative; z-index: 3; margin-top: clamp(-70px, -6vw, -54px); }
+.hx-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  border: 1px solid var(--aj-line);
+  border-radius: var(--r-lg);
+  background: var(--white);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+.hx-stat { padding: var(--s-6) var(--s-5); text-align: center; border-left: 1px solid var(--gray-100); }
+.hx-stat:first-child { border-left: 0; }
+.hx-stat b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 2.4vw, 2.3rem); font-weight: 600;
+  letter-spacing: -.02em; color: var(--aj-ink); line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.hx-stat span { display: block; margin-top: 4px; font-size: var(--fs-sm); color: var(--gray-600); }
+
+/* ---------- 3. Government trust strip ----------------------------------- */
+
+.hx-gov { padding-block: var(--s-10); background: var(--aj-tint); }
+.hx-gov .container { display: flex; align-items: center; justify-content: center; gap: var(--s-8) var(--s-12); flex-wrap: wrap; text-align: center; }
+.hx-gov__lead { display: flex; align-items: center; gap: var(--s-4); text-align: left; }
+.hx-gov__lead i { font-size: 2rem; color: var(--aj-ink); }
+.hx-gov__lead strong { display: block; font-size: var(--fs-md); color: var(--gray-900); }
+.hx-gov__lead span { font-size: var(--fs-sm); color: var(--gray-600); }
+.hx-gov__marks { display: flex; align-items: center; gap: var(--s-8); flex-wrap: wrap; justify-content: center; }
+.hx-gov__marks img { height: 34px; width: auto; opacity: .62; filter: grayscale(1); transition: opacity .2s var(--ease), filter .2s var(--ease); }
+.hx-gov__marks img:hover { opacity: 1; filter: none; }
+
+/* ---------- 4. Section shell -------------------------------------------- */
+
+.hx-page { padding-block: clamp(var(--s-16), 7vw, 96px); }
+.hx-page--tint { background: var(--aj-tint); }
+
+/* ---------- 5. Category cards ------------------------------------------- */
+
+.hx-cats { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--s-4); }
+
+.hx-cat {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column;
+  padding: var(--s-5) var(--s-5) var(--s-4);
+  border: 1px solid var(--aj-line);
+  border-radius: var(--r-md);
+  background: var(--white);
+  transition: border-color .24s var(--ease), box-shadow .24s var(--ease), transform .24s var(--ease);
+}
+.hx-cat:hover { transform: translateY(-5px); border-color: var(--aj-ink); box-shadow: var(--shadow-md); }
+
+/* An Ajrak medallion sits behind the card, almost invisible until you point
+   at it. It is what stops these reading as ten plain boxes. */
+.hx-cat__seal {
+  position: absolute; z-index: -1; top: -30px; right: -30px;
+  width: 124px; height: 124px;
+  background-color: var(--aj-cloth);
+  opacity: .05;
+  -webkit-mask-image: url("../images/ajrak/medallion.svg");
+          mask-image: url("../images/ajrak/medallion.svg");
+  -webkit-mask-size: contain; mask-size: contain;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  transition: opacity .35s var(--ease), transform .55s var(--ease);
+}
+.hx-cat:hover .hx-cat__seal { opacity: .13; transform: rotate(22.5deg) scale(1.06); }
+
+.hx-cat__ico {
+  display: grid; place-items: center;
+  width: 46px; height: 46px; margin-bottom: var(--s-4);
+  border-radius: var(--r-sm);
+  background: var(--aj-tint); color: var(--aj-ink);
+  font-size: 1.3rem;
+  transition: background .24s var(--ease), color .24s var(--ease), box-shadow .24s var(--ease);
+}
+.hx-cat:hover .hx-cat__ico {
+  background: linear-gradient(135deg, var(--aj-ink), var(--aj-sky));
+  color: var(--white);
+  box-shadow: 0 6px 14px rgba(10, 101, 204, .28);
+}
+
+.hx-cat__name {
+  font-size: var(--fs-md); font-weight: 600; line-height: 1.3;
+  color: var(--gray-900); letter-spacing: -.01em;
+  transition: color .24s var(--ease);
+}
+.hx-cat:hover .hx-cat__name { color: var(--aj-ink); }
+
+/* Real skills from the category, so the card says what the work actually is. */
+.hx-cat__skills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: var(--s-3); }
+.hx-cat__skills em {
+  font-style: normal; font-size: 11px; font-weight: 500; line-height: 1;
+  padding: 5px 8px; border-radius: var(--r-sm);
+  background: var(--gray-50); color: var(--gray-600);
+  white-space: nowrap;
+  transition: background .24s var(--ease), color .24s var(--ease);
+}
+.hx-cat:hover .hx-cat__skills em { background: var(--aj-tint); color: var(--aj-ink-600); }
+.hx-cat__skills em.is-more { background: none; color: var(--gray-600); padding-inline: 2px; }
+.hx-cat:hover .hx-cat__skills em.is-more { background: none; color: var(--aj-ink); }
+
+.hx-cat__foot {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-2);
+  margin-top: auto; padding-top: var(--s-4);
+  border-top: 1px solid var(--gray-100);
+  font-size: var(--fs-xs); color: var(--gray-600);
+}
+.hx-cat__foot b { font-weight: 600; color: var(--gray-700); font-variant-numeric: tabular-nums; }
+.hx-cat__foot i {
+  color: var(--aj-ink); font-size: .95rem;
+  opacity: 0; transform: translateX(-8px);
+  transition: opacity .24s var(--ease), transform .24s var(--ease);
+}
+.hx-cat:hover .hx-cat__foot i { opacity: 1; transform: none; }
+
+/* How busy this category is next to the busiest one. */
+.hx-cat__bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--gray-100); }
+.hx-cat__bar i {
+  display: block; height: 100%; width: var(--w, 0%);
+  background: linear-gradient(90deg, var(--aj-ink), var(--aj-sky));
+  opacity: .45;
+  transition: opacity .24s var(--ease);
+}
+.hx-cat:hover .hx-cat__bar i { opacity: 1; }
+
+/* ---------- 6. Two paths ------------------------------------------------ */
+
+.hx-paths { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-6); }
+.hx-path {
+  display: flex; flex-direction: column;
+  border-radius: var(--r-lg); overflow: hidden;
+  border: 1px solid var(--aj-line);
+  background: var(--white);
+  transition: transform .25s var(--ease), box-shadow .25s var(--ease);
+}
+.hx-path:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); }
+.hx-path__media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--aj-line); }
+.hx-path__media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s var(--ease); }
+.hx-path:hover .hx-path__media img { transform: scale(1.04); }
+.hx-path__tag {
+  position: absolute; top: var(--s-4); left: var(--s-4);
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 28px; padding: 0 12px;
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, .93);
+  backdrop-filter: blur(8px);
+  font-size: var(--fs-xs); font-weight: 700; color: var(--aj-ink);
+}
+.hx-path__body { display: flex; flex-direction: column; flex: 1; padding: var(--s-6); }
+.hx-path__body h3 { margin: 0 0 var(--s-2); font-size: var(--fs-2xl); }
+.hx-path__body > p { margin: 0 0 var(--s-5); color: var(--gray-600); font-size: var(--fs-sm); line-height: 1.6; }
+.hx-path ul { list-style: none; margin: 0 0 var(--s-6); padding: 0; display: grid; gap: var(--s-2); }
+.hx-path ul li { display: flex; gap: var(--s-2); font-size: var(--fs-sm); color: var(--gray-700); }
+.hx-path ul i { color: var(--green-500); flex: none; }
+.hx-path .btn { margin-top: auto; align-self: flex-start; }
+
+/* ---------- 7. How it works (tabbed timeline) --------------------------- */
+
+.hx-how__tabs { display: flex; justify-content: center; gap: 4px; padding: 4px; margin: 0 auto var(--s-10); width: max-content; border-radius: var(--r-full); background: var(--aj-line); }
+.hx-how__tabs button {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  height: 42px; padding: 0 var(--s-6);
+  border: 0; border-radius: var(--r-full);
+  background: none; font: inherit; font-size: var(--fs-sm); font-weight: 600;
+  color: var(--gray-600); cursor: pointer;
+  transition: background .2s var(--ease), color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.hx-how__tabs button.is-active { background: var(--white); color: var(--aj-ink); box-shadow: var(--shadow-sm); }
+
+.hx-steps { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s-6); }
+.hx-steps::before {
+  content: ""; position: absolute; top: 23px; left: 12.5%; right: 12.5%; height: 1px;
+  background: repeating-linear-gradient(90deg, var(--aj-line) 0 7px, transparent 7px 13px);
+}
+.hx-step { position: relative; text-align: center; }
+.hx-step__n {
+  position: relative; z-index: 1;
+  display: grid; place-items: center;
+  width: 46px; height: 46px; margin: 0 auto var(--s-4);
+  border-radius: 50%;
+  background: var(--white);
+  border: 1.5px solid var(--aj-line);
+  font-family: var(--font-display);
+  font-size: var(--fs-md); font-weight: 600; color: var(--aj-ink);
+  transition: background .25s var(--ease), color .25s var(--ease), border-color .25s var(--ease);
+}
+.hx-step:hover .hx-step__n { background: var(--aj-ink); border-color: var(--aj-ink); color: var(--white); }
+.hx-step strong { display: block; margin-bottom: 6px; font-size: var(--fs-md); color: var(--gray-900); }
+.hx-step p { margin: 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--gray-600); }
+
+/* ---------- 8. Dark band ------------------------------------------------ */
+
+.hx-band {
+  position: relative; isolation: isolate;
+  padding-block: clamp(var(--s-16), 9vw, 116px);
+  background-image: url("../images/home/band.jpg");
+  background-size: cover; background-position: center;
+}
+.hx-band::before {
+  content: ""; position: absolute; inset: 0; z-index: -2;
+  /* The gradient lives in the switch as one token: its later stops need an
+     alpha, and CSS cannot apply one to a hex token without color-mix, so the
+     whole gradient is swapped rather than its colour. */
+  background: var(--aj-cloth-band);
+}
+/* The cloth reads through the dark ground, the way a printed indigo does. */
+.hx-band::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background-color: var(--aj-cloth-light);
+  opacity: .08;
+  -webkit-mask-image: url("../images/ajrak/mono.svg");
+          mask-image: url("../images/ajrak/mono.svg");
+  -webkit-mask-size: 200px 200px;
+          mask-size: 200px 200px;
+  pointer-events: none;
+}
+.hx-band .container { position: relative; display: grid; grid-template-columns: 1.15fr .85fr; gap: var(--s-12); align-items: center; }
+.hx-band h2 { margin: var(--s-4) 0 var(--s-5); color: var(--white); }
+.hx-band p { margin: 0 0 var(--s-8); color: rgba(255, 255, 255, .78); line-height: 1.7; max-width: 52ch; }
+.hx-band .eyebrow { color: var(--aj-line); }
+.hx-band__figs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); }
+.hx-band__fig {
+  padding: var(--s-5);
+  border: 1px solid rgba(255, 255, 255, .17);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, .07);
+  backdrop-filter: blur(10px);
+}
+.hx-band__fig b { display: block; font-family: var(--font-display); font-size: var(--fs-2xl); font-weight: 600; color: var(--white); letter-spacing: -.01em; }
+.hx-band__fig span { display: block; margin-top: 4px; font-size: var(--fs-xs); color: rgba(255, 255, 255, .68); line-height: 1.5; }
+
+/* ---------- 9. Testimonials --------------------------------------------- */
+
+.hx-quotes { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-6); }
+.hx-quote {
+  position: relative;
+  display: flex; flex-direction: column;
+  padding: var(--s-8) var(--s-6) var(--s-6);
+  border: 1px solid var(--aj-line);
+  border-radius: var(--r-lg);
+  background: var(--white);
+  transition: border-color .22s var(--ease), box-shadow .22s var(--ease), transform .22s var(--ease);
+}
+.hx-quote:hover { transform: translateY(-4px); border-color: var(--aj-line); box-shadow: var(--shadow-md); }
+/* A khatam star stands in for the usual curly quote mark. */
+.hx-quote__mark {
+  position: absolute; top: var(--s-5); right: var(--s-6);
+  width: 30px; height: 30px;
+  background-color: var(--aj-cloth);
+  opacity: .16;
+  -webkit-mask-image: url("../images/ajrak/medallion.svg");
+          mask-image: url("../images/ajrak/medallion.svg");
+  -webkit-mask-size: contain;
+          mask-size: contain;
+}
+.hx-quote__stars { color: #F5A524; font-size: var(--fs-sm); letter-spacing: 1px; margin-bottom: var(--s-3); }
+.hx-quote blockquote { margin: 0 0 var(--s-6); flex: 1; font-size: 1.05rem; line-height: 1.62; color: var(--gray-800, var(--gray-700)); }
+.hx-quote__who { display: flex; align-items: center; gap: var(--s-3); padding-top: var(--s-5); border-top: 1px solid var(--gray-100); }
+.hx-quote__who img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
+.hx-quote__who strong { display: block; font-size: var(--fs-sm); color: var(--gray-900); }
+.hx-quote__who small { color: var(--gray-600); font-size: var(--fs-xs); }
+
+/* ---------- 10. FAQ ------------------------------------------------------ */
+
+.hx-faq { max-width: 820px; margin-inline: auto; display: grid; gap: var(--s-3); }
+.hx-faq details {
+  border: 1px solid var(--aj-line);
+  border-radius: var(--r-md);
+  background: var(--white);
+  transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+}
+.hx-faq details[open] { border-color: var(--aj-line); box-shadow: var(--shadow-sm); }
+.hx-faq summary {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-4);
+  padding: var(--s-5) var(--s-6);
+  font-size: var(--fs-lg); color: var(--gray-900);
+  cursor: pointer; list-style: none;
+}
+.hx-faq summary::-webkit-details-marker { display: none; }
+.hx-faq summary::after {
+  content: "\f64d"; /* bi-plus-lg, codepoint checked against bootstrap-icons 1.11.3 */
+  font-family: "bootstrap-icons"; font-size: .85rem; font-weight: 400;
+  color: var(--aj-ink); flex: none;
+  transition: transform .25s var(--ease);
+}
+.hx-faq details[open] summary::after { transform: rotate(45deg); }
+.hx-faq p { margin: 0; padding: 0 var(--s-6) var(--s-6); color: var(--gray-600); line-height: 1.7; font-size: var(--fs-sm); }
+
+/* ---------- 11. Closing CTA ---------------------------------------------- */
+
+.hx-cta {
+  position: relative; overflow: hidden; isolation: isolate;
+  padding-block: clamp(var(--s-16), 8vw, 104px);
+  background: var(--aj-cloth-cta);
+}
+.hx-cta::after {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background-color: var(--aj-cloth-light);
+  opacity: .09;
+  -webkit-mask-image: url("../images/ajrak/mono.svg");
+          mask-image: url("../images/ajrak/mono.svg");
+  -webkit-mask-size: 200px 200px;
+          mask-size: 200px 200px;
+}
+.hx-cta .container { position: relative; text-align: center; }
+.hx-cta h2 { margin: 0 auto var(--s-4); max-width: 18ch; color: var(--white); }
+.hx-cta p { margin: 0 auto var(--s-8); max-width: 54ch; color: rgba(255, 255, 255, .84); line-height: 1.7; }
+.hx-cta__btns { display: flex; justify-content: center; gap: var(--s-3); flex-wrap: wrap; }
+.hx-cta__btns .btn-outline { --btn-fg: var(--white); --btn-bd: rgba(255, 255, 255, .5); }
+.hx-cta__btns .btn-outline:hover { --btn-bg: rgba(255, 255, 255, .12); --btn-bd: var(--white); }
+
+/* ---------- Responsive --------------------------------------------------- */
+
+@media (max-width: 1100px) {
+  .hx-cats { grid-template-columns: repeat(4, 1fr); }
+  .hx-stage::after { display: none; }
+  .hx-float--a { left: -4%; }
+  .hx-float--b { right: -2%; }
+}
+@media (max-width: 1024px) {
+  .hx-hero .container { grid-template-columns: minmax(0, 1fr); }
+  .hx-hero h1 { max-width: 18ch; }
+  .hx-stage { display: none; }
+  .hx-band .container { grid-template-columns: minmax(0, 1fr); gap: var(--s-8); }
+  .hx-steps { grid-template-columns: repeat(2, 1fr); row-gap: var(--s-10); }
+  .hx-steps::before { display: none; }
+  .hx-quotes { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  .hx-cats { grid-template-columns: repeat(3, 1fr); }
+  .hx-paths { grid-template-columns: 1fr; }
+  .hx-stats { grid-template-columns: repeat(2, 1fr); }
+  .hx-stat:nth-child(3) { border-left: 0; }
+  .hx-stat:nth-child(n + 3) { border-top: 1px solid var(--gray-100); }
+  .hx-gov .container { flex-direction: column; gap: var(--s-6); }
+  .hx-gov__lead { text-align: center; flex-direction: column; }
+}
+@media (max-width: 640px) {
+  .hx-hero { padding-block: var(--s-10) var(--s-16); }
+  .hx-hero h1 { font-size: clamp(2.1rem, 9vw, 2.7rem); }
+  .hx-cats { grid-template-columns: repeat(2, 1fr); }
+  .hx-steps { grid-template-columns: 1fr; }
+  .hx-band__figs { grid-template-columns: 1fr; }
+  .hx-search form { flex-direction: column; align-items: stretch; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-md); }
+  .hx-search form .btn { width: 100%; justify-content: center; }
+  .hx-search__tabs { display: flex; width: 100%; }
+  .hx-search__tabs button { flex: 1; padding: 0 var(--s-3); }
+  .hx-faq summary { font-size: var(--fs-md); padding: var(--s-4) var(--s-5); }
+  .hx-faq p { padding: 0 var(--s-5) var(--s-5); }
+}
+@media (max-width: 420px) {
+  /* Two columns leave ~112px inside a card at 360px, and the widest skill chip
+     is ~127px. The card clips its overflow, so the chip would be cut in half:
+     give each card the full width instead. */
+  .hx-cats { grid-template-columns: 1fr; }
+  .hx-stats { grid-template-columns: 1fr; }
+  .hx-stat { border-left: 0; }
+  .hx-stat:nth-child(n + 2) { border-top: 1px solid var(--gray-100); }
+}
+
+/* Respect a reduced-motion preference: keep state changes, drop the movement. */
+@media (prefers-reduced-motion: reduce) {
+  .hx-float { animation: none; }
+  .hx-cat:hover, .hx-path:hover, .hx-quote:hover { transform: none; }
+  .hx-cat:hover .hx-cat__seal { transform: none; }
+  .hx-path:hover .hx-path__media img { transform: none; }
+}

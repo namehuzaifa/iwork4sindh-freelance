@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en" data-access="client">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Dashboard | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Manage your projects, proposals and hires.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="dashboard">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container">
+        <div id="notes"></div>
+        <div class="fl-page-head"><div><h1 id="hello"></h1><p id="helloSub"></p></div><a class="btn btn-primary" href="freelancing/post-project.html"><i class="bi bi-plus-lg"></i>Post a project</a></div>
+        <div id="start"></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="fl-layout fl-layout--right">
+          <div class="card card--flush" data-tabset>
+            <div class="card__head" style="padding-bottom:0;border-bottom:0"><h2>Your projects</h2></div>
+            <div class="fl-tabbar" style="padding-inline:var(--s-6);margin-bottom:0" role="tablist" id="tabs"></div>
+            <div data-panel="open" id="openRows"></div>
+            <div data-panel="active" id="activeRows" hidden></div>
+            <div data-panel="done" id="doneRows" hidden></div>
+          </div>
+          <aside class="fl-side">
+            <div class="card"><h2 class="card-title tag-title">Verification</h2><div id="kycCard"></div></div>
+            <div class="card"><h2 class="card-title tag-title">Recommended freelancers</h2><div class="stack" id="recs"></div><a class="link-arrow mt-4" href="freelancing/find-talent.html">Search talent <i class="bi bi-arrow-right"></i></a></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const $ = s => document.querySelector(s), n = FL.isNew, c = FL.client(FL.me.id);
+    if (FL.qs('posted')) $('#notes').innerHTML += '<div class="fl-note mb-6"><i class="bi bi-check-circle-fill"></i><div>Your project is live in this browser demo. Freelancers can now send proposals.</div></div>';
+    if (FL.qs('offer')) {
+      const freelancerId = FL.qs('offer');
+      $('#notes').innerHTML += `<div class="fl-note mb-6"><i class="bi bi-send-check"></i><div>Your offer was sent to <strong>${FL.esc(FL.freelancer(freelancerId).name)}</strong>. The project and chat will open when the freelancer accepts.</div></div>`;
+    }
+    if (FL.kyc !== 'approved' && !n) $('#notes').innerHTML += `<div class="fl-note mb-6 kyc-banner"><i class="bi bi-shield-exclamation"></i><div><strong>${FL.kyc === 'pending' ? 'Demo identity state: pending.' : 'Preview the identity setup flow.'}</strong> No real identity check is performed; this local status gates offer actions in the prototype.</div><a class="btn btn-primary btn-sm" href="freelancing/kyc.html">Open demo</a></div>`;
+    $('#hello').textContent = n ? 'Welcome to iWork4Sindh Freelancing! 🎉' : `Assalam o Alaikum, ${c.name} 👋`;
+    $('#helloSub').textContent = n ? 'Post your first project and start receiving proposals from freelancers.' : 'Manage your projects, proposals and hires.';
+    if (n) $('#start').innerHTML = `<div class="fl-start"><h2>Get started</h2><p>Three steps to your first hire.</p><div class="fl-start__steps">
+      <div class="fl-start__step is-done"><div class="row"><span class="fl-start__n"><i class="bi bi-check-lg"></i></span><strong>Set up your profile</strong></div><p>Business details added.</p><a class="link-arrow" href="freelancing/create-client-profile.html">Edit <i class="bi bi-arrow-right"></i></a></div>
+      <div class="fl-start__step"><div class="row"><span class="fl-start__n">2</span><strong>Post a project</strong></div><p>Describe the work and set a budget in PKR, USD or EUR.</p><a class="btn btn-primary btn-sm" href="freelancing/post-project.html">Post a project</a></div>
+      <div class="fl-start__step ${FL.kyc === 'approved' ? 'is-done' : ''}"><div class="row"><span class="fl-start__n">3</span><strong>Preview identity setup</strong></div><p>Simulated status only; no documents are checked. The demo status gates offer actions.</p><a class="btn btn-outline btn-sm" href="freelancing/kyc.html">Open demo</a></div></div></div>`;
+    const ownProjects = FL.userProjects.filter(project => project.client === FL.me.id);
+    const ownProposalCount = ownProjects.reduce((total, project) => total + FL.proposalsFor(project.id).length, 0);
+    const contracts = FL.contractsForMe();
+    const activeContracts = contracts.filter(contract => contract.status === 'active');
+    const completedContracts = contracts.filter(contract => contract.status === 'completed');
+    const kpi = (i, v, l, g) => `<div class="card kpi"><span class="icon-box ${g ? 'icon-box--green' : ''}"><i class="bi ${i}"></i></span><div><strong>${v}</strong><span>${l}</span></div></div>`;
+    const open = [
+      ...(n ? [] : [['p9', 12, 2], ['p10', 6, 0]]),
+      ...ownProjects.filter(project => project.status !== 'hired').map(project => [project.id, FL.proposalsFor(project.id).length, 0]),
+    ].filter(([id]) => !contracts.some(contract => contract.project === id && ['active', 'completed'].includes(contract.status)));
+    $('#kpis').innerHTML = n ? kpi('bi-megaphone', open.length, 'Open projects') + kpi('bi-envelope-paper', ownProposalCount, 'Proposals') + kpi('bi-kanban', activeContracts.length, 'Active projects') + kpi('bi-cash-stack', FL.money(0, 'PKR'), 'Total spent')
+      : kpi('bi-megaphone', open.length, 'Open projects') + kpi('bi-envelope-paper', 18 + ownProposalCount, 'Proposals received') + kpi('bi-kanban', activeContracts.length, activeContracts.length === 1 ? 'Active project' : 'Active projects', activeContracts.length > 0) + kpi('bi-cash-stack', FL.money(c.spent.amt, c.spent.cur, { compact: true }), 'Total spent');
+    $('#tabs').innerHTML = [['open', 'Open', open.length], ['active', 'In progress', activeContracts.length], ['done', 'Completed', completedContracts.length || (n ? 0 : 5)]].map(([t, l, x], i) => `<button type="button" class="${i ? '' : 'is-active'}" data-tab="${t}">${l}<span class="count">${x}</span></button>`).join('');
+    $('#openRows').innerHTML = open.length ? open.map(([id, pr, sh]) => { const p = FL.project(id); return `
+      <div class="fl-row"><div><h3><a href="freelancing/proposals.html?id=${p.id}">${FL.esc(p.title)}</a></h3>
+        <div class="fl-row__meta"><span class="fl-status fl-status--open">Open</span><span>Posted ${p.posted}</span><span class="fl-amount">${FL.budget(p)}</span><span>${FL.typeLabel(p)}</span></div></div>
+        <div class="fl-row__actions"><div class="fl-row__nums"><div><strong>${pr}</strong><span>Proposals</span></div><div><strong>${sh}</strong><span>Shortlisted</span></div></div><a class="btn btn-primary btn-sm" href="freelancing/proposals.html?id=${p.id}">Review proposals</a></div></div>`; }).join('')
+      : FL.emptyState('bi-megaphone', 'No projects yet', 'Post a project to start receiving proposals.', '<a class="btn btn-primary btn-sm" href="freelancing/post-project.html">Post a project</a>');
+    $('#activeRows').innerHTML = activeContracts.length ? activeContracts.map(contract => {
+      const project = FL.project(contract.project), freelancer = FL.freelancer(contract.freelancer), milestones = contract.milestones || [];
+      const done = milestones.filter(milestone => milestone.status === 'approved').length;
+      const review = milestones.find(milestone => milestone.status === 'submitted');
+      const amount = contract.type === 'hourly' ? FL.money(contract.total, contract.cur, { suffix: '/hr' }) : FL.money(contract.total, contract.cur);
+      return `<div class="fl-row"><div><h3><a href="freelancing/workspace.html?id=${encodeURIComponent(contract.project)}">${FL.esc(project.title)}</a></h3>
+        <div class="fl-row__meta"><span class="fl-status fl-status--${review ? 'review' : 'progress'}">${review ? `Milestone ${FL.esc(review.title)} awaiting your review` : `${done} of ${milestones.length || 'hourly'} milestones approved`}</span><span class="fl-mini">${FL.avatar(freelancer, 'fl-avatar--sm')}${FL.esc(freelancer.name)}</span><span class="fl-amount">${amount}</span></div>
+        <div class="progress mt-4" style="max-width:320px"><span style="width:${milestones.length ? done / milestones.length * 100 : 0}%"></span></div></div>
+        <div class="fl-row__actions"><a class="btn btn-primary btn-sm" href="freelancing/workspace.html?id=${encodeURIComponent(contract.project)}">Review work</a></div></div>`;
+    }).join('') : FL.emptyState('bi-kanban', 'No active projects', 'Projects appear here after a freelancer accepts your offer.');
+    $('#doneRows').innerHTML = completedContracts.length ? completedContracts.map(contract => {
+      const project = FL.project(contract.project);
+      const amount = contract.type === 'hourly' ? FL.money(contract.total, contract.cur, { suffix: '/hr' }) : FL.money(contract.total, contract.cur);
+      return `<div class="fl-row"><div><h3><a href="freelancing/workspace.html?id=${encodeURIComponent(contract.project)}">${FL.esc(project.title)}</a></h3><div class="fl-row__meta"><span class="fl-status fl-status--done">Completed</span><span class="fl-amount">${amount}</span></div></div><div class="fl-row__actions"><a class="btn btn-outline btn-sm" href="freelancing/workspace.html?id=${encodeURIComponent(contract.project)}">View workspace</a></div></div>`;
+    }).join('') : n ? FL.emptyState('bi-check2-circle', 'Nothing completed yet', 'Completed projects and reviews appear here.') : ['Product photography — Eid collection', 'Instagram content for Eid sale', 'Logo refresh'].map((t, i) => `
+      <div class="fl-row"><div><h3>${t}</h3><div class="fl-row__meta"><span class="fl-status fl-status--done">Completed</span><span>${['Sep', 'Jun', 'Mar'][i]} 2026</span><span class="fl-rating">${FL.stars(5)} <b>5.0</b></span></div></div><div class="fl-row__actions"><a class="btn btn-outline btn-sm" href="freelancing/post-project.html">Post similar</a></div></div>`).join('');
+    const ks = { '': ['Not started', 'draft', 'Open demo'], pending: ['Demo pending', 'review', 'Open demo'], approved: ['Demo approved', 'review', 'Open demo'], rejected: ['Demo action needed', 'draft', 'Open demo'] }[FL.kyc];
+    $('#kycCard').innerHTML = `<div class="row-between"><span class="fl-status fl-status--${ks[1]}">${ks[0]}</span><a class="link-arrow" href="freelancing/kyc.html">${ks[2]} <i class="bi bi-arrow-right"></i></a></div><p class="help mt-4 mb-0">Simulated identity status only. No real verification is active.</p>`;
+    $('#recs').innerHTML = FL.freelancers.filter(x => x.id !== 'ali').slice(0, 3).map(x => `<a class="fl-mini" href="freelancing/freelancer.html?id=${x.id}">${FL.avatar(x)}<div><strong>${FL.esc(x.name)}</strong><small>${FL.esc(x.title)} · ${FL.esc(x.country)}</small></div></a>`).join('');
+  })();
+  </script>
+</body>
+</html>

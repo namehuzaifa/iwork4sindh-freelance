@@ -1,0 +1,27 @@
+/* Small additions to the original design, used by the Laravel pages. */
+.fl-logo.has-image img { object-fit: cover; padding: 0; }
+.initials { overflow: hidden; grid-template: 100% / 100%; }
+.initials img { display: block; }
+.flh__me { display: grid; }
+@media (max-width: 1100px) { .flh__search + .flh__right { margin-left: auto; } }
+.fl-menu form { margin: 0; }
+.field > .help.text-danger { display: block; margin-top: 6px; }
+.input[aria-invalid="true"], .select[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: var(--danger-500); }
+.fl-fcard__stats--two { grid-template-columns: 1fr 1fr; }
+.fl-port__img { overflow: hidden; }
+.fl-port__img img { width: 100%; height: 100%; object-fit: cover; }
+.fl-port { width: 100%; }
+a.fl-port { display: block; }
+.fl-otp-input { width: 100%; max-width: 300px; margin: 0 auto; display: block; text-align: center; font-size: 1.75rem; font-weight: 700; letter-spacing: .5em; padding-left: calc(.5em + 14px); height: 64px; }
+.hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.soon { max-width: 560px; margin-inline: auto; text-align: center; padding: var(--s-12) var(--s-6); }
+.soon .icon-box { margin: 0 auto var(--s-5); }
+.soon .row { justify-content: center; flex-wrap: wrap; }
+button:disabled { cursor: not-allowed; }
+.pre-line { white-space: pre-line; overflow-wrap: anywhere; }
+.fl-photo-btn { position: absolute; right: 0; bottom: 0; cursor: pointer; }
+.fl-photo-btn:focus-within { outline: 2px solid var(--primary-500); outline-offset: 2px; }
+.fl-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.fl-thumbs img { width: 84px; height: 64px; object-fit: cover; border-radius: var(--r-sm); border: 1px solid var(--gray-200); }
+.fl-port__img a { display: block; width: 100%; height: 100%; }
+.fl-profile-item > .fl-thumbs { margin-top: 8px; }

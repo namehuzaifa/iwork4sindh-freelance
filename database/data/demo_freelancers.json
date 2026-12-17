@@ -1,0 +1,330 @@
+[
+ {
+  "id": "ali",
+  "name": "Ali Khan",
+  "title": "Laravel & Vue.js Developer",
+  "city": "Karachi",
+  "country": "Pakistan",
+  "photo": "",
+  "rating": 4.8,
+  "reviews": 7,
+  "success": 96,
+  "projects": 9,
+  "badge": "Rising Talent",
+  "available": true,
+  "response": "within an hour",
+  "rate": {
+   "amt": 2000,
+   "cur": "PKR"
+  },
+  "earned": {
+   "amt": 640000,
+   "cur": "PKR"
+  },
+  "skills": [
+   "Laravel",
+   "PHP",
+   "Vue.js",
+   "MySQL",
+   "REST APIs"
+  ],
+  "category": "dev",
+  "level": "intermediate",
+  "languages": [
+   "Urdu (Native)",
+   "Sindhi (Fluent)",
+   "English (Fluent)"
+  ],
+  "overview": "I build fast, secure web applications with Laravel and Vue. BS Computer Science from Mehran UET with 2 years of professional and freelance experience.",
+  "portfolio": [
+   {
+    "title": "Ajrak e-commerce store",
+    "description": "Bilingual online store for Sindhi handicrafts."
+   },
+   {
+    "title": "School data portal",
+    "description": "A reporting dashboard for a school network."
+   },
+   {
+    "title": "Appointment booking app",
+    "description": "A responsive booking experience for customers."
+   }
+  ],
+  "experience": [
+   {
+    "title": "Junior Developer",
+    "company": "Software House",
+    "city": "Karachi",
+    "country": "Pakistan",
+    "from": "2024-01",
+    "to": "",
+    "current": true
+   }
+  ],
+  "education": {
+   "school": "Mehran UET, Jamshoro",
+   "degree": "BS Computer Science",
+   "year": "2023"
+  },
+  "certifications": []
+ },
+ {
+  "id": "ayesha",
+  "name": "Ayesha K.",
+  "title": "Full-Stack Laravel & Vue Developer",
+  "city": "Karachi",
+  "country": "Pakistan",
+  "photo": "assets/images/banners/about-2.jpg",
+  "rating": 4.9,
+  "reviews": 38,
+  "success": 98,
+  "projects": 41,
+  "badge": "Top Rated",
+  "available": true,
+  "response": "within an hour",
+  "rate": {
+   "amt": 3000,
+   "cur": "PKR"
+  },
+  "earned": {
+   "amt": 2400000,
+   "cur": "PKR"
+  },
+  "skills": [
+   "Laravel",
+   "Vue.js",
+   "MySQL",
+   "REST APIs",
+   "Tailwind CSS"
+  ],
+  "category": "dev",
+  "level": "expert",
+  "languages": [
+   "English (Fluent)",
+   "Urdu (Native)"
+  ],
+  "overview": "I build fast, secure web applications with Laravel and Vue. 5+ years working with startups and public-sector projects."
+ },
+ {
+  "id": "bilal",
+  "name": "Bilal M.",
+  "title": "Sindhi / Urdu / English Translator",
+  "city": "Hyderabad",
+  "country": "Pakistan",
+  "photo": "assets/images/banners/about-3.jpg",
+  "rating": 5,
+  "reviews": 52,
+  "success": 100,
+  "projects": 64,
+  "badge": "Top Rated Plus",
+  "available": true,
+  "response": "within a few hours",
+  "rate": {
+   "amt": 2000,
+   "cur": "PKR"
+  },
+  "earned": {
+   "amt": 3100000,
+   "cur": "PKR"
+  },
+  "skills": [
+   "Sindhi",
+   "Urdu",
+   "Translation",
+   "Proofreading",
+   "Transcription"
+  ],
+  "category": "writing",
+  "level": "expert",
+  "languages": [
+   "Sindhi (Native)",
+   "Urdu (Fluent)",
+   "English (Fluent)"
+  ],
+  "overview": "Professional translator with a Masters in Sindhi Literature. I translate education, legal and NGO material with cultural accuracy."
+ },
+ {
+  "id": "omar",
+  "name": "Omar F.",
+  "title": "Arabic Copywriter & Translator",
+  "city": "Dubai",
+  "country": "United Arab Emirates",
+  "photo": "",
+  "rating": 4.9,
+  "reviews": 31,
+  "success": 97,
+  "projects": 36,
+  "badge": "Top Rated",
+  "available": true,
+  "response": "within an hour",
+  "rate": {
+   "amt": 18,
+   "cur": "USD"
+  },
+  "earned": {
+   "amt": 21000,
+   "cur": "USD"
+  },
+  "skills": [
+   "Arabic",
+   "English",
+   "Copywriting",
+   "SEO Writing"
+  ],
+  "category": "writing",
+  "level": "expert",
+  "languages": [
+   "Arabic (Native)",
+   "English (Fluent)"
+  ],
+  "overview": "Bilingual copywriter for e-commerce brands across the GCC. Product copy that sells — in Arabic and English."
+ },
+ {
+  "id": "sana",
+  "name": "Sana R.",
+  "title": "Brand & Social Media Designer",
+  "city": "Larkana",
+  "country": "Pakistan",
+  "photo": "",
+  "rating": 4.8,
+  "reviews": 21,
+  "success": 95,
+  "projects": 26,
+  "badge": "Rising Talent",
+  "available": true,
+  "response": "within a day",
+  "rate": {
+   "amt": 1500,
+   "cur": "PKR"
+  },
+  "earned": {
+   "amt": 650000,
+   "cur": "PKR"
+  },
+  "skills": [
+   "Branding",
+   "Canva",
+   "Illustrator",
+   "Social Media",
+   "Logo Design"
+  ],
+  "category": "design",
+  "level": "intermediate",
+  "languages": [
+   "Urdu (Native)",
+   "English (Fluent)"
+  ],
+  "overview": "I help small businesses look professional online — logos, social posts and campaign creatives that convert."
+ },
+ {
+  "id": "hamza",
+  "name": "Hamza A.",
+  "title": "React Native & TypeScript Engineer",
+  "city": "London",
+  "country": "United Kingdom",
+  "photo": "assets/images/banners/about-1.jpg",
+  "rating": 4.9,
+  "reviews": 17,
+  "success": 97,
+  "projects": 19,
+  "badge": "Top Rated",
+  "available": false,
+  "response": "within a few hours",
+  "rate": {
+   "amt": 40,
+   "cur": "EUR"
+  },
+  "earned": {
+   "amt": 68000,
+   "cur": "EUR"
+  },
+  "skills": [
+   "React Native",
+   "TypeScript",
+   "Firebase",
+   "Redux",
+   "Jest"
+  ],
+  "category": "dev",
+  "level": "expert",
+  "languages": [
+   "English (Native)",
+   "Urdu (Conversational)"
+  ],
+  "overview": "Mobile engineer shipping production apps used by 100k+ users. Clean architecture, tested code and clear communication."
+ },
+ {
+  "id": "zainab",
+  "name": "Zainab S.",
+  "title": "Data Analyst — Power BI & SQL",
+  "city": "Sukkur",
+  "country": "Pakistan",
+  "photo": "",
+  "rating": 4.7,
+  "reviews": 12,
+  "success": 93,
+  "projects": 14,
+  "badge": "",
+  "available": true,
+  "response": "within a day",
+  "rate": {
+   "amt": 2200,
+   "cur": "PKR"
+  },
+  "earned": {
+   "amt": 420000,
+   "cur": "PKR"
+  },
+  "skills": [
+   "Power BI",
+   "SQL",
+   "Excel",
+   "Python",
+   "Data Cleaning"
+  ],
+  "category": "data",
+  "level": "intermediate",
+  "languages": [
+   "Sindhi (Native)",
+   "Urdu (Fluent)",
+   "English (Fluent)"
+  ],
+  "overview": "I turn messy spreadsheets into clear dashboards. Experience with education, health and retail datasets."
+ },
+ {
+  "id": "faraz",
+  "name": "Faraz H.",
+  "title": "Motion Graphics & Explainer Videos",
+  "city": "Toronto",
+  "country": "Canada",
+  "photo": "",
+  "rating": 4.8,
+  "reviews": 29,
+  "success": 96,
+  "projects": 33,
+  "badge": "Top Rated",
+  "available": true,
+  "response": "within an hour",
+  "rate": {
+   "amt": 25,
+   "cur": "USD"
+  },
+  "earned": {
+   "amt": 38000,
+   "cur": "USD"
+  },
+  "skills": [
+   "After Effects",
+   "Motion Graphics",
+   "Premiere Pro",
+   "Script Writing"
+  ],
+  "category": "video",
+  "level": "expert",
+  "languages": [
+   "Urdu (Native)",
+   "English (Fluent)"
+  ],
+  "overview": "Animated explainers, social reels and product videos. I handle script, storyboard, animation and Urdu/English voice-over."
+ }
+]

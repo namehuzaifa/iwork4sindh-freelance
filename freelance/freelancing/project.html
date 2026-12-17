@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-access="public">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Project Details | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Freelance project details.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="find-work">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container">
+        <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="freelancing/index.html">Freelancing</a><i class="bi bi-chevron-right"></i><a href="freelancing/find-work.html">Find Work</a><i class="bi bi-chevron-right"></i><span aria-current="page">Project details</span></nav>
+        <div class="fl-layout fl-layout--right">
+          <article class="card card--flush">
+            <div class="fl-section">
+              <div class="row-between"><span class="fl-pcard__posted" id="posted"></span><span class="fl-status fl-status--open">Open for proposals</span></div>
+              <h1 class="mt-4" id="title" style="font-size:var(--fs-3xl)"></h1>
+              <div class="row" style="flex-wrap:wrap;gap:8px"><span class="badge" id="cat"></span><span class="badge badge-gray" id="tl"></span></div>
+            </div>
+            <div class="fl-section"><div class="fl-facts" id="facts"></div></div>
+            <div class="fl-section prose"><h2>About the project</h2><p id="summary"></p>
+              <h2>Deliverables</h2><ul><li>Plan and timeline agreed at the start</li><li>Work delivered in milestones, reviewed at each stage</li><li>Source files and documentation on completion</li><li>Two rounds of revisions per milestone</li></ul></div>
+            <div class="fl-section"><h2>Skills and expertise</h2><div class="fl-skills" id="skills"></div></div>
+            <div class="fl-section"><h2>Screening questions</h2><ol class="fl-qa" id="screeningQuestions"></ol></div>
+            <div class="fl-section"><h2>Activity on this project</h2><div class="fl-client">
+              <div class="fl-client__row"><span>Proposals</span><strong id="props"></strong></div><div class="fl-client__row"><span>Last viewed by client</span><strong>2 hours ago</strong></div><div class="fl-client__row"><span>Interviewing</span><strong>2</strong></div><div class="fl-client__row"><span>Invites sent</span><strong>4</strong></div></div></div>
+          </article>
+          <aside class="fl-side">
+            <div class="card"><span class="help" id="bType"></span><div class="fl-amount fl-amount--lg" id="bAmt"></div><div class="form-stack" id="actions"></div></div>
+            <div class="card"><h2 class="card-title tag-title">About the client</h2><div class="fl-mini mb-4" id="clientMini"></div><div class="fl-client" id="clientInfo"></div></div>
+          </aside>
+        </div>
+        <div class="section-head mt-8" style="margin-bottom:var(--s-5)"><div><h2>Similar projects</h2></div></div>
+        <div class="grid grid-2" id="similar"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const p = FL.project(FL.qs('id')); const c = FL.client(p.client), hired = FL.projectIsHired(p.id);
+    const set = (id, v) => document.getElementById(id).textContent = v;
+    document.title = `${p.title} | iWork4Sindh Freelancing`;
+    set('posted', 'Posted ' + p.posted); set('title', p.title); set('cat', FL.cat(p.category)); set('tl', 'Talent: ' + p.talentLocation); set('summary', p.summary); set('props', p.proposals);
+    set('bType', p.budget.type === 'hourly' ? 'Hourly rate' : 'Fixed-price budget');
+    document.getElementById('bAmt').innerHTML = FL.budget(p);
+    document.getElementById('facts').innerHTML = [['bi-bounding-box', FL.sizes[p.size] + ' project', 'Project size'], ['bi-bar-chart', FL.levels[p.level], 'Experience level'], ['bi-calendar3', p.duration, 'Project length'], ['bi-clock', p.commitment, 'Weekly commitment']]
+      .map(([i, a, b]) => `<div class="fl-fact"><i class="bi ${i}"></i><div><strong>${a}</strong><span>${b}</span></div></div>`).join('');
+    document.getElementById('skills').innerHTML = p.skills.map(s => `<span class="chip chip--sm">${FL.esc(s)}</span>`).join('');
+    document.getElementById('screeningQuestions').innerHTML = [
+      p.screeningQuestion || 'Share a link to a similar project you have completed.',
+      'How would you approach the first two weeks?',
+    ].map(question => `<li><i class="bi bi-question-circle"></i>${FL.esc(question)}</li>`).join('');
+    const own = FL.authed && FL.role === 'client' && p.client === FL.me.id;
+    const saved = FL.authed && FL.role === 'freelancer' && FL.isSaved('project', p.id);
+    document.getElementById('actions').innerHTML = !FL.authed
+      ? `<a class="btn btn-primary btn-lg btn-block" href="freelancing/login.html?next=${encodeURIComponent('project.html?id=' + p.id)}">Log in to apply</a><a class="btn btn-outline btn-block" href="freelancing/signup.html?role=freelancer">Sign up as a freelancer</a>`
+      : FL.role === 'freelancer' && hired
+        ? '<div class="note"><i class="bi bi-lock"></i><div>This project is no longer accepting proposals.</div></div>'
+      : FL.role === 'freelancer'
+        ? `<a class="btn btn-primary btn-lg btn-block" href="freelancing/submit-proposal.html?id=${p.id}" data-kyc-gate="submit a proposal">Submit a proposal</a><button class="btn btn-outline btn-block ${saved ? 'is-on' : ''}" type="button" data-like data-like-kind="project" data-like-id="${FL.esc(p.id)}" aria-pressed="${saved}" aria-label="${saved ? 'Remove saved project' : 'Save project'}"><i class="bi ${saved ? 'bi-heart-fill' : 'bi-heart'}"></i><span data-like-text>${saved ? 'Saved' : 'Save project'}</span></button>${FL.kyc !== 'approved' ? '<p class="help mb-0"><i class="bi bi-shield-lock"></i> A demo identity status is required to preview the application flow.</p>' : ''}`
+        : own ? hired ? `<a class="btn btn-primary btn-lg btn-block" href="freelancing/workspace.html?id=${encodeURIComponent(p.id)}">Open workspace</a>` : `<a class="btn btn-primary btn-lg btn-block" href="freelancing/proposals.html?id=${p.id}">Review proposals</a><a class="btn btn-outline btn-block" href="freelancing/post-project.html">Edit project</a>`
+          : `<div class="note"><i class="bi bi-info-circle"></i><div>You’re signed in as a client. Only freelancer accounts can apply.</div></div><a class="btn btn-outline btn-block" href="freelancing/post-project.html">Post a similar project</a>`;
+    document.getElementById('clientMini').innerHTML = `${FL.logo(c)}<div><strong>${FL.esc(c.name)}</strong><small>${FL.esc(FL.loc(c))}</small></div>`;
+    document.getElementById('clientInfo').innerHTML = [
+      ['Verification', c.verified ? '<span class="fl-verified"><i class="bi bi-patch-check-fill"></i> Demo status: approved</span>' : 'Demo status: not verified'],
+      ['Rating', `${FL.stars(c.rating)} ${c.rating.toFixed(1)} (${c.reviews})`], ['Projects posted', c.posted], ['Hire rate', c.hireRate + '%'],
+      ['Total spent', FL.money(c.spent.amt, c.spent.cur, { compact: true })], ['Member since', c.since],
+    ].map(([a, b]) => `<div class="fl-client__row"><span>${a}</span><strong>${b}</strong></div>`).join('');
+    FL.render('#similar', FL.projects.filter(x => x.id !== p.id && x.category === p.category).concat(FL.projects.filter(x => x.id !== p.id)).slice(0, 2).map(FL.projectCard).join(''));
+  })();
+  </script>
+</body>
+</html>

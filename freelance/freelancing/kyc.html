@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en" data-access="any">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Identity verification | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Verify your identity with CNIC or Passport.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="kyc">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container">
+        <div id="kycStatus" hidden></div>
+        <div id="kycWizard">
+          <div class="fl-page-head"><div><h1>Identity verification demo</h1><p id="kycIntro">This prototype does not upload or verify identity documents. Use sample information only—never enter real CNIC, passport or address details here.</p></div></div>
+          <div class="fl-note mb-6"><i class="bi bi-shield-exclamation"></i><div><strong>Demo only:</strong> previews stay in this browser session and are not uploaded or verified. Use sample information only—never enter real identity documents or personal details.</div></div>
+          <div class="fl-wizard">
+            <ol class="card fl-steps" id="steps"><li><button type="button" class="kyc-step-link" data-goto="1"><span class="fl-steps__n">1</span>Document</button></li><li><button type="button" class="kyc-step-link" data-goto="2"><span class="fl-steps__n">2</span>Personal details</button></li><li><button type="button" class="kyc-step-link" data-goto="3"><span class="fl-steps__n">3</span>Upload document</button></li><li><button type="button" class="kyc-step-link" data-goto="4"><span class="fl-steps__n">4</span>Selfie check</button></li><li><button type="button" class="kyc-step-link" data-goto="5"><span class="fl-steps__n">5</span>Address</button></li><li><button type="button" class="kyc-step-link" data-goto="6"><span class="fl-steps__n">6</span>Business</button></li><li><button type="button" class="kyc-step-link" data-goto="7"><span class="fl-steps__n">7</span>Review &amp; submit</button></li></ol>
+            <form class="card form-section" id="wiz" novalidate>
+              <div class="fl-progress-top"><div class="row-between"><span id="stepLbl"></span></div><div class="progress"><span id="bar"></span></div></div>
+              <div class="fl-step-panel" data-step="1"><h2>Choose your document</h2><p>Use the country that issued your ID. Pakistani citizens can use CNIC or Passport; everyone else uses a Passport.</p>
+                <div class="form-grid">
+                  <div class="field"><label class="label" for="kCountry">Issuing country <span class="req">*</span></label><select class="select" id="kCountry" data-country="Pakistan"></select></div>
+                  <div class="field"><label class="label" for="kType">Document type <span class="req">*</span></label><select class="select" id="kType" data-idtype data-idtype-for="kCountry"></select></div>
+                </div>
+                <div class="grid grid-2 mt-6">
+                  <div class="card feature" data-id-only="cnic"><span class="icon-box"><i class="bi bi-person-vcard"></i></span><div><h3>CNIC</h3><p>Front and back of your original NADRA CNIC (or NICOP).</p></div></div>
+                  <div class="card feature" data-id-only="passport"><span class="icon-box"><i class="bi bi-passport"></i></span><div><h3>Passport</h3><p>The photo page of a valid passport from any country.</p></div></div>
+                </div></div>
+              <div class="fl-step-panel" data-step="2" hidden><h2>Personal details</h2><p>Enter your details exactly as they appear on your document.</p>
+                <div class="form-grid">
+                  <div class="field"><label class="label" for="k1">First &amp; middle names <span class="req">*</span></label><input class="input" id="k1" autocomplete="given-name"></div>
+                  <div class="field"><label class="label" for="k2">Surname <span class="req">*</span></label><input class="input" id="k2" autocomplete="family-name"></div>
+                  <div class="field"><label class="label" for="kNum" id="kNumLbl">Document number <span class="req">*</span></label><input class="input" id="kNum" data-idnum-for="kType"><span class="help" data-idhint-for="kType"></span></div>
+                  <div class="field"><label class="label" for="k4">Date of birth <span class="req">*</span></label><input class="input" id="k4" type="date"></div>
+                  <div class="field"><label class="label" for="kNat">Nationality <span class="req">*</span></label><select class="select" id="kNat" data-country="Pakistan"></select></div>
+                  <div class="field"><label class="label" for="k6">Expiry date <span class="req">*</span></label><input class="input" id="k6" type="date"></div>
+                  <div class="field" data-id-only="cnic"><label class="label" for="k7">Father’s / husband’s name</label><input class="input" id="k7"></div>
+                  <div class="field" data-id-only="passport"><label class="label" for="k8">Place of birth</label><input class="input" id="k8"></div>
+                </div></div>
+              <div class="fl-step-panel" data-step="3" hidden><h2>Upload your document</h2><p>Clear colour photos of the original — no photocopies or screenshots.</p>
+                <div class="grid grid-2" data-id-only="cnic">
+                  <label class="fl-drop kyc-up" data-up="front"><i class="bi bi-person-vcard"></i><strong>CNIC — front</strong><span>JPG, PNG or PDF · max 5 MB</span><input type="file" class="sr-only" accept="image/*,.pdf"></label>
+                  <label class="fl-drop kyc-up" data-up="back"><i class="bi bi-credit-card-2-back"></i><strong>CNIC — back</strong><span>JPG, PNG or PDF · max 5 MB</span><input type="file" class="sr-only" accept="image/*,.pdf"></label></div>
+                <div data-id-only="passport"><label class="fl-drop kyc-up" data-up="passport"><i class="bi bi-passport"></i><strong>Passport — photo page</strong><span>The page with your photo and the two lines of code at the bottom</span><input type="file" class="sr-only" accept="image/*,.pdf"></label></div>
+                <div class="kyc-tips mt-6"><div><i class="bi bi-check-circle-fill text-green"></i>All four corners visible</div><div><i class="bi bi-check-circle-fill text-green"></i>Text sharp and readable</div><div><i class="bi bi-x-circle-fill text-danger"></i>No glare, blur or fingers</div><div><i class="bi bi-x-circle-fill text-danger"></i>Not expired</div></div></div>
+              <div class="fl-step-panel" data-step="4" hidden><h2>Take a selfie</h2><p>Allow camera access to take and preview a sample selfie. Camera images stay on this page only.</p>
+                <div class="kyc-selfie kyc-up" id="selfieBox" data-up="selfie">
+                  <div class="kyc-selfie__frame"><i class="bi bi-person-bounding-box" id="selfieIcon"></i><video id="selfieVideo" autoplay playsinline muted hidden></video><img id="selfieImage" alt="Captured selfie preview" hidden><span id="selfiePlaceholder">Face + document in frame</span></div>
+                  <div><ul class="fl-qa"><li><i class="bi bi-sun"></i>Good light, face clearly visible</li><li><i class="bi bi-eyeglasses"></i>Remove sunglasses, cap or mask</li><li><i class="bi bi-person-vcard"></i>Hold your document next to your face</li></ul>
+                    <div class="kyc-selfie__controls"><button class="btn btn-primary" type="button" id="openSelfieCamera"><i class="bi bi-camera-video"></i>Open selfie camera</button><button class="btn btn-outline" type="button" id="captureSelfie" disabled><i class="bi bi-camera"></i>Take selfie</button><button class="btn btn-ghost" type="button" id="retakeSelfie" hidden>Retake</button></div>
+                    <p class="help mb-0 mt-3" id="selfieNote" aria-live="polite">Camera permission is needed. Use localhost or HTTPS for camera access.</p></div>
+                </div></div>
+              <div class="fl-step-panel" data-step="5" hidden><h2>Residential address</h2><p>Where you currently live. This stays private.</p>
+                <div class="form-grid"><div class="field"><label class="label" for="kaCountry">Country <span class="req">*</span></label><select class="select" id="kaCountry" data-country="Pakistan" required></select></div>
+              <div class="field"><label class="label" for="kaCity">City <span class="req">*</span></label><select class="select" id="kaCity" data-city-for="kaCountry" data-city="Karachi" required></select><input class="input mt-4" data-city-other="kaCountry" placeholder="Type your city" hidden></div>
+                  <div class="field span-2"><label class="label" for="k10">Address <span class="req">*</span></label><input class="input" id="k10" autocomplete="street-address" placeholder="House / flat, street, area"></div>
+                  <div class="field"><label class="label" for="k11">Postal code</label><input class="input" id="k11" autocomplete="postal-code"></div>
+                  <div class="field"><label class="label" for="k12">Proof of address</label><select class="select" id="k12"><option>Utility bill (last 3 months)</option><option>Bank statement</option><option>Tenancy agreement</option><option>Government letter</option></select></div></div>
+                <label class="fl-drop kyc-up mt-4" data-up="address"><i class="bi bi-house-check"></i><strong>Upload proof of address</strong><span id="addrReq">Optional for freelancers · JPG, PNG or PDF</span><input type="file" class="sr-only" accept="image/*,.pdf"></label></div>
+              <div class="fl-step-panel" data-step="6" hidden><h2>Business verification</h2><p id="bizSub"></p>
+                <div id="bizFields"><div class="form-grid">
+                  <div class="field"><label class="label" for="b1">Registered business name</label><input class="input" id="b1"></div>
+                  <div class="field"><label class="label" for="bCountry">Country of registration</label><select class="select" id="bCountry" data-country="Pakistan"></select></div>
+                  <div class="field"><label class="label" for="b2">Registration number</label><input class="input" id="b2" placeholder="e.g. SECP 0123456"></div>
+                  <div class="field"><label class="label" for="b3" id="taxLbl">Tax ID (NTN)</label><input class="input" id="b3" placeholder="1234567-8"></div></div>
+                  <div class="grid grid-2 mt-4"><label class="fl-drop kyc-up" data-up="reg"><i class="bi bi-file-earmark-check"></i><strong>Registration certificate</strong><span>PDF or image</span><input type="file" class="sr-only" accept="image/*,.pdf"></label>
+                    <label class="fl-drop kyc-up" data-up="tax"><i class="bi bi-file-earmark-text"></i><strong>Tax certificate</strong><span>PDF or image</span><input type="file" class="sr-only" accept="image/*,.pdf"></label></div></div>
+                <div class="fl-edit__empty" id="bizSkip" hidden><i class="bi bi-info-circle"></i><span id="bizSkipTxt"></span></div></div>
+              <div class="fl-step-panel" data-step="7" hidden><h2>Review &amp; submit</h2><p>Check your details and files. Use the step list or Back button to correct anything before submitting.</p>
+                <div class="card fl-review-box"><dl id="kycReview"></dl></div><div class="kyc-file-gallery" id="kycDocumentsReview"></div>
+                <label class="check mt-6"><input type="checkbox" id="kConsent"> I confirm this information is true and consent to iWork4Sindh verifying it with NADRA and other official sources.</label></div>
+              <p class="help text-danger mt-4 mb-0" id="err" aria-live="polite"></p><div class="fl-wizard__nav"><button class="btn btn-ghost" type="button" id="back"><i class="bi bi-arrow-left"></i>Back</button><button class="btn btn-primary" type="submit" id="next"></button></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const $ = s => document.querySelector(s), isClient = FL.role === 'client', up = window.KYC_UPLOADS = {};
+    let selfieStream = null;
+    const stopSelfieCamera = () => {
+      if (selfieStream) selfieStream.getTracks().forEach(track => track.stop());
+      selfieStream = null;
+      $('#selfieVideo').srcObject = null;
+      $('#captureSelfie').disabled = true;
+    };
+    const renderGallery = target => {
+      if (!target) return;
+      target.replaceChildren();
+      Object.entries(up).forEach(([key, item]) => {
+        const card = document.createElement('div');
+        card.className = 'kyc-file-card';
+        const heading = document.createElement('strong');
+        heading.textContent = `${key === 'selfie' ? 'Selfie' : key === 'front' ? 'CNIC front' : key === 'back' ? 'CNIC back' : key === 'passport' ? 'Passport' : key === 'address' ? 'Proof of address' : key === 'reg' ? 'Business registration' : 'Tax certificate'} · ${item.name}`;
+        if (item.type.startsWith('image/')) {
+          const image = document.createElement('img');
+          image.src = item.src;
+          image.alt = heading.textContent;
+          card.append(image);
+        }
+        const link = document.createElement('a');
+        link.href = item.src;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = item.type === 'application/pdf' ? 'View PDF' : 'View image';
+        card.append(heading, link);
+        target.append(card);
+      });
+      target.hidden = !Object.keys(up).length;
+    };
+    const status = (st) => {
+      const M = {
+        pending: ['review', 'bi-hourglass-split', 'Demo review pending', 'This is a simulated status. No documents are uploaded to or reviewed by a verification service.'],
+        approved: ['open', 'bi-patch-check-fill', 'Demo status: approved', 'This prototype status is not a real identity verification or verified badge.'],
+        rejected: ['draft', 'bi-x-octagon', 'Demo status: action needed', 'This is a simulated rejection state; no document was reviewed.'],
+      }[st];
+      $('#kycWizard').hidden = true; $('#kycStatus').hidden = false;
+      $('#kycStatus').innerHTML = `<div class="card kyc-status">
+        <span class="icon-box enroll-icon ${st === 'approved' ? 'icon-box--green' : ''}"><i class="bi ${M[1]}"></i></span>
+        <span class="fl-status fl-status--${M[0]}">${st === 'pending' ? 'Demo pending' : st === 'approved' ? 'Demo approved' : 'Demo action needed'}</span>
+        <h1>${M[2]}</h1><p class="text-muted">${M[3]}</p>
+        <ol class="kyc-track">
+          <li class="is-done"><i class="bi bi-check-circle-fill"></i><div><strong>Demo details entered</strong><small>Files are not uploaded to a verification service</small></div></li>
+          <li class="${st === 'pending' ? 'is-current' : 'is-done'}"><i class="bi ${st === 'pending' ? 'bi-arrow-repeat' : st === 'rejected' ? 'bi-x-circle-fill' : 'bi-check-circle-fill'}"></i><div><strong>Simulated review status</strong><small>${st === 'pending' ? 'Demo only — not under review' : st === 'rejected' ? 'Sample rejection state' : 'Demo approval only'}</small></div></li>
+          <li class="${st === 'approved' ? 'is-done' : ''}"><i class="bi ${st === 'approved' ? 'bi-check-circle-fill' : 'bi-circle'}"></i><div><strong>Prototype badge state</strong><small>${st === 'approved' ? 'Not a real verification badge' : 'No real verification is performed'}</small></div></li></ol>
+        <div class="kyc-status__files"><h2 class="h4">Selected document previews</h2><div class="kyc-file-gallery" id="kycStatusFiles"></div></div>
+        <div class="row" style="justify-content:center;flex-wrap:wrap">
+          ${st === 'rejected' ? '<button class="btn btn-primary" type="button" id="fix">Re-upload document</button>' : `<a class="btn btn-primary" href="freelancing/${FL.me.dash}">Go to dashboard</a>`}
+          ${st === 'approved' ? '<button class="btn btn-outline" type="button" id="redo">Update documents</button>' : ''}</div></div>`;
+      renderGallery($('#kycStatusFiles'));
+      const fix = $('#fix'); if (fix) fix.addEventListener('click', () => { $('#kycStatus').hidden = true; $('#kycWizard').hidden = false; window.KYC_GOTO && window.KYC_GOTO(3); });
+      const redo = $('#redo'); if (redo) redo.addEventListener('click', () => { $('#kycStatus').hidden = true; $('#kycWizard').hidden = false; });
+    };
+    window.KYC_SHOW_STATUS = status;
+    if (FL.kyc) status(FL.kyc);
+    if (isClient) $('#kycIntro').textContent = 'Verify the account owner’s identity and your business. About 8 minutes.';
+    $('#bizFields').hidden = !isClient; $('#bizSkip').hidden = isClient;
+    $('#bizSub').textContent = isClient ? 'Companies and organisations add their registration and tax documents. Hiring as an individual? You can skip this step.' : '';
+    $('#bizSkipTxt').textContent = 'Not needed for freelancer accounts — continue to review.';
+    $('#addrReq').textContent = isClient ? 'Required for clients · JPG, PNG or PDF' : 'Optional for freelancers · JPG, PNG or PDF';
+    const taxSync = () => { const c = $('#bCountry').value; $('#taxLbl').textContent = c === 'Pakistan' ? 'Tax ID (NTN)' : ['United Arab Emirates', 'Saudi Arabia', 'Qatar', 'Oman', 'Bahrain', 'Kuwait'].includes(c) ? 'Tax ID (TRN / VAT)' : c === 'United States' ? 'Tax ID (EIN)' : 'Tax ID (VAT / TIN)'; };
+    document.addEventListener('change', e => { if (e.target.id === 'bCountry') taxSync(); });
+    document.querySelectorAll('.kyc-up input').forEach(inp => inp.addEventListener('change', () => {
+      const box = inp.closest('.kyc-up'), f = inp.files[0]; if (!f) return;
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+      if (f.size > 5 * 1024 * 1024 || !allowedTypes.includes(f.type)) {
+        inp.value = '';
+        $('#err').textContent = f.size > 5 * 1024 * 1024 ? 'Choose a file smaller than 5 MB.' : 'Choose a JPG, PNG, WebP or PDF file.';
+        return;
+      }
+      const previous = up[box.dataset.up];
+      if (previous?.src.startsWith('blob:')) URL.revokeObjectURL(previous.src);
+      const item = { name: f.name, type: f.type, src: URL.createObjectURL(f) };
+      up[box.dataset.up] = item;
+      box.classList.add('is-done');
+      const label = box.querySelector('span');
+      if (label) label.textContent = `✓ ${f.name}`;
+      let preview = box.querySelector('.kyc-file-preview');
+      if (!preview) {
+        preview = document.createElement('div');
+        preview.className = 'kyc-file-preview';
+        box.insertBefore(preview, inp);
+      }
+      preview.replaceChildren();
+      box.classList.add('has-preview');
+      if (f.type.startsWith('image/')) {
+        const image = document.createElement('img');
+        image.src = item.src;
+        image.alt = `${f.name} preview`;
+        preview.append(image);
+      }
+      const link = document.createElement('a');
+      link.href = item.src; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = `View ${f.type === 'application/pdf' ? 'PDF' : 'image'}: ${f.name}`;
+      preview.append(link);
+      $('#err').textContent = '';
+    }));
+    const openSelfieCamera = async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera access is not available here. Open this page using localhost or HTTPS.');
+        stopSelfieCamera();
+        selfieStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'user' } }, audio: false });
+        $('#selfieVideo').srcObject = selfieStream;
+        $('#selfieVideo').hidden = false;
+        $('#selfieIcon').hidden = true; $('#selfiePlaceholder').hidden = true;
+        await $('#selfieVideo').play();
+        $('#captureSelfie').disabled = false;
+        $('#retakeSelfie').hidden = true;
+        $('#selfieNote').textContent = 'Camera is ready. Capture a clear sample selfie.';
+      } catch (error) {
+        stopSelfieCamera();
+        console.error('Could not open the selfie camera.', error);
+        $('#selfieNote').textContent = error instanceof Error ? error.message : 'Camera access failed. Check browser permissions and try again.';
+      }
+    };
+    const retakeSelfie = () => {
+      delete up.selfie;
+      $('#selfieImage').removeAttribute('src');
+      $('#selfieImage').hidden = true;
+      $('#selfieIcon').hidden = false;
+      $('#selfiePlaceholder').hidden = false;
+      $('#selfieBox').classList.remove('is-done');
+      $('#retakeSelfie').hidden = true;
+      openSelfieCamera();
+    };
+    $('#openSelfieCamera').addEventListener('click', openSelfieCamera);
+    $('#retakeSelfie').addEventListener('click', retakeSelfie);
+    $('#captureSelfie').addEventListener('click', () => {
+      const video = $('#selfieVideo');
+      if (!selfieStream || !video.videoWidth || !video.videoHeight) {
+        $('#selfieNote').textContent = 'Wait for the camera preview before taking a selfie.';
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d');
+      if (!context) { $('#selfieNote').textContent = 'Selfie capture is unavailable in this browser.'; return; }
+      context.drawImage(video, 0, 0);
+      up.selfie = { name: 'Selfie captured', type: 'image/jpeg', src: canvas.toDataURL('image/jpeg', 0.88) };
+      $('#selfieImage').src = up.selfie.src; $('#selfieImage').hidden = false;
+      $('#selfieVideo').hidden = true; $('#selfieIcon').hidden = true; $('#selfiePlaceholder').hidden = true;
+      $('#selfieBox').classList.add('is-done');
+      $('#retakeSelfie').hidden = false;
+      $('#selfieNote').textContent = 'Selfie captured and ready to review. It has not been uploaded.';
+      stopSelfieCamera();
+    });
+    window.addEventListener('pagehide', stopSelfieCamera);
+  })();
+
+  (function () {
+    const $ = s => document.querySelector(s);
+    const N = 7, labels = ['Document', 'Personal details', 'Upload document', 'Selfie check', 'Address', 'Business', 'Review & submit'];
+    let step = 1;
+    
+    var FINISH_LABEL = '<i class="bi bi-shield-check"></i>Submit for verification';
+    const UP = () => Object.fromEntries(Object.entries(window.KYC_UPLOADS).map(([key, item]) => [key, item.name]));
+    window.KYC_GOTO = n => { if (n >= 1 && n <= step && n <= N) { step = n; show(); } };
+    var onStep = (s) => {
+      $('#kNumLbl').firstChild.textContent = ($('#kType').value === 'cnic' ? 'CNIC number ' : 'Passport number ');
+      if (s !== 7) return;
+      const u = UP(), t = $('#kType').value;
+      const rows = [['Document', `${FL.idTypes[t].label} · ${$('#kCountry').value}`], ['Name', `${$('#k1').value} ${$('#k2').value}`], [t === 'cnic' ? 'CNIC number' : 'Passport number', $('#kNum').value], ['Date of birth', $('#k4').value], ['Nationality', $('#kNat').value], ['Expiry', $('#k6').value],
+        ['Document images', t === 'cnic' ? `${u.front ? 'Front ✓' : 'Front —'} · ${u.back ? 'Back ✓' : 'Back —'}` : (u.passport ? 'Photo page ✓' : '—')], ['Selfie', u.selfie ? 'Added ✓' : '—'],
+        ['Address', `${$('#k10').value}, ${FL.cityValue('kaCity', '[data-city-other="kaCountry"]')}, ${$('#kaCountry').value}`], ['Proof of address', u.address || 'Not provided']];
+      if (FL.role === 'client') rows.push(['Business', `${$('#b1').value} · ${$('#bCountry').value} · ${$('#taxLbl').textContent}: ${$('#b3').value || '—'}`]);
+      $('#kycReview').innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${FL.esc(b)}</dd>`).join('');
+      const gallery = $('#kycDocumentsReview');
+      gallery.replaceChildren();
+      Object.entries(window.KYC_UPLOADS).forEach(([key, item]) => {
+        const card = document.createElement('div');
+        card.className = 'kyc-file-card';
+        const heading = document.createElement('strong');
+        heading.textContent = `${key === 'selfie' ? 'Selfie' : key === 'front' ? 'CNIC front' : key === 'back' ? 'CNIC back' : key === 'passport' ? 'Passport' : key === 'address' ? 'Proof of address' : key === 'reg' ? 'Business registration' : 'Tax certificate'} · ${item.name}`;
+        if (item.type.startsWith('image/')) {
+          const image = document.createElement('img');
+          image.src = item.src; image.alt = heading.textContent;
+          card.append(image);
+        }
+        const link = document.createElement('a');
+        link.href = item.src; link.target = '_blank'; link.rel = 'noopener noreferrer';
+        link.textContent = item.type === 'application/pdf' ? 'View PDF' : 'View image';
+        card.append(heading, link);
+        gallery.append(card);
+      });
+    };
+    const validate = () => { const t = $('#kType').value; if (step === 2) { if (!$('#k1').value.trim() || !$('#k2').value.trim() || !$('#k4').value || !$('#k6').value) return 'Please fill in all required fields.'; if (!FL.validId(t, $('#kNum').value)) return t === 'cnic' ? 'Please enter a valid 13-digit CNIC.' : 'Please enter a valid passport number (6–9 letters and numbers).'; if (new Date($('#k6').value) < new Date()) return 'Your document has expired. Please use a valid one.'; const age = (Date.now() - new Date($('#k4').value)) / 31557600000; if (age < 18) return 'You must be at least 18 years old.'; } if (step === 3) { const ok = t === 'cnic' ? (UP().front && UP().back) : UP().passport; if (!ok) return t === 'cnic' ? 'Please upload both sides of your CNIC.' : 'Please upload your passport photo page.'; } if (step === 4 && !UP().selfie) return 'Please add your selfie.'; if (step === 5) { if (!$('#kaCountry').value || !FL.cityValue('kaCity', '[data-city-other="kaCountry"]') || !$('#k10').value.trim()) return 'Please complete your address.'; if (FL.role === 'client' && !UP().address) return 'Please upload proof of address.'; } if (step === 7 && !$('#kConsent').checked) return 'Please confirm your consent to continue.'; return ''; };
+    function show() {
+      document.querySelectorAll('[data-step]').forEach(p => p.hidden = +p.dataset.step !== step);
+      document.querySelectorAll('#steps li').forEach((li, i) => {
+        li.classList.toggle('is-done', i + 1 < step);
+        li.classList.toggle('is-current', i + 1 === step);
+        li.querySelector('.fl-steps__n').innerHTML = i + 1 < step ? '<i class="bi bi-check-lg"></i>' : i + 1;
+        li.querySelector('button').disabled = i + 1 > step;
+      });
+      $('#stepLbl').textContent = `Step ${step} of ${N} — ${labels[step - 1]}`; $('#bar').style.width = (step / N * 100) + '%';
+      $('#back').style.visibility = step === 1 ? 'hidden' : 'visible';
+      $('#next').innerHTML = step === N ? (typeof FINISH_LABEL !== 'undefined' ? FINISH_LABEL : 'Finish') : `Next: ${labels[step]} <i class="bi bi-arrow-right"></i>`;
+      $('#err').textContent = '';
+      if (typeof onStep === 'function') onStep(step);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    $('#steps').addEventListener('click', e => {
+      const button = e.target.closest('[data-goto]');
+      if (button && !button.disabled) window.KYC_GOTO(Number(button.dataset.goto));
+    });
+    $('#wiz').addEventListener('submit', e => {
+      e.preventDefault();
+      const er = validate();
+      if (er) { $('#err').textContent = er; return; }
+      if (step < N) { step++; show(); }
+      else {
+        FL.store.set('fl-kyc', 'pending');
+        FL.kyc = 'pending';
+        window.KYC_SHOW_STATUS('pending');
+      }
+    });
+    $('#back').addEventListener('click', () => { if (step > 1) { step--; show(); } });
+    FL.wireLocation();
+    show();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+@extends('layouts.app')
+@section('title', 'Dashboard')
+@php
+  $profile = $user->freelancerProfile;
+  $todo = collect($strength['tasks'])->where('done', false);
+@endphp
+@section('content')
+<section class="fl-wrap">
+  <div class="container">
+    <div class="fl-page-head">
+      <div>
+        <h1>{{ $welcome ? "Welcome, {$user->first_name}! 🎉" : "Assalam o Alaikum, {$user->first_name} 👋" }}</h1>
+        <p>{{ $welcome ? 'Your profile is ready. Finish these steps to start getting hired.' : 'Here’s what’s happening with your freelance work.' }}</p>
+      </div>
+      <div class="row"><a class="btn btn-outline" href="{{ $user->profile_url }}"><i class="bi bi-eye"></i>View profile</a><a class="btn btn-primary" href="{{ route('find-work') }}"><i class="bi bi-search"></i>Find work</a></div>
+    </div>
+    @if ($welcome)
+      <div class="fl-start"><h2>Get started</h2><p>Three steps to your first project.</p><div class="fl-start__steps">
+        <div class="fl-start__step is-done"><div class="row"><span class="fl-start__n"><i class="bi bi-check-lg"></i></span><strong>Create your profile</strong></div><p>Title, skills, rate and location added.</p><a class="link-arrow" href="{{ $user->profile_url }}">View your profile <i class="bi bi-arrow-right"></i></a></div>
+        <div class="fl-start__step"><div class="row"><span class="fl-start__n">2</span><strong>Show your work</strong></div><p>Add portfolio projects and certificates. Complete profiles rank higher.</p><a class="btn btn-primary btn-sm" href="{{ route('freelancer.profile.edit') }}">Add portfolio</a></div>
+        <div class="fl-start__step"><div class="row"><span class="fl-start__n">3</span><strong>Send your first proposal</strong></div><p>Find a project that matches your skills.</p><a class="btn btn-outline btn-sm" href="{{ route('find-work') }}">Find work</a></div>
+      </div></div>
+    @endif
+    <div class="kpis">
+      @foreach ([
+        ['bi-stars', $profile->skills->count(), 'Skills'],
+        ['bi-images', $profile->portfolioItems->count(), 'Portfolio projects'],
+        ['bi-briefcase', $profile->experiences->count(), 'Work experiences'],
+        ['bi-award', $profile->certifications->count(), 'Certifications'],
+      ] as [$icon, $value, $label])
+        <div class="card kpi"><span class="icon-box"><i class="bi {{ $icon }}"></i></span><div><strong>{{ $value }}</strong><span>{{ $label }}</span></div></div>
+      @endforeach
+    </div>
+    <div class="fl-layout fl-layout--right">
+      <div class="stack">
+        <div class="card card--flush"><div class="card__head"><h2>Active projects</h2></div>
+          <x-empty icon="bi-kanban" title="No active projects yet" text="When a client’s offer is accepted, the project will appear here."><a class="btn btn-outline btn-sm" href="{{ route('find-work') }}">Browse projects</a></x-empty>
+        </div>
+      </div>
+      <aside class="fl-side">
+        <div class="card">
+          <div class="fl-complete"><div class="fl-ring" style="--p:{{ $strength['percent'] }}"><span>{{ $strength['percent'] }}%</span></div><div><strong>Profile strength</strong><p class="help mb-0">Level: {{ $strength['level'] }}. Complete profiles rank higher in search.</p></div></div>
+          @if ($todo->isNotEmpty())
+            <ul class="fl-strength mt-4">@foreach ($todo->take(4) as $task)<li><i class="bi bi-circle"></i>{{ $task['label'] }}<a class="fl-pts" href="{{ route('freelancer.profile.edit') }}#sec-{{ $task['section'] === 'photo' ? 'intro' : $task['section'] }}">+{{ $task['points'] }}%</a></li>@endforeach</ul>
+          @endif
+          <a class="btn btn-soft btn-block btn-sm mt-4" href="{{ route('freelancer.profile.edit') }}">{{ $todo->isEmpty() ? 'Edit profile' : 'Improve profile' }}</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+@endsection

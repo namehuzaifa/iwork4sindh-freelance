@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en" data-access="freelancer">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Create your profile | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Create your freelancer profile.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="profile">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container">
+        <div class="fl-page-head"><div><h1>Create your freelancer profile</h1><p>It takes about 10 minutes. You can edit everything later from “Edit profile”.</p></div></div>
+        <div class="fl-wizard">
+          <ol class="card fl-steps" id="steps"><li><span class="fl-steps__n">1</span>Your title</li><li><span class="fl-steps__n">2</span>Skills</li><li><span class="fl-steps__n">3</span>Experience</li><li><span class="fl-steps__n">4</span>Education</li><li><span class="fl-steps__n">5</span>Languages</li><li><span class="fl-steps__n">6</span>Rate & availability</li><li><span class="fl-steps__n">7</span>Location & overview</li></ol>
+          <form class="card form-section" id="wiz" novalidate>
+            <div class="fl-progress-top"><div class="row-between"><span id="stepLbl"></span></div><div class="progress"><span id="bar"></span></div></div>
+            <div class="fl-step-panel" data-step="1"><h2>What kind of work do you do?</h2><p>Your title is the first thing clients see. Make it specific.</p>
+              <div class="form-stack">
+                <div class="field"><label class="label" for="t1">Professional title <span class="req">*</span></label><input class="input" id="t1" placeholder="e.g. Laravel & Vue.js Developer"></div>
+                <div class="field"><label class="label" for="t2">Main category <span class="req">*</span></label><select class="select" id="t2"><option value="">Select a category</option><option value="dev">Web, Mobile & Software Dev</option><option value="design">Design & Creative</option><option value="writing">Writing & Translation</option><option value="marketing">Digital Marketing</option><option value="admin">Admin & Customer Support</option><option value="video">Video & Animation</option><option value="data">Data Science & AI</option><option value="engineering">Engineering & Architecture</option><option value="teaching">Teaching & Tutoring</option><option value="consulting">Business & Consulting</option></select></div>
+                <div class="field"><span class="label">Experience level</span><div class="fl-choice "><label><input type="radio" name="xl" value="entry" checked><span class="fl-choice__box"><i class="bi bi-mortarboard"></i><strong>Entry level</strong><span>New to this field</span></span></label><label><input type="radio" name="xl" value="intermediate"><span class="fl-choice__box"><i class="bi bi-person-check"></i><strong>Intermediate</strong><span>Solid experience</span></span></label><label><input type="radio" name="xl" value="expert"><span class="fl-choice__box"><i class="bi bi-trophy"></i><strong>Expert</strong><span>Deep expertise</span></span></label></div></div>
+              </div></div>
+            <div class="fl-step-panel" data-step="2" hidden><h2>Add your top skills</h2><p>Add 3–15 skills. Type any skill, then press Enter or use Add skill; suggestions are optional.</p><div class="fl-tags-input" id="tagBox"><input id="skillIn" type="text" placeholder="Type any skill" aria-label="Add a skill"></div><button class="btn btn-outline btn-sm mt-4" type="button" id="addSkill"><i class="bi bi-plus-lg"></i>Add skill</button><p class="help mb-0 mt-2" id="skillHint" aria-live="polite"></p><div class="fl-suggest" id="suggest"></div></div>
+            <div class="fl-step-panel" data-step="3" hidden><h2>Work experience</h2><p>Add as many roles as you need, or choose that you’re new to the field.</p>
+              <div class="form-stack" id="experienceEntries"></div>
+              <button class="btn btn-outline btn-sm mt-4" type="button" id="addExperience"><i class="bi bi-plus-lg"></i>Add another role</button>
+              <label class="check mt-4"><input type="checkbox" id="noExp"> I’m new and don’t have work experience yet</label></div>
+            <div class="fl-step-panel" data-step="4" hidden><h2>Education</h2><p>Add your highest qualification.</p>
+              <div class="form-stack" id="educationEntries"></div>
+              <button class="btn btn-outline btn-sm mt-4" type="button" id="addEducation"><i class="bi bi-plus-lg"></i>Add another qualification</button></div>
+            <div class="fl-step-panel" data-step="5" hidden><h2>Which languages do you speak?</h2><p>Add every language you can work in.</p>
+              <div class="form-stack" id="langs"></div>
+              <button class="btn btn-outline btn-sm mt-4" type="button" id="addLanguage"><i class="bi bi-plus-lg"></i>Add another language</button></div>
+            <div class="fl-step-panel" data-step="6" hidden><h2>Set your hourly rate</h2><p>Clients see this on your profile. You can still propose a different price per project.</p>
+              <div class="form-grid">
+                <div class="field"><label class="label" for="rAmt">Hourly rate <span class="req">*</span></label><div class="input-group"><select class="select" id="rCur" aria-label="Currency"><option selected>PKR</option><option>USD</option><option>EUR</option></select><input class="input" id="rAmt" type="number" min="1" placeholder="2000"></div><span class="help" id="rHint"></span></div>
+                <div class="field"><label class="label" for="av">Availability</label><select class="select" id="av"><option>More than 30 hrs/week</option><option selected>Less than 30 hrs/week</option><option>As needed — open to offers</option><option>Not available right now</option></select></div>
+              </div>
+              <div class="field mt-6"><span class="label">Typical online hours (optional)</span><p class="help">Choose when you’re usually available online. The green dot appears only while you’re actively using this app.</p>
+                <div class="fl-schedule__days">
+                  <label class="check"><input type="checkbox" data-online-day value="1">Mon</label><label class="check"><input type="checkbox" data-online-day value="2">Tue</label><label class="check"><input type="checkbox" data-online-day value="3">Wed</label><label class="check"><input type="checkbox" data-online-day value="4">Thu</label><label class="check"><input type="checkbox" data-online-day value="5">Fri</label><label class="check"><input type="checkbox" data-online-day value="6">Sat</label><label class="check"><input type="checkbox" data-online-day value="0">Sun</label>
+                </div>
+                <div class="form-grid mt-4"><div class="field"><label class="label" for="onlineStart">Usually online from</label><input class="input" type="time" id="onlineStart"></div><div class="field"><label class="label" for="onlineEnd">Usually online until</label><input class="input" type="time" id="onlineEnd"></div></div>
+                <span class="help">Times are shown in your local time zone: <span id="onlineTimeZone"></span>.</span>
+              </div></div>
+            <div class="fl-step-panel" data-step="7" hidden><h2>Where are you based?</h2><p>Clients see your city and country. Your full address stays private.</p>
+              <div class="form-stack">
+                <div class="row" style="gap:var(--s-5);align-items:center"><span class="fl-avatar fl-avatar--ini fl-avatar--xl" id="photoPreview">AK</span><label class="btn btn-outline btn-sm"><i class="bi bi-camera"></i>Choose photo<input type="file" class="sr-only" id="photoInput" accept="image/*"></label></div>
+                <p class="help mb-0" id="photoNote" aria-live="polite">Photo is resized and saved in this browser only; it is not uploaded.</p>
+                <div class="form-grid"><div class="field"><label class="label" for="meCountry">Country <span class="req">*</span></label><select class="select" id="meCountry" data-country="Pakistan" required></select></div>
+              <div class="field"><label class="label" for="meCity">City <span class="req">*</span></label><select class="select" id="meCity" data-city-for="meCountry" data-city="Karachi" required></select><input class="input mt-4" data-city-other="meCountry" placeholder="Type your city" hidden></div></div>
+                <div class="field"><label class="label" for="ov">Overview <span class="req">*</span></label><textarea class="textarea" id="ov" rows="6" placeholder="Tell clients what you do best, your experience and how you work… (min. 100 characters)"></textarea><div class="char-count"><span id="oc">0</span> / 5000</div></div>
+              </div></div>
+            <p class="help text-danger mt-4 mb-0" id="err" aria-live="polite"></p><div class="fl-wizard__nav"><button class="btn btn-ghost" type="button" id="back"><i class="bi bi-arrow-left"></i>Back</button><button class="btn btn-primary" type="submit" id="next"></button></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const $ = s => document.querySelector(s);
+    const N = 7, labels = ['Your title', 'Skills', 'Experience', 'Education', 'Languages', 'Rate & availability', 'Location & overview'];
+    let step = 1;
+    let photo = FL.myProfile.photo || '';
+    const photoPreview = $('#photoPreview');
+    const showPhoto = value => {
+      photoPreview.textContent = value ? '' : FL.initials(FL.me.name);
+      photoPreview.style.backgroundImage = value ? `url("${value}")` : '';
+      photoPreview.style.backgroundSize = value ? 'cover' : '';
+      photoPreview.style.backgroundPosition = value ? 'center' : '';
+    };
+    showPhoto(photo);
+    $('#photoInput').addEventListener('change', async e => {
+      try {
+        if (!e.target.files[0]) return;
+        photo = await FL.photoDataUrl(e.target.files[0]);
+        showPhoto(photo);
+        $('#photoNote').textContent = 'Photo preview ready. It will be saved in this browser when you submit your profile.';
+      } catch (error) {
+        console.error('Could not preview the profile photo.', error);
+        $('#photoNote').textContent = error instanceof Error ? error.message : 'Could not preview this image.';
+      }
+    });
+    
+    const skills = [];
+    let SUG = FL.skillSuggestions.default;
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local time';
+    $('#onlineTimeZone').textContent = timeZone;
+    let experienceIndex = 0, educationIndex = 0, languageIndex = 0;
+    const addExperience = () => {
+      const index = experienceIndex++, countryId = `exCountry${index}`, cityId = `exCity${index}`;
+      const row = document.createElement('div');
+      row.className = 'form-grid fl-profile-entry';
+      row.dataset.experienceRow = '';
+      row.innerHTML = `<div class="field"><label class="label" for="exTitle${index}">Job title</label><input class="input" id="exTitle${index}" placeholder="e.g. Web Developer" data-exp-title></div>
+        <div class="field"><label class="label" for="exCompany${index}">Company</label><input class="input" id="exCompany${index}" placeholder="e.g. Software House" data-exp-company></div>
+        <div class="field"><label class="label" for="${countryId}">Country</label><select class="select" id="${countryId}" data-country="Pakistan"></select></div>
+        <div class="field"><label class="label" for="${cityId}">City</label><select class="select" id="${cityId}" data-city-for="${countryId}" data-city=""></select></div>
+        <div class="field"><label class="label" for="exFrom${index}">From</label><input class="input" id="exFrom${index}" type="month" data-exp-from></div>
+        <div class="field"><label class="label" for="exTo${index}">To</label><input class="input" id="exTo${index}" type="month" data-exp-to></div>
+        <label class="check span-2"><input type="checkbox" data-exp-current> I currently work here</label>
+        <button class="btn btn-ghost btn-sm span-2" type="button" data-remove-entry><i class="bi bi-trash3"></i>Remove this role</button>`;
+      $('#experienceEntries').appendChild(row);
+      FL.wireLocation(row);
+    };
+    const addEducation = () => {
+      const index = educationIndex++;
+      const row = document.createElement('div');
+      row.className = 'form-grid fl-profile-entry';
+      row.dataset.educationRow = '';
+      row.innerHTML = `<div class="field span-2"><label class="label" for="eduSchool${index}">School / University</label><input class="input" id="eduSchool${index}" placeholder="e.g. Mehran UET, Jamshoro" data-edu-school></div>
+        <div class="field"><label class="label" for="eduDegree${index}">Degree</label><input class="input" id="eduDegree${index}" placeholder="e.g. BS Computer Science" data-edu-degree></div>
+        <div class="field"><label class="label" for="eduYear${index}">Year of completion</label><input class="input" id="eduYear${index}" type="number" min="1970" max="2035" placeholder="2024" data-edu-year></div>
+        <button class="btn btn-ghost btn-sm span-2" type="button" data-remove-entry><i class="bi bi-trash3"></i>Remove this qualification</button>`;
+      $('#educationEntries').appendChild(row);
+    };
+    const addLanguage = () => {
+      const index = languageIndex++;
+      const row = document.createElement('div');
+      row.className = 'form-grid fl-profile-entry';
+      row.dataset.languageRow = '';
+      row.innerHTML = `<div class="field"><label class="label" for="languageName${index}">Language</label><input class="input" id="languageName${index}" placeholder="Type any language" data-language-name></div>
+        <div class="field"><label class="label" for="languageLevel${index}">Proficiency</label><select class="select" id="languageLevel${index}" data-language-level><option>Fluent</option><option>Native</option><option>Conversational</option><option>Basic</option></select></div>
+        <button class="btn btn-ghost btn-sm span-2" type="button" data-remove-entry><i class="bi bi-trash3"></i>Remove this language</button>`;
+      $('#langs').appendChild(row);
+    };
+    addExperience(); addEducation(); addLanguage();
+    const drawTags = () => {
+      $('#tagBox').querySelectorAll('.fl-tag').forEach(t => t.remove());
+      $('#skillIn').insertAdjacentHTML('beforebegin', skills.map((s, i) => `<span class="fl-tag">${FL.esc(s)}<button type="button" data-rm="${i}" aria-label="Remove ${FL.esc(s)}"><i class="bi bi-x"></i></button></span>`).join(''));
+      $('#suggest').innerHTML = SUG.filter(s => !skills.includes(s)).slice(0, 8).map(s => `<button type="button" data-add="${s}"><i class="bi bi-plus"></i> ${s}</button>`).join('');
+    };
+    $('#t2').addEventListener('change', () => {
+      SUG = FL.skillSuggestions[$('#t2').value] || FL.skillSuggestions.default;
+      drawTags();
+    });
+    const add = value => {
+      const skill = value.trim().replace(/,$/, '').trim();
+      if (!skill) return;
+      if (skills.some(item => item.toLowerCase() === skill.toLowerCase())) $('#skillHint').textContent = 'That skill is already added.';
+      else if (skills.length >= 15) $('#skillHint').textContent = 'You can add up to 15 skills. Remove one to add another.';
+      else { skills.push(skill); $('#skillHint').textContent = ''; }
+      drawTags();
+    };
+    $('#skillIn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(e.target.value); e.target.value = ''; } });
+    $('#addSkill').addEventListener('click', () => { add($('#skillIn').value); $('#skillIn').value = ''; $('#skillIn').focus(); });
+    $('#tagBox').addEventListener('click', e => { const r = e.target.closest('[data-rm]'); if (r) { skills.splice(+r.dataset.rm, 1); drawTags(); } else $('#skillIn').focus(); });
+    $('#suggest').addEventListener('click', e => { const a = e.target.closest('[data-add]'); if (a) add(a.dataset.add); });
+    $('#experienceEntries').addEventListener('click', e => { if (e.target.closest('[data-remove-entry]')) e.target.closest('[data-experience-row]').remove(); });
+    $('#educationEntries').addEventListener('click', e => { if (e.target.closest('[data-remove-entry]')) e.target.closest('[data-education-row]').remove(); });
+    $('#langs').addEventListener('click', e => { if (e.target.closest('[data-remove-entry]')) e.target.closest('[data-language-row]').remove(); });
+    $('#experienceEntries').addEventListener('change', e => {
+      if (e.target.matches('[data-exp-current]')) e.target.closest('[data-experience-row]').querySelector('[data-exp-to]').disabled = e.target.checked;
+    });
+    $('#noExp').addEventListener('change', () => {
+      $('#experienceEntries').hidden = $('#noExp').checked;
+      $('#addExperience').disabled = $('#noExp').checked;
+    });
+    $('#addExperience').addEventListener('click', addExperience);
+    $('#addEducation').addEventListener('click', addEducation);
+    $('#addLanguage').addEventListener('click', addLanguage);
+    drawTags();
+    var FINISH_LABEL = '<i class="bi bi-check2-circle"></i>Submit profile';
+    $('#ov').addEventListener('input', e => $('#oc').textContent = e.target.value.length);
+    const rh = () => { const v = +$('#rAmt').value || 0; $('#rHint').innerHTML = v ? `Shown to clients as ${FL.money(v, $('#rCur').value, { suffix: '/hr' })}` : 'Choose PKR, USD or EUR.'; };
+    $('#rAmt').addEventListener('input', rh); $('#rCur').addEventListener('change', rh); rh();
+    const readExperience = () => [...$('#experienceEntries').querySelectorAll('[data-experience-row]')].map(row => {
+      const country = row.querySelector('select[data-country]');
+      const city = row.querySelector('select[data-city-for]');
+      const current = row.querySelector('[data-exp-current]').checked;
+      return {
+        title: row.querySelector('[data-exp-title]').value.trim(), company: row.querySelector('[data-exp-company]').value.trim(),
+        country: country.value, city: FL.cityValue(city.id, `[data-city-other="${country.id}"]`),
+        from: row.querySelector('[data-exp-from]').value, to: current ? '' : row.querySelector('[data-exp-to]').value, current,
+      };
+    }).filter(item => item.title || item.company || item.from || item.to);
+    const readEducation = () => [...$('#educationEntries').querySelectorAll('[data-education-row]')].map(row => ({
+      school: row.querySelector('[data-edu-school]').value.trim(),
+      degree: row.querySelector('[data-edu-degree]').value.trim(),
+      year: row.querySelector('[data-edu-year]').value.trim(),
+    })).filter(item => item.school || item.degree || item.year);
+    const readLanguages = () => [...$('#langs').querySelectorAll('[data-language-row]')].map(row => {
+      const name = row.querySelector('[data-language-name]').value.trim();
+      return name ? `${name} (${row.querySelector('[data-language-level]').value})` : '';
+    }).filter(Boolean);
+    const validate = () => {
+      if (step === 1 && (!$('#t1').value.trim() || !$('#t2').value)) return 'Please add your title and category.';
+      if (step === 2 && skills.length < 3) return 'Please add at least 3 skills.';
+      if (step === 3 && !$('#noExp').checked) {
+        const rows = [...$('#experienceEntries').querySelectorAll('[data-experience-row]')];
+        if (!readExperience().length) return 'Add a work experience or select that you are new to the field.';
+        if (rows.some(row => {
+          const title = row.querySelector('[data-exp-title]').value.trim();
+          const company = row.querySelector('[data-exp-company]').value.trim();
+          const from = row.querySelector('[data-exp-from]').value;
+          const to = row.querySelector('[data-exp-to]').value;
+          return (title || company || from || to) && (!title || !company || (from && to && to < from));
+        })) return 'For each role, add both a job title and company, and check the dates.';
+      }
+      if (step === 4 && readEducation().some(item => !item.school)) return 'Add a school or remove the incomplete education entry.';
+      if (step === 5 && new Set(readLanguages().map(value => value.toLowerCase())).size !== readLanguages().length) return 'Remove duplicate languages before continuing.';
+      if (step === 6 && !(+$('#rAmt').value > 0)) return 'Please enter your hourly rate.';
+      if (step === 6) {
+        const days = [...document.querySelectorAll('[data-online-day]:checked')];
+        const start = $('#onlineStart').value, end = $('#onlineEnd').value;
+        if ((days.length || start || end) && (!days.length || !start || !end || start === end)) return 'For typical online hours, choose at least one day and a different start and end time.';
+      }
+      if (step === 7) {
+        if (!$('#meCountry').value || !FL.cityValue('meCity', '[data-city-other="meCountry"]')) return 'Please choose your country and city.';
+        if ($('#ov').value.trim().length < 100) return 'Please write at least 100 characters.';
+      }
+      return '';
+    };
+    function show() {
+      document.querySelectorAll('[data-step]').forEach(p => p.hidden = +p.dataset.step !== step);
+      document.querySelectorAll('#steps li').forEach((li, i) => { li.classList.toggle('is-done', i + 1 < step); li.classList.toggle('is-current', i + 1 === step); li.querySelector('.fl-steps__n').innerHTML = i + 1 < step ? '<i class="bi bi-check-lg"></i>' : i + 1; });
+      $('#stepLbl').textContent = `Step ${step} of ${N} — ${labels[step - 1]}`; $('#bar').style.width = (step / N * 100) + '%';
+      $('#back').style.visibility = step === 1 ? 'hidden' : 'visible';
+      $('#next').innerHTML = step === N ? (typeof FINISH_LABEL !== 'undefined' ? FINISH_LABEL : 'Finish') : `Next: ${labels[step]} <i class="bi bi-arrow-right"></i>`;
+      $('#err').textContent = '';
+      if (typeof onStep === 'function') onStep(step);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    $('#wiz').addEventListener('submit', e => {
+      e.preventDefault();
+      const er = validate();
+      if (er) { $('#err').textContent = er; return; }
+      if (step < N) { step++; show(); return; }
+      try {
+        FL.saveMyProfile({
+          name: FL.me.name,
+          title: $('#t1').value.trim(),
+          category: $('#t2').value,
+          level: document.querySelector('[name="xl"]:checked').value,
+          skills: [...skills],
+          experience: $('#noExp').checked ? [] : readExperience(),
+          education: readEducation(),
+          languages: readLanguages(),
+          portfolio: [],
+          certifications: [],
+          photo,
+          rate: { amt: +$('#rAmt').value, cur: $('#rCur').value },
+          available: $('#av').value !== 'Not available right now',
+          commitment: $('#av').value,
+          onlineSchedule: {
+            days: [...document.querySelectorAll('[data-online-day]:checked')].map(input => input.value),
+            start: $('#onlineStart').value,
+            end: $('#onlineEnd').value,
+            timeZone,
+          },
+          country: $('#meCountry').value,
+          city: FL.cityValue('meCity', '[data-city-other="meCountry"]'),
+          overview: $('#ov').value.trim(),
+        });
+      } catch (error) {
+        console.error('Could not save this browser-only profile.', error);
+        $('#err').textContent = error instanceof Error ? error.message : 'Could not save your profile. Please try again.';
+        return;
+      }
+      location.href = 'freelancing/freelancer-dashboard.html?welcome=1';
+    });
+    $('#back').addEventListener('click', () => { if (step > 1) { step--; show(); } });
+    FL.wireLocation();
+    show();
+  })();
+  </script>
+</body>
+</html>

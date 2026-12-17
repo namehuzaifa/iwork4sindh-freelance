@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Certification;
+use App\Models\Education;
+use App\Models\Experience;
+use App\Models\FreelancerProfile;
+use App\Models\Language;
+use App\Models\PortfolioItem;
+
+/** The profile as the "Edit profile" page's script needs it. */
+class FreelancerProfileData
+{
+    public function __construct(private ProfileStrength $strength) {}
+
+    public function toArray(FreelancerProfile $profile): array
+    {
+        $profile->loadMissing(FreelancerProfile::DETAILS);
+        $user = $profile->user;
+
+        return [
+            'name' => $user->full_name,
+            'title' => $profile->title,
+            'rate' => ['amt' => $profile->hourly_rate, 'cur' => $profile->rate_currency],
+            'country' => $user->country_code,
+            'city' => $user->city,
+            'location' => $user->location,
+            'availability' => $profile->availability,
+            'availabilityLabel' => $profile->availability_label,
+            'schedule' => $profile->online_schedule,
+            'scheduleLabel' => $profile->schedule_label,
+            'overview' => $profile->overview,
+            'category' => $profile->category?->slug,
+            'level' => $profile->experience_level,
+            'skills' => $profile->skills->pluck('name')->all(),
+            'photo' => $profile->photo_url,
+            'portfolio' => $profile->portfolioItems->map(fn (PortfolioItem $i) => [
+                'id' => $i->id, 'title' => $i->title, 'description' => $i->description, 'url' => $i->url, 'images' => $i->image_urls,
+            ])->all(),
+            'experiences' => $profile->experiences->map(fn (Experience $i) => [
+                'id' => $i->id, 'title' => $i->title, 'company' => $i->company, 'country' => $i->country_code, 'city' => $i->city,
+                'from' => $i->started_on, 'to' => $i->ended_on, 'current' => $i->is_current, 'summary' => $i->summary,
+            ])->all(),
+            'educations' => $profile->educations->map(fn (Education $i) => [
+                'id' => $i->id, 'school' => $i->school, 'degree' => $i->degree, 'year' => $i->year,
+            ])->all(),
+            'certifications' => $profile->certifications->map(fn (Certification $i) => [
+                'id' => $i->id, 'name' => $i->name, 'issuer' => $i->issuer, 'date' => $i->issued_on, 'summary' => $i->summary,
+                'fileName' => $i->file_name, 'fileUrl' => $i->file_path ? route('certificates.show', $i) : null,
+            ])->all(),
+            'languages' => $profile->languages->map(fn (Language $i) => ['id' => $i->id, 'name' => $i->name, 'level' => $i->level])->all(),
+            'strength' => $this->strength->for($profile),
+        ];
+    }
+}

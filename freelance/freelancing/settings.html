@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en" data-access="any">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Settings | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Account settings.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="settings">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container">
+        <div class="fl-page-head"><div><h1>Settings</h1><p>Your account, preferences, notifications and security.</p></div></div>
+        <div class="fl-note mb-6"><i class="bi bi-info-circle"></i><div>These are UI demo settings. Profile and preference changes are stored only in this browser; account security and verification are not active.</div></div>
+        <div class="fl-layout" data-tabset>
+          <nav class="card dash__nav" aria-label="Settings">
+            <a href="freelancing/settings.html" class="is-active" data-tab="account"><i class="bi bi-person"></i>Account</a>
+            <a href="freelancing/settings.html" data-tab="prefs"><i class="bi bi-globe2"></i>Region &amp; language</a>
+            <a href="freelancing/settings.html" data-tab="notif"><i class="bi bi-bell"></i>Notifications</a>
+            <a href="freelancing/settings.html" data-tab="verify"><i class="bi bi-shield-check"></i>Verification</a>
+            <a href="freelancing/settings.html" data-tab="security"><i class="bi bi-lock"></i>Password &amp; security</a>
+          </nav>
+          <div>
+            <form class="card form-section" data-panel="account" id="accForm"><div class="form-section__head"><span class="icon-box"><i class="bi bi-person"></i></span><div><h2>Account</h2><p>Your contact details. Your full address stays private.</p></div></div>
+              <div class="form-grid">
+                <div class="field"><label class="label" for="s1">Name</label><input class="input" id="s1" required></div>
+                <div class="field"><label class="label" for="s2">Email</label><input class="input" id="s2" type="email" required></div>
+                <div class="field"><label class="label" for="stCountry">Country <span class="req">*</span></label><select class="select" id="stCountry" data-country="Pakistan" required></select></div>
+              <div class="field"><label class="label" for="stCity">City <span class="req">*</span></label><select class="select" id="stCity" data-city-for="stCountry" data-city="Karachi" required></select><input class="input mt-4" data-city-other="stCountry" placeholder="Type your city" hidden></div>
+                <div class="field span-2"><label class="label" for="s3">Mobile number</label><div class="phone-code-group"><select class="select phone-code-select" id="s3Code" data-phone-code data-phone-country="stCountry" aria-label="Country calling code"></select><input class="input" id="s3" type="tel" autocomplete="tel-national" value="300 1234567"></div></div>
+              </div>
+              <div class="form-actions"><button class="btn btn-primary" type="submit">Save changes</button></div></form>
+            <form class="card form-section" data-panel="prefs" hidden id="prefForm"><div class="form-section__head"><span class="icon-box"><i class="bi bi-globe2"></i></span><div><h2>Region &amp; language</h2><p>Choose your time zone and preferred language.</p></div></div>
+              <div class="form-grid">
+                <div class="field"><label class="label" for="pTz">Time zone</label><select class="select" id="pTz"><option>(UTC+05:00) Pakistan — Karachi</option><option>(UTC+04:00) Gulf — Dubai</option><option>(UTC+03:00) Arabia — Riyadh</option><option>(UTC+00:00) United Kingdom — London</option><option>(UTC+01:00) Central Europe — Berlin</option><option>(UTC−05:00) Eastern — New York, Toronto</option><option>(UTC+08:00) Malaysia, Singapore</option></select></div>
+                <div class="field"><label class="label" for="pLang">Language</label><select class="select" id="pLang"><option>English</option><option>اردو (Urdu)</option><option>سنڌي (Sindhi)</option><option>العربية (Arabic)</option></select></div>
+              </div>
+              <div class="form-actions"><button class="btn btn-primary" type="submit">Save preferences</button></div></form>
+            <div class="card form-section" data-panel="notif" hidden><div class="form-section__head"><span class="icon-box"><i class="bi bi-bell"></i></span><div><h2>Notifications</h2><p>Choose what we email or text you about.</p></div></div>
+              <div class="fl-setting"><div><strong>Messages</strong><span>When someone sends you a message</span></div><label class="fl-switch"><input type="checkbox" data-pref="messages" checked aria-label="Messages"><span></span></label></div><div class="fl-setting"><div><strong>Proposals &amp; offers</strong><span>New proposals, offers and invitations</span></div><label class="fl-switch"><input type="checkbox" data-pref="offers" checked aria-label="Proposals &amp; offers"><span></span></label></div><div class="fl-setting"><div><strong>Milestones</strong><span>Submissions, approvals and change requests</span></div><label class="fl-switch"><input type="checkbox" data-pref="milestones" checked aria-label="Milestones"><span></span></label></div><div class="fl-setting"><div><strong>Verification updates</strong><span>Status of your identity verification</span></div><label class="fl-switch"><input type="checkbox" data-pref="verification" checked aria-label="Verification updates"><span></span></label></div><div class="fl-setting"><div><strong>Recommendations</strong><span>Weekly email with matching projects or talent</span></div><label class="fl-switch"><input type="checkbox" data-pref="recommendations" aria-label="Recommendations"><span></span></label></div></div>
+            <div class="card form-section" data-panel="verify" hidden><div class="form-section__head"><span class="icon-box icon-box--green"><i class="bi bi-shield-check"></i></span><div><h2>Verification preview</h2><p>Identity and contact checks are not active in this UI prototype.</p></div></div>
+              <div class="fl-setting"><div><strong>Email</strong><span id="vEmail"></span></div><span class="fl-status fl-status--review">Demo state</span></div>
+              <div class="fl-setting"><div><strong>Phone number</strong><span>Verification is not active in this prototype</span></div><span class="fl-status fl-status--review">Demo state</span></div>
+              <div class="fl-setting"><div><strong>Identity (CNIC or Passport)</strong><span>Simulated status only; documents are not reviewed</span></div><span id="vKyc"></span></div>
+              <div class="form-actions"><a class="btn btn-primary" href="freelancing/kyc.html">Open identity verification</a></div></div>
+            <form class="card form-section" data-panel="security" hidden id="pwForm"><div class="form-section__head"><span class="icon-box"><i class="bi bi-lock"></i></span><div><h2>Password &amp; security</h2><p>Preview-only controls; sign-in security is not active in this prototype.</p></div></div>
+              <div class="form-stack" style="max-width:460px">
+                <div class="field"><label class="label" for="p1">Current password</label><div class="pw"><input class="input" id="p1" type="password" autocomplete="current-password"><button type="button" data-pw-toggle aria-label="Show password"><i class="bi bi-eye"></i></button></div></div>
+                <div class="field"><label class="label" for="p2">New password</label><div class="pw"><input class="input" id="p2" type="password" autocomplete="new-password"><button type="button" data-pw-toggle aria-label="Show password"><i class="bi bi-eye"></i></button></div></div></div>
+              <div class="fl-setting"><div><strong>Two-step verification</strong><span>Preview only; no sign-in code is sent</span></div><label class="fl-switch"><input type="checkbox" data-pref="twoStep" aria-label="Two-step verification"><span></span></label></div>
+              <div class="form-actions"><button class="btn btn-primary" type="submit">Update password</button></div></form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const $ = s => document.querySelector(s);
+    const profile = FL.myProfile;
+    if (profile.country) $('#stCountry').dataset.country = profile.country;
+    if (profile.city) $('#stCity').dataset.city = profile.city;
+    $('#s1').value = FL.me.name; $('#s2').value = FL.me.email;
+    $('#s3').value = profile.phoneNumber || '';
+    $('#vEmail').textContent = FL.me.email;
+    const ks = { '': ['Not started', 'draft'], pending: ['Demo pending', 'review'], approved: ['Demo only', 'review'], rejected: ['Demo action needed', 'draft'] }[FL.kyc];
+    $('#vKyc').className = `fl-status fl-status--${ks[1]}`; $('#vKyc').textContent = ks[0];
+    const readObject = key => {
+      const raw = localStorage.getItem(key);
+      const value = raw === null ? {} : JSON.parse(raw);
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TypeError(`Stored ${key} data must be an object.`);
+      return value;
+    };
+    const prefsKey = `fl-user-preferences-${FL.role}`, prefs = readObject(prefsKey);
+    Object.entries({ timezone: '#pTz', language: '#pLang' }).forEach(([key, selector]) => {
+      if (prefs[key]) $(selector).value = prefs[key];
+    });
+    document.querySelectorAll('[data-pref]').forEach(input => {
+      if (Object.prototype.hasOwnProperty.call(prefs, input.dataset.pref)) input.checked = !!prefs[input.dataset.pref];
+    });
+    if (location.hash === '#prefs') document.querySelector('[data-tab="prefs"]').click();
+    FL.wireLocation();
+    if (profile.city && ![...$('#stCity').options].some(option => option.value === profile.city)) {
+      $('#stCity').value = '__other';
+      const other = document.querySelector('[data-city-other="stCountry"]');
+      other.value = profile.city; other.hidden = false;
+    }
+    $('#accForm').addEventListener('submit', e => {
+      e.preventDefault();
+      FL.saveMyProfile({ name: $('#s1').value.trim(), email: $('#s2').value.trim(), country: $('#stCountry').value,
+        city: FL.cityValue('stCity', '[data-city-other="stCountry"]'), phoneNumber: $('#s3').value.trim() });
+      $('#vEmail').textContent = $('#s2').value.trim();
+      FL.toast('Account details saved in this browser demo.');
+    });
+    $('#prefForm').addEventListener('submit', e => {
+      e.preventDefault();
+      prefs.timezone = $('#pTz').value; prefs.language = $('#pLang').value;
+      localStorage.setItem(prefsKey, JSON.stringify(prefs));
+      FL.toast('Preferences saved in this browser.');
+    });
+    document.querySelectorAll('[data-pref]').forEach(input => input.addEventListener('change', () => {
+      prefs[input.dataset.pref] = input.checked;
+      localStorage.setItem(prefsKey, JSON.stringify(prefs));
+      FL.toast('Demo preference saved in this browser.');
+    }));
+    $('#pwForm').addEventListener('submit', e => {
+      e.preventDefault(); e.target.reset();
+      FL.toast('Password changes are not active in this UI prototype.');
+    });
+  })();
+  </script>
+</body>
+</html>

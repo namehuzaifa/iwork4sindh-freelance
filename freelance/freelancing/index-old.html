@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-access="public">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Freelancing | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Find freelance work or hire talent worldwide — from Sindh to the world.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="home">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-hero">
+      <div class="container">
+        <div>
+          <div class="hero__pill"><span>NEW</span>Freelancing by iWork4Sindh</div>
+          <h1>Hire great talent. <em>Find work worldwide.</em></h1>
+          <p class="hero__lead">Find freelance work or hire skilled talent across Pakistan and around the world.</p>
+          <div class="fl-search" data-tabset>
+            <div class="fl-search__tabs" role="tablist">
+              <button type="button" class="is-active" role="tab" aria-selected="true" data-tab="talent">I want to hire</button>
+              <button type="button" role="tab" aria-selected="false" data-tab="work">I want to work</button>
+            </div>
+            <form class="search-bar" data-panel="talent" action="freelancing/find-talent.html" role="search">
+              <label class="search-bar__field"><span class="sr-only">Search freelancers</span><i class="bi bi-search"></i><input type="text" name="q" placeholder="Search skills, e.g. Laravel, Arabic translation…"></label>
+              <button class="btn btn-primary" type="submit">Find Talent</button>
+            </form>
+            <form class="search-bar" data-panel="work" action="freelancing/find-work.html" role="search" hidden>
+              <label class="search-bar__field"><span class="sr-only">Search projects</span><i class="bi bi-search"></i><input type="text" name="q" placeholder="Search projects, e.g. logo design, Power BI…"></label>
+              <button class="btn btn-primary" type="submit">Find Work</button>
+            </form>
+          </div>
+          <div class="fl-hero__trust">
+            <span><i class="bi bi-patch-check-fill"></i>Identity verification flow</span>
+            <span><i class="bi bi-globe2"></i>Worldwide opportunities</span>
+            <span><i class="bi bi-currency-exchange"></i>PKR · USD · EUR</span>
+          </div>
+        </div>
+        <div class="fl-hero__stage" id="heroStage" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="section fl-home-roles" id="roleChoices">
+      <div class="container">
+        <div class="grid grid-2">
+          <div class="cta-card card cta-card--dark cta-card--client reveal">
+            <div class="cta-card__top"><span class="icon-box"><i class="bi bi-building"></i></span><span class="cta-card__tag">For clients</span></div>
+            <h3>Bring your next project to life</h3>
+            <p>Meet skilled freelancers, compare proposals and keep every project moving in one workspace.</p>
+            <ul class="cta-card__benefits"><li><i class="bi bi-check2-circle"></i>Post a project and review proposals</li><li><i class="bi bi-check2-circle"></i>Manage milestones and project chat</li></ul>
+            <a class="btn btn-light" href="freelancing/signup.html?role=client">Start hiring <i class="bi bi-arrow-right"></i></a>
+          </div>
+          <div class="cta-card card cta-card--freelancer reveal">
+            <div class="cta-card__top"><span class="icon-box"><i class="bi bi-person-workspace"></i></span><span class="cta-card__tag">For freelancers</span></div>
+            <h3>Turn your skills into opportunity</h3>
+            <p>Create a standout profile, find work that fits and build lasting client relationships.</p>
+            <ul class="cta-card__benefits"><li><i class="bi bi-check2-circle"></i>Showcase your skills and portfolio</li><li><i class="bi bi-check2-circle"></i>Discover projects from around the world</li></ul>
+            <a class="btn btn-primary" href="freelancing/signup.html?role=freelancer">Build your profile <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--muted">
+      <div class="container">
+        <div class="section-head">
+          <div><div class="eyebrow">Browse by category</div><h2>Find talent for every kind of work</h2></div>
+          <a class="btn btn-outline btn-sm" href="freelancing/find-work.html">All projects <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="grid grid-4" id="cats"></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head section-head--center"><div class="eyebrow">How it works</div><h2>Simple for clients. Simple for freelancers.</h2><p>Follow every project from the first proposal to the final review.</p></div>
+        <div class="fl-how">
+          <div class="fl-how__col fl-how__col--client reveal">
+            <h3><i class="bi bi-building"></i> For clients</h3>
+            <div class="fl-step"><span class="fl-step__n">1</span><div><strong>Sign up &amp; set up your profile</strong><p>Create a client account and complete the identity-status steps.</p></div></div>
+            <div class="fl-step"><span class="fl-step__n">2</span><div><strong>Post a project</strong><p>Describe the work, skills, budget (PKR, USD or EUR) and timeline.</p></div></div>
+            <div class="fl-step"><span class="fl-step__n">3</span><div><strong>Send an offer and agree the terms</strong><p>Compare proposals and send your chosen freelancer an offer. The contract, workspace and chat open after the freelancer accepts it.</p></div></div>
+            <div class="fl-step"><span class="fl-step__n">4</span><div><strong>Approve milestones</strong><p>Track work in the workspace and leave a review at the end.</p></div></div>
+            <a class="btn btn-light mt-8" href="freelancing/guide.html#client">See the client journey <i class="bi bi-arrow-right"></i></a>
+          </div>
+          <div class="fl-how__col fl-how__col--free reveal">
+            <h3><i class="bi bi-person-workspace"></i> For freelancers</h3>
+            <div class="fl-step"><span class="fl-step__n">1</span><div><strong>Sign up &amp; build your profile</strong><p>Skills, portfolio, rate, languages and location.</p></div></div>
+            <div class="fl-step"><span class="fl-step__n">2</span><div><strong>Complete identity setup</strong><p>Preview the CNIC or Passport verification flow. Real document checks are not active in this prototype.</p></div></div>
+            <div class="fl-step"><span class="fl-step__n">3</span><div><strong>Send proposals</strong><p>Find projects that match you and propose your rate or price.</p></div></div>
+            <div class="fl-step"><span class="fl-step__n">4</span><div><strong>Deliver &amp; get reviewed</strong><p>Submit milestones, get approvals and grow your reputation.</p></div></div>
+            <a class="btn btn-primary mt-8" href="freelancing/guide.html#freelancer">See the freelancer journey <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--muted">
+      <div class="container">
+        <div class="section-head"><div><div class="eyebrow">Top talent</div><h2>Top-rated freelancers</h2></div><a class="btn btn-outline btn-sm" href="freelancing/find-talent.html">Browse talent <i class="bi bi-arrow-right"></i></a></div>
+        <div class="grid grid-3" id="topTalent"></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head"><div><div class="eyebrow">Latest projects</div><h2>Fresh projects from around the world</h2></div><a class="btn btn-outline btn-sm" href="freelancing/find-work.html">Find work <i class="bi bi-arrow-right"></i></a></div>
+        <div class="grid grid-2" id="latestProjects"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  FL.render('#cats', FL.categories.slice(0, 8).map(FL.catCard).join(''));
+  FL.render('#topTalent', FL.freelancers.filter(f => f.id !== 'ali').slice(0, 3).map(FL.freelancerCard).join(''));
+  FL.render('#latestProjects', FL.projects.slice(0, 4).map(FL.projectCard).join(''));
+  const f = FL.freelancer('ayesha');
+  document.getElementById('heroStage').innerHTML =
+    FL.freelancerCard(f).replace('fl-fcard reveal', 'fl-fcard').replace('<article', '<article style="position:absolute;top:10px;right:10px;width:340px"') +
+    `<div class="fl-hero__note pb-float" style="top:40px;left:0"><span class="icon-box icon-box--green"><i class="bi bi-patch-check"></i></span><div><strong>Identity status</strong><small>Demo profile · United Kingdom</small></div></div>
+     <div class="fl-hero__note pb-float pb-float--2" style="bottom:30px;left:-10px"><span class="icon-box"><i class="bi bi-flag"></i></span><div><strong>Milestone approved</strong><small>Design mockups · 2 of 4</small></div></div>`;
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+City-name suggestions in cities.json are derived from GeoNames cities500.zip.
+
+Source: https://download.geonames.org/export/dump/cities500.zip
+GeoNames: https://www.geonames.org/
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+License text: https://creativecommons.org/licenses/by/4.0/
+
+GeoNames describes cities500 as places with a population over 500 or seats of
+administrative divisions. The dataset is provided as-is and may not be complete
+or current. Users can enter a city that is not listed.

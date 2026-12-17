@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Foundation\Auth\User as Authenticatable;
+
+class Admin extends Authenticatable
+{
+    public const ROLES = ['super_admin' => 'Super admin', 'moderator' => 'Moderator'];
+
+    protected $fillable = ['name', 'email', 'password', 'role', 'is_active'];
+
+    protected $hidden = ['password', 'remember_token'];
+
+    protected $attributes = ['role' => 'moderator', 'is_active' => true];
+
+    protected function casts(): array
+    {
+        return ['password' => 'hashed', 'is_active' => 'boolean', 'last_login_at' => 'datetime'];
+    }
+
+    public function isSuper(): bool
+    {
+        return $this->role === 'super_admin';
+    }
+
+    public function getRoleLabelAttribute(): string
+    {
+        return self::ROLES[$this->role] ?? $this->role;
+    }
+}

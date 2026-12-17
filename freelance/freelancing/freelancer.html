@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en" data-access="public">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Freelancer Profile | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Freelancer profile.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="find-talent">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container">
+        <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="freelancing/index.html">Freelancing</a><i class="bi bi-chevron-right"></i><a href="freelancing/find-talent.html">Find Talent</a><i class="bi bi-chevron-right"></i><span aria-current="page">Profile</span></nav>
+        <div class="note mb-6" id="ownNote" hidden><i class="bi bi-eye"></i><div>This is how clients see your profile. <a href="freelancing/edit-profile.html">Edit profile</a></div></div>
+        <div class="card mb-6">
+          <div class="fl-profile-head">
+            <div class="fl-profile-head__ava" id="ava"></div>
+            <div class="fl-profile-head__info">
+              <h1><span id="name"></span><i class="bi bi-patch-check-fill" title="Demo identity state"></i><span id="badge"></span></h1>
+              <p class="fl-profile-head__title"><span id="ptitle"></span><span class="fl-rate-tag" id="prate"></span></p>
+              <ul class="fl-meta"><li><i class="bi bi-geo-alt"></i><span id="loc"></span></li><li><i class="bi bi-chat-dots"></i><span>Replies <b id="resp"></b></span></li><li id="onlineLi" hidden><i class="bi bi-circle-fill" style="color:var(--green-500);font-size:9px"></i><span>Online now</span></li><li id="availLi"><i class="bi bi-clock"></i><span id="availText">Available for work</span></li></ul>
+              <p class="fl-schedule" id="onlineSchedule" hidden></p>
+            </div>
+            <div class="job-hero__actions" id="actions"></div>
+          </div>
+          <div class="fl-profile-stats mt-6" id="stats"></div>
+        </div>
+        <div class="fl-layout fl-layout--right">
+          <div class="stack">
+            <div class="card prose"><h2>Overview</h2><p id="overview"></p></div>
+            <div class="card"><h2 class="card-title">Portfolio</h2><div class="fl-portfolio" id="portfolio"></div></div>
+            <div class="card"><h2 class="card-title">Employment history</h2><div id="experience"></div></div>
+            <div class="card"><h2 class="card-title">Education</h2><div id="education"></div></div>
+            <div class="card"><h2 class="card-title">Certifications</h2><div id="certifications"></div></div>
+            <div class="card"><h2 class="card-title">Work history &amp; reviews</h2><div id="reviews"></div></div>
+          </div>
+          <aside class="fl-side">
+            <div class="card"><h2 class="card-title tag-title">Skills</h2><div class="fl-skills" id="skills"></div></div>
+            <div class="card"><h2 class="card-title tag-title">Languages</h2><ul class="fl-qa" id="langs"></ul></div>
+            <div class="card"><h2 class="card-title tag-title">Verification preview</h2><ul class="fl-qa"><li><i class="bi bi-info-circle" style="color:var(--blue-500)"></i>Identity status is a demo state</li><li><i class="bi bi-info-circle" style="color:var(--blue-500)"></i>Phone checks are not active</li><li><i class="bi bi-info-circle" style="color:var(--blue-500)"></i>Email checks are not active</li></ul></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+    <div class="modal" id="inviteModal" hidden role="dialog" aria-modal="true" aria-labelledby="invTitle">
+      <div class="modal__box">
+        <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <h2 id="invTitle">Invite to a project</h2>
+        <p class="text-muted">The freelancer gets a notification and can send you a proposal.</p>
+        <form class="form-stack" id="invForm">
+          <div class="field"><label class="label" for="invProj">Your project</label><select class="select" id="invProj"></select></div>
+          <div class="field"><label class="label" for="invMsg">Message</label><textarea class="textarea" id="invMsg" rows="4">Hi! I’d like to invite you to submit a proposal for my project. Your profile looks like a great fit.</textarea></div>
+          <button class="btn btn-primary btn-block" type="submit"><i class="bi bi-send"></i>Send invitation</button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const f = FL.freelancer(FL.qs('id'));
+    const set = (id, v) => document.getElementById(id).textContent = v;
+    const own = FL.authed && FL.role === 'freelancer' && f.id === FL.me.id;
+    const saved = FL.authed && FL.role === 'client' && FL.isSaved('freelancer', f.id);
+    document.title = `${f.name} — ${f.title} | iWork4Sindh Freelancing`;
+    document.getElementById('ownNote').hidden = !own;
+    const online = FL.isOnline(f);
+    document.getElementById('ava').innerHTML = FL.avatar(f, 'fl-avatar--xl') + (online ? '<span class="fl-online" title="Online now" aria-label="Online now"></span>' : '');
+    set('name', f.name); set('ptitle', f.title); set('loc', FL.loc(f)); set('resp', f.response); set('overview', f.overview);
+    document.getElementById('onlineLi').hidden = !online;
+    document.getElementById('availText').textContent = f.available ? 'Available for work' : 'Not available for work';
+    const scheduleLabel = FL.onlineScheduleLabel(f.onlineSchedule);
+    if (scheduleLabel) { set('onlineSchedule', `Usually online: ${scheduleLabel}`); document.getElementById('onlineSchedule').hidden = false; }
+    document.getElementById('badge').innerHTML = FL.badge(f.badge);
+    document.getElementById('prate').innerHTML = FL.rate(f);
+    document.getElementById('actions').innerHTML = own
+      ? '<a class="btn btn-primary" href="freelancing/edit-profile.html"><i class="bi bi-pencil"></i>Edit profile</a>'
+      : !FL.authed ? '<a class="btn btn-primary" href="freelancing/signup.html?role=client">Sign up to hire</a>'
+        : FL.role === 'client' ? `<button class="fl-like ${saved ? 'is-on' : ''}" type="button" data-like data-like-kind="freelancer" data-like-id="${FL.esc(f.id)}" aria-pressed="${saved}" aria-label="${saved ? 'Remove saved freelancer' : 'Save freelancer'}"><i class="bi ${saved ? 'bi-heart-fill' : 'bi-heart'}"></i></button><button class="btn btn-primary" type="button" data-modal-open="inviteModal"><i class="bi bi-send"></i>Invite to project</button>`
+          : '';
+    document.getElementById('stats').innerHTML = [[FL.rate(f), 'Hourly rate'], [f.success + '%', 'Job success'], [f.rating.toFixed(1) + ' ★', f.reviews + ' reviews'], [FL.money(f.earned.amt, f.earned.cur, { compact: true }) + '+', 'Total earned']]
+      .map(([a, b]) => `<div><strong>${a}</strong><span>${b}</span></div>`).join('');
+    document.getElementById('skills').innerHTML = f.skills.map(s => `<span class="chip chip--sm">${FL.esc(s)}</span>`).join('');
+    document.getElementById('langs').innerHTML = (f.languages || []).map(l => `<li><i class="bi bi-translate"></i>${FL.esc(l)}</li>`).join('') || '<li class="text-muted">No languages added yet.</li>';
+    const portfolio = Array.isArray(f.portfolio) ? f.portfolio : [];
+    document.getElementById('portfolio').innerHTML = portfolio.length ? portfolio.map((item, index) => {
+      const link = /^https?:\/\/[^/\s?#]+(?:[/?#][^\s]*)?$/i.test(item.url || '') ? item.url : '';
+      return `<article class="fl-profile-item"><div class="fl-port"><div class="fl-port__img fl-port__img--${'abcd'[index % 4]}"><i class="bi bi-folder2-open"></i></div><span>${FL.esc(item.title)}</span></div><p>${FL.esc(item.description || '')}</p>${item.imageNames?.length ? '<small class="text-muted">Image file names are saved in this browser only; files are not uploaded.</small>' : ''}${link ? `<a href="${FL.esc(link)}" target="_blank" rel="noopener noreferrer">View project <i class="bi bi-arrow-up-right"></i></a>` : ''}</article>`;
+    }).join('') : '<p class="text-muted">No portfolio projects added yet.</p>';
+    const month = value => {
+      if (!value) return '';
+      const date = new Date(`${value}-01T00:00:00`);
+      return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+    };
+    const experience = Array.isArray(f.experience) ? f.experience : [];
+    document.getElementById('experience').innerHTML = experience.length ? experience.map(item => {
+      const dates = [month(item.from), item.current ? 'Present' : month(item.to)].filter(Boolean).join(' – ');
+      return `<div class="fl-item-row"><span class="icon-box"><i class="bi bi-building"></i></span><div><strong>${FL.esc(item.title)} — ${FL.esc(item.company)}</strong><span>${FL.esc([item.city, item.country, dates].filter(Boolean).join(' · '))}</span></div></div>`;
+    }).join('') : '<p class="text-muted">No employment history added yet.</p>';
+    const education = Array.isArray(f.education) ? f.education : f.education?.school ? [f.education] : [];
+    document.getElementById('education').innerHTML = education.length
+      ? education.map(item => `<div class="fl-item-row"><span class="icon-box"><i class="bi bi-mortarboard"></i></span><div><strong>${FL.esc(item.degree || 'Education')}</strong><span>${FL.esc([item.school, item.year].filter(Boolean).join(' · '))}</span></div></div>`).join('')
+      : '<p class="text-muted">No education details added yet.</p>';
+    const certifications = Array.isArray(f.certifications) ? f.certifications : [];
+    document.getElementById('certifications').innerHTML = certifications.length ? certifications.map(item => `<div class="fl-item-row"><span class="icon-box icon-box--green"><i class="bi bi-award"></i></span><div><strong>${FL.esc(item.name)}</strong><span>${FL.esc([item.issuer, month(item.date)].filter(Boolean).join(' · '))}${item.fileName ? ` · ${FL.esc(item.fileName)} (name only; not uploaded)` : ''}</span></div></div>`).join('') : '<p class="text-muted">No certifications added yet.</p>';
+    const rv = [['E-commerce website for a handicrafts store', 5, 'Oct 2026', { amt: 95000, cur: 'PKR' }, 'Excellent work! Every milestone delivered on time.'],
+                ['Admin dashboard for a school network', 5, 'Aug 2026', { amt: 900, cur: 'USD' }, 'Very professional and communicates clearly.'],
+                ['Landing page redesign', 4.5, 'Jun 2026', { amt: 300, cur: 'EUR' }, 'Great design sense and quick revisions.']];
+    const savedReviews = FL.readCollection('fl-user-contracts')
+      .filter(contract => contract.freelancer === f.id && contract.status === 'completed' && contract.feedback?.reviewer === contract.client)
+      .map(contract => {
+        const project = FL.project(contract.project);
+        const client = FL.client(contract.client);
+        return [project.title, contract.feedback.rating, contract.feedback.createdAt ? new Date(contract.feedback.createdAt).toLocaleDateString() : '', { amt: contract.total, cur: contract.cur }, contract.feedback.text, client.name];
+      });
+    const reviews = [...savedReviews.map(review => [...review, false]), ...rv.map(review => [...review, 'Client', true])];
+    document.getElementById('reviews').innerHTML = reviews.map(([title, rating, date, amount, text, reviewer, demo]) => `<div class="fl-review"><h3>${FL.esc(title)}</h3><div class="fl-review__meta">${FL.stars(rating)}<b>${Number(rating).toFixed(1)}</b><span>${FL.esc(date)}</span><span>Fixed price · ${FL.money(amount.amt, amount.cur)}</span><span>${demo ? 'Sample review' : `By ${FL.esc(reviewer)}`}</span></div><p>“${FL.esc(text)}”</p></div>`).join('');
+    if (FL.authed && FL.role === 'client') {
+      const projects = FL.projects.filter(project => project.client === FL.me.id);
+      document.getElementById('invProj').innerHTML = projects.map(project => `<option value="${FL.esc(project.id)}">${FL.esc(project.title)}</option>`).join('');
+      document.getElementById('invForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const project = projects.find(item => item.id === document.getElementById('invProj').value);
+        if (!project) { FL.toast('Post a project before sending an invitation.'); return; }
+        try {
+          const invitations = FL.readCollection('fl-user-invitations');
+          if (invitations.some(item => item.project === project.id && item.freelancer === f.id && item.status === 'pending')) {
+            throw new Error('An invitation is already waiting for this freelancer.');
+          }
+          invitations.push({
+            id: `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+            client: FL.me.id, freelancer: f.id, project: project.id,
+            message: document.getElementById('invMsg').value.trim(),
+            status: 'pending', createdAt: new Date().toISOString(),
+          });
+          FL.writeCollection('fl-user-invitations', invitations);
+          e.target.closest('.modal').hidden = true; document.body.style.overflow = '';
+          FL.toast(`Invitation sent to ${f.name}.`);
+        } catch (error) {
+          console.error('Could not send this invitation.', error);
+          FL.toast(error instanceof Error ? error.message : 'Could not send the invitation. Please try again.');
+        }
+      });
+      if (FL.qs('invite')) document.querySelector('[data-modal-open="inviteModal"]').click();
+    }
+  })();
+  </script>
+</body>
+</html>

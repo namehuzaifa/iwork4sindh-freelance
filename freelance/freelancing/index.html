@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en" data-access="public">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Freelancing | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Hire skilled freelancers or find work worldwide — a marketplace built for Sindh, open to the world.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+  <link rel="stylesheet" href="assets/css/home.css">
+  <link rel="preload" as="image" href="assets/images/home/hero.jpg">
+</head>
+<body data-page="freelance" data-fl="home">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <!-- ====================== 1. Hero ====================== -->
+    <section class="hx-hero hx-tex hx-tex--fade" style="--tex-opacity:.05">
+      <div class="container">
+        <div>
+          <div class="hx-pill"><b>NEW</b>Freelancing by iWork4Sindh</div>
+          <h1>Hire great talent.<br><em>Find work worldwide.</em></h1>
+          <p class="hx-lead">A marketplace built for Sindh and open to the world — post a project, compare proposals and work together in one place.</p>
+
+          <div class="hx-search" data-tabset>
+            <div class="hx-search__tabs" role="tablist">
+              <button type="button" class="is-active" role="tab" aria-selected="true" data-tab="talent">I want to hire</button>
+              <button type="button" role="tab" aria-selected="false" data-tab="work">I want to work</button>
+            </div>
+            <form data-panel="talent" action="freelancing/find-talent.html" role="search">
+              <label class="hx-search__field">
+                <span class="sr-only">Search freelancers</span>
+                <i class="bi bi-search"></i>
+                <input type="text" name="q" placeholder="Search skills, e.g. Laravel, Arabic translation…">
+              </label>
+              <button class="btn btn-primary btn-lg" type="submit">Find Talent</button>
+            </form>
+            <form data-panel="work" action="freelancing/find-work.html" role="search" hidden>
+              <label class="hx-search__field">
+                <span class="sr-only">Search projects</span>
+                <i class="bi bi-search"></i>
+                <input type="text" name="q" placeholder="Search projects, e.g. logo design, Power BI…">
+              </label>
+              <button class="btn btn-primary btn-lg" type="submit">Find Work</button>
+            </form>
+            <div class="hx-chips" id="chips"></div>
+          </div>
+
+          <div class="hx-trust">
+            <span><i class="bi bi-patch-check-fill"></i>Identity verification flow</span>
+            <span><i class="bi bi-globe2"></i>Worldwide opportunities</span>
+            <span><i class="bi bi-currency-exchange"></i>PKR · USD · EUR</span>
+          </div>
+        </div>
+
+        <div class="hx-stage" aria-hidden="true">
+          <div class="hx-stage__frame">
+            <img src="assets/images/home/hero.jpg" alt="" width="1000" height="1200" fetchpriority="high">
+          </div>
+          <div class="hx-float hx-float--a">
+            <span class="icon-box icon-box--green"><i class="bi bi-patch-check"></i></span>
+            <div><strong>Identity verified</strong><small>CNIC · Karachi, Sindh</small></div>
+          </div>
+          <div class="hx-float hx-float--b">
+            <span class="icon-box"><i class="bi bi-flag"></i></span>
+            <div><strong>Milestone approved</strong><small>Design mockups · 2 of 4</small></div>
+          </div>
+          <div class="hx-float hx-float--c">
+            <b id="heroEarned">—</b>
+            <small>Earned on recent projects</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 2. Stats ====================== -->
+    <div class="hx-stats-wrap">
+      <div class="container">
+        <div class="hx-stats hx-stagger" id="stats"></div>
+      </div>
+    </div>
+
+    <!-- ====================== 3. Government backing ========= -->
+    <section class="hx-gov">
+      <div class="container">
+        <div class="hx-gov__lead">
+          <i class="bi bi-bank2"></i>
+          <div>
+            <strong>Powered by the Information Department</strong>
+            <span>Government of Sindh</span>
+          </div>
+        </div>
+        <div class="hx-gov__marks">
+          <a href="https://play.google.com/store/apps/details?id=com.sindh.iworkforsindh" target="_blank" rel="noopener"><img src="assets/images/google-play.png" alt="Get the iWork4Sindh app on Google Play" height="34"></a>
+          <a href="https://apps.apple.com/pk/app/iwork4sindh/id6745734134" target="_blank" rel="noopener"><img src="assets/images/app-store.png" alt="Download the iWork4Sindh app on the App Store" height="34"></a>
+        </div>
+      </div>
+    </section>
+
+    <div class="hx-rule" aria-hidden="true"><span></span></div>
+
+    <!-- ====================== 4. Categories ================= -->
+    <section class="hx-page">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Browse by category</div>
+            <h2>Talent for every kind of work</h2>
+          </div>
+          <a class="btn btn-outline btn-sm" href="freelancing/find-work.html">All projects <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="hx-cats hx-stagger" id="cats"></div>
+      </div>
+    </section>
+
+    <!-- ====================== 5. Two paths ================== -->
+    <section class="hx-page hx-page--tint">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <div class="eyebrow">Two ways in</div>
+          <h2>Whichever side you're on, start here</h2>
+          <p>Clients and freelancers get separate accounts, each with its own dashboard.</p>
+        </div>
+        <div class="hx-paths hx-stagger">
+          <article class="hx-path reveal" style="--i:0">
+            <div class="hx-path__media">
+              <img src="assets/images/home/path-client.jpg" alt="Two people reviewing a project together on a laptop" width="900" height="640" loading="lazy">
+              <span class="hx-path__tag"><i class="bi bi-building"></i>For clients</span>
+            </div>
+            <div class="hx-path__body">
+              <h3>Bring your next project to life</h3>
+              <p>Meet skilled freelancers, compare proposals side by side and keep everything moving in one workspace.</p>
+              <ul>
+                <li><i class="bi bi-check2-circle"></i>Post a project and review proposals</li>
+                <li><i class="bi bi-check2-circle"></i>Send offers and agree the terms</li>
+                <li><i class="bi bi-check2-circle"></i>Manage milestones and project chat</li>
+              </ul>
+              <a class="btn btn-primary" href="freelancing/signup.html?role=client">Start hiring <i class="bi bi-arrow-right"></i></a>
+            </div>
+          </article>
+          <article class="hx-path reveal" style="--i:1">
+            <div class="hx-path__media">
+              <img src="assets/images/home/path-free.jpg" alt="A freelancer working at a desk on a laptop" width="900" height="640" loading="lazy">
+              <span class="hx-path__tag"><i class="bi bi-person-workspace"></i>For freelancers</span>
+            </div>
+            <div class="hx-path__body">
+              <h3>Turn your skills into opportunity</h3>
+              <p>Build a profile that stands out, find work that fits your skills and grow lasting client relationships.</p>
+              <ul>
+                <li><i class="bi bi-check2-circle"></i>Showcase your skills and portfolio</li>
+                <li><i class="bi bi-check2-circle"></i>Send proposals at your own rate</li>
+                <li><i class="bi bi-check2-circle"></i>Get paid in PKR, USD or EUR</li>
+              </ul>
+              <a class="btn btn-primary" href="freelancing/signup.html?role=freelancer">Build your profile <i class="bi bi-arrow-right"></i></a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 6. How it works =============== -->
+    <section class="hx-page">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <div class="eyebrow">How it works</div>
+          <h2>From first proposal to final review</h2>
+          <p>Four steps, whichever side of the project you're on.</p>
+        </div>
+
+        <div data-tabset>
+          <div class="hx-how__tabs" role="tablist">
+            <button type="button" class="is-active" role="tab" aria-selected="true" data-tab="client"><i class="bi bi-building"></i>For clients</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="free"><i class="bi bi-person-workspace"></i>For freelancers</button>
+          </div>
+
+          <div data-panel="client">
+            <div class="hx-steps hx-stagger">
+              <div class="hx-step reveal" style="--i:0"><span class="hx-step__n">1</span><strong>Create your account</strong><p>Sign up as a client and complete the identity-status steps.</p></div>
+              <div class="hx-step reveal" style="--i:1"><span class="hx-step__n">2</span><strong>Post a project</strong><p>Describe the work, the skills you need, your budget and timeline.</p></div>
+              <div class="hx-step reveal" style="--i:2"><span class="hx-step__n">3</span><strong>Send an offer</strong><p>Compare proposals and send your chosen freelancer an offer to agree the terms.</p></div>
+              <div class="hx-step reveal" style="--i:3"><span class="hx-step__n">4</span><strong>Approve milestones</strong><p>Track the work in the workspace and leave a review at the end.</p></div>
+            </div>
+            <div class="text-center mt-8"><a class="btn btn-outline" href="freelancing/guide.html#client">See the client journey <i class="bi bi-arrow-right"></i></a></div>
+          </div>
+
+          <div data-panel="free" hidden>
+            <div class="hx-steps hx-stagger">
+              <div class="hx-step reveal" style="--i:0"><span class="hx-step__n">1</span><strong>Build your profile</strong><p>Add your skills, portfolio, rate, languages and location.</p></div>
+              <div class="hx-step reveal" style="--i:1"><span class="hx-step__n">2</span><strong>Complete identity setup</strong><p>Preview the CNIC or Passport verification flow for your account.</p></div>
+              <div class="hx-step reveal" style="--i:2"><span class="hx-step__n">3</span><strong>Send proposals</strong><p>Find projects that match you and propose your rate or a fixed price.</p></div>
+              <div class="hx-step reveal" style="--i:3"><span class="hx-step__n">4</span><strong>Deliver &amp; get reviewed</strong><p>Submit milestones, get approvals and build your reputation.</p></div>
+            </div>
+            <div class="text-center mt-8"><a class="btn btn-outline" href="freelancing/guide.html#freelancer">See the freelancer journey <i class="bi bi-arrow-right"></i></a></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="hx-rule hx-rule--dark" aria-hidden="true"><span></span></div>
+
+    <!-- ====================== 7. Dark band ================== -->
+    <section class="hx-band">
+      <div class="container">
+        <div>
+          <div class="eyebrow">Built for Sindh</div>
+          <h2>Local talent, global clients — without leaving home.</h2>
+          <p>Work from Karachi, Hyderabad, Sukkur or a village with a good connection. Set your rate in rupees, invoice a client in dollars, and keep the whole project in one workspace.</p>
+          <a class="btn btn-light btn-lg" href="freelancing/find-work.html">Browse open projects <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="hx-band__figs hx-stagger" id="bandFigs"></div>
+      </div>
+    </section>
+
+    <div class="hx-rule hx-rule--dark" aria-hidden="true"><span></span></div>
+
+    <!-- ====================== 8. Top talent ================= -->
+    <section class="hx-page">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Top talent</div>
+            <h2>Top-rated freelancers</h2>
+          </div>
+          <a class="btn btn-outline btn-sm" href="freelancing/find-talent.html">Browse talent <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="grid grid-3" id="topTalent"></div>
+      </div>
+    </section>
+
+    <!-- ====================== 9. Testimonials =============== -->
+    <section class="hx-page hx-page--tint">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <div class="eyebrow">What people say</div>
+          <h2>Projects that worked out</h2>
+          <p class="help">Sample stories for this prototype — not real customer reviews.</p>
+        </div>
+        <div class="hx-quotes hx-stagger">
+          <figure class="hx-quote reveal" style="--i:0">
+            <span class="hx-quote__mark" aria-hidden="true"></span>
+            <div class="hx-quote__stars" aria-label="5 out of 5">★★★★★</div>
+            <blockquote>I posted a Laravel project on a Tuesday and had four solid proposals by Thursday. Being able to compare rates in rupees made the decision easy.</blockquote>
+            <figcaption class="hx-quote__who">
+              <img src="assets/images/home/t1.jpg" alt="" width="44" height="44" loading="lazy">
+              <div><strong>Bilal Ahmed</strong><small>Client · Mehran Crafts, Hyderabad</small></div>
+            </figcaption>
+          </figure>
+          <figure class="hx-quote reveal" style="--i:1">
+            <span class="hx-quote__mark" aria-hidden="true"></span>
+            <div class="hx-quote__stars" aria-label="5 out of 5">★★★★★</div>
+            <blockquote>The milestone workspace is the part I actually use every day. My client approves a stage, I move to the next one, and nothing gets lost in WhatsApp.</blockquote>
+            <figcaption class="hx-quote__who">
+              <img src="assets/images/home/t2.jpg" alt="" width="44" height="44" loading="lazy">
+              <div><strong>Hina Soomro</strong><small>Freelancer · UI Designer, Karachi</small></div>
+            </figcaption>
+          </figure>
+          <figure class="hx-quote reveal" style="--i:2">
+            <span class="hx-quote__mark" aria-hidden="true"></span>
+            <div class="hx-quote__stars" aria-label="4 out of 5">★★★★☆</div>
+            <blockquote>I was nervous about working with clients abroad. Setting my rate in PKR and letting the platform show it in USD took the guesswork out of it.</blockquote>
+            <figcaption class="hx-quote__who">
+              <img src="assets/images/home/t3.jpg" alt="" width="44" height="44" loading="lazy">
+              <div><strong>Imran Lashari</strong><small>Freelancer · Video Editor, Sukkur</small></div>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 10. Latest projects =========== -->
+    <section class="hx-page">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Latest projects</div>
+            <h2>Fresh projects from around the world</h2>
+          </div>
+          <a class="btn btn-outline btn-sm" href="freelancing/find-work.html">Find work <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="grid grid-2" id="latestProjects"></div>
+      </div>
+    </section>
+
+    <!-- ====================== 11. FAQ ======================= -->
+    <section class="hx-page hx-page--tint">
+      <div class="container">
+        <div class="section-head section-head--center">
+          <div class="eyebrow">Before you start</div>
+          <h2>Questions people ask first</h2>
+        </div>
+        <div class="hx-faq">
+          <details open>
+            <summary>Does it cost anything to join?</summary>
+            <p>No. Creating an account, building a profile and browsing projects are all free. You only agree a price with the other side of a project — this prototype does not take a commission or process payments.</p>
+          </details>
+          <details>
+            <summary>Can I be both a client and a freelancer?</summary>
+            <p>Yes, but they are separate accounts with separate dashboards. Sign up for the second one with a different email address whenever you need it.</p>
+          </details>
+          <details>
+            <summary>How do I get paid, and in which currency?</summary>
+            <p>You set your rate in the currency you prefer — Pakistani rupees, US dollars or euros — and the platform shows it converted for the other side. Agreeing and sending the money itself stays between you and your client in this prototype.</p>
+          </details>
+          <details>
+            <summary>What is the identity verification for?</summary>
+            <p>It is how clients know who they are hiring. You preview the flow with a CNIC or a Passport after signing up. Real document checks are not switched on in this prototype.</p>
+          </details>
+          <details>
+            <summary>Do I need to be in Sindh to use it?</summary>
+            <p>No. The platform is built for Sindh and backed by the Government of Sindh, but clients and freelancers can be anywhere in the world.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================== 12. Closing CTA =============== -->
+    <section class="hx-cta">
+      <div class="container">
+        <h2>Ready to start your next project?</h2>
+        <p>Create a free account as a client or a freelancer. It takes a couple of minutes, and you can create the other kind of account later.</p>
+        <div class="hx-cta__btns">
+          <a class="btn btn-light btn-lg" href="freelancing/signup.html?role=client">Hire a freelancer</a>
+          <a class="btn btn-outline btn-lg" href="freelancing/signup.html?role=freelancer">Find work</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    /* Every figure on this page is derived from the demo data, so the page and
+       the listings can never disagree about how much work is on the platform. */
+    const openProjects = FL.categories.reduce((sum, c) => sum + c.count, 0);
+    const countries = new Set(FL.freelancers.map(f => f.country)).size;
+    const nf = new Intl.NumberFormat('en-US');
+    const roundDown = n => Math.floor(n / 100) * 100;
+
+    /* --- Stats, counted up when the strip first comes into view --- */
+    FL.render('#stats', [
+      [roundDown(openProjects), '+', 'Projects on the platform'],
+      [FL.categories.length,    '',  'Skill categories'],
+      [countries,               '',  'Countries represented'],
+      [3,                       '',  'Currencies: PKR · USD · EUR'],
+    ].map(([n, suffix, label], i) =>
+      /* The final figure is written out here, not counted to from zero. If the
+         observer below never runs the number is still right, which matters
+         more than the animation. */
+      `<div class="hx-stat reveal" style="--i:${i}">
+         <b data-count="${n}" data-suffix="${suffix}">${nf.format(n)}${suffix}</b>
+         <span>${FL.esc(label)}</span>
+       </div>`).join(''));
+
+    /* Not every engine has matchMedia; treat its absence as "animate normally". */
+    const still = typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const countUp = (el) => {
+      const target = Number(el.dataset.count);
+      const suffix = el.dataset.suffix || '';
+      if (still) { el.textContent = nf.format(target) + suffix; return; }
+      const ms = 1100, t0 = performance.now();
+      const step = (now) => {
+        const p = Math.min(1, (now - t0) / ms);
+        const eased = 1 - Math.pow(1 - p, 3);          // ease-out cubic
+        el.textContent = nf.format(Math.round(target * eased)) + suffix;
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    const counters = document.querySelectorAll('#stats b[data-count]');
+    if (!('IntersectionObserver' in window)) {
+      counters.forEach(countUp);
+    } else {
+      const io = new IntersectionObserver((entries) => entries.forEach(en => {
+        if (en.isIntersecting) { countUp(en.target); io.unobserve(en.target); }
+      }), { threshold: .6 });
+      counters.forEach(el => io.observe(el));
+    }
+
+    /* --- Popular searches: the busiest categories, so the chips are honest --- */
+    const popular = [...FL.categories].sort((a, b) => b.count - a.count).slice(0, 5);
+    FL.render('#chips',
+      '<span>Popular:</span>' + popular.map(c =>
+        `<a class="hx-chip" href="freelancing/find-work.html?category=${encodeURIComponent(c.slug)}">${FL.esc(c.name.split(/[,&]/)[0].trim())}</a>`
+      ).join(''));
+
+    /* --- Category cards ---
+       Each card names real skills from that category and shows how busy it is
+       next to the busiest one, so it tells you something instead of just
+       repeating its own title. */
+    const busiest = Math.max(...FL.categories.map(c => c.count));
+    FL.render('#cats', FL.categories.map((c, i) => {
+      const all = FL.skillSuggestions[c.slug] || FL.skillSuggestions.default || [];
+      const shown = all.slice(0, 2);
+      const rest = all.length - shown.length;
+      return `
+      <a class="hx-cat reveal" style="--i:${i}" href="freelancing/find-work.html?category=${encodeURIComponent(c.slug)}">
+        <span class="hx-cat__seal" aria-hidden="true"></span>
+        <span class="hx-cat__ico"><i class="bi ${FL.esc(c.icon)}"></i></span>
+        <span class="hx-cat__name">${FL.esc(c.name)}</span>
+        <span class="hx-cat__skills">
+          ${shown.map(sk => `<em>${FL.esc(sk)}</em>`).join('')}
+          ${rest > 0 ? `<em class="is-more">+${rest}</em>` : ''}
+        </span>
+        <span class="hx-cat__foot">
+          <span><b>${nf.format(c.count)}</b> projects</span>
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </span>
+        <span class="hx-cat__bar" aria-hidden="true"><i style="--w:${Math.round(100 * c.count / busiest)}%"></i></span>
+      </a>`;
+    }).join(''));
+
+    FL.render('#bandFigs', [
+      [`${nf.format(roundDown(openProjects))}+`, 'Projects posted across every category'],
+      [`${FL.freelancers.length}`,               'Freelancer profiles in this prototype'],
+      [`${FL.categories.length}`,                'Categories, from development to tutoring'],
+      ['PKR · USD · EUR',                        'Set your rate in the currency you want'],
+    ].map(([n, label], i) =>
+      `<div class="hx-band__fig reveal" style="--i:${i}"><b>${FL.esc(String(n))}</b><span>${FL.esc(label)}</span></div>`
+    ).join(''));
+
+    FL.render('#topTalent', FL.freelancers.filter(f => f.id !== 'ali').slice(0, 3).map(FL.freelancerCard).join(''));
+    FL.render('#latestProjects', FL.projects.slice(0, 4).map(FL.projectCard).join(''));
+
+    /* --- The hero chip quotes a real demo profile rather than an invented figure --- */
+    const ayesha = FL.freelancer('ayesha');
+    const chip = document.getElementById('heroEarned');
+    if (ayesha && ayesha.earned && chip) {
+      chip.textContent = FL.money(ayesha.earned.amt, ayesha.earned.cur, { compact: true });
+      const note = chip.nextElementSibling;
+      if (note) note.textContent = `Earned by ${ayesha.name.split(' ')[0]} on ${ayesha.projects} projects`;
+    } else if (chip) {
+      chip.closest('.hx-float').remove();
+    }
+  })();
+  </script>
+</body>
+</html>

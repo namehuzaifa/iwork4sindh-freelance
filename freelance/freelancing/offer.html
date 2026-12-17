@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-access="client">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Send an offer | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Send a project offer to a freelancer.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="dashboard">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container narrow">
+        <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="freelancing/index.html">Freelancing</a><i class="bi bi-chevron-right"></i><a href="freelancing/client-dashboard.html">Dashboard</a><i class="bi bi-chevron-right"></i><span aria-current="page">Send an offer</span></nav>
+        <div id="kycBlock"></div>
+        <div class="fl-page-head"><div><h1>Send an offer</h1><p>Sending the offer accepts this freelancer’s bid and unlocks chat for both sides.</p></div></div>
+        <form id="offerForm" novalidate>
+          <div class="card form-section"><div class="fl-mini" id="who"></div></div>
+          <div class="card form-section"><div class="form-section__head"><span class="icon-box"><i class="bi bi-briefcase"></i></span><div><h2>Terms</h2><p>What you are hiring for.</p></div></div>
+            <div class="form-grid">
+              <div class="field span-2"><label class="label" for="oTitle">Project title</label><input class="input" id="oTitle"></div>
+              <div class="field"><label class="label" for="oType">Contract type</label><select class="select" id="oType"><option value="fixed">Fixed price</option><option value="hourly">Hourly</option></select></div>
+              <div class="field"><label class="label" for="oAmt" id="oAmtLbl">Total amount <span class="req">*</span></label><div class="input-group"><select class="select" id="oCur" aria-label="Currency"><option selected>PKR</option><option>USD</option><option>EUR</option></select><input class="input" id="oAmt" type="number" min="1"></div></div>
+              <div class="field" id="weeklyField" hidden><label class="label" for="oWeek">Weekly limit (hours)</label><input class="input" id="oWeek" type="number" value="20"></div>
+              <div class="field"><label class="label" for="oStart">Start date <span class="req">*</span></label><input class="input" id="oStart" type="date"></div>
+              <div class="field"><label class="label" for="oEnd">Expected end date</label><input class="input" id="oEnd" type="date"></div>
+              <div class="field span-2"><label class="label" for="oScope">Scope of work <span class="req">*</span></label><textarea class="textarea" id="oScope" rows="4"></textarea></div>
+            </div></div>
+          <div class="card form-section" id="msCard"><div class="form-section__head"><span class="icon-box icon-box--green"><i class="bi bi-flag"></i></span><div><h2>Milestones</h2><p>Split the work into reviewable steps.</p></div></div>
+            <div class="form-stack" id="msList"></div>
+            <div class="row-between mt-4"><button class="btn btn-outline btn-sm" type="button" id="addMs"><i class="bi bi-plus-lg"></i>Add milestone</button><span class="help" id="msTotal"></span></div></div>
+          <div class="card form-section"><div class="form-section__head"><span class="icon-box"><i class="bi bi-chat-left-text"></i></span><div><h2>Message</h2><p>Optional note with the offer.</p></div></div>
+            <textarea class="textarea" id="oMessage" rows="3" aria-label="Message">Hi! We liked your proposal and would like to work with you. Please review the milestones.</textarea>
+            <label class="check mt-4"><input type="checkbox" id="agree"> I agree to the iWork4Sindh <a href="terms.html">Terms</a></label>
+            <div class="note mt-4"><i class="bi bi-info-circle"></i><div>iWork4Sindh does not process payments — the agreed amount is recorded on the contract for both sides.</div></div></div>
+          <p class="help text-danger" id="err" aria-live="polite"></p>
+          <div class="form-actions"><a class="btn btn-ghost" id="cancel" href="freelancing/proposals.html">Cancel</a><button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-send"></i>Send offer</button></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const $ = s => document.querySelector(s), f = FL.freelancer(FL.qs('f') || 'sana'), p = FL.project(FL.qs('p') || 'p9');
+    if (FL.kyc !== 'approved') $('#kycBlock').innerHTML = `<div class="fl-note mb-6 kyc-banner"><i class="bi bi-shield-lock"></i><div><strong>Demo status required to send offers.</strong> No real identity check is performed; this local status gates the prototype flow.</div><a class="btn btn-primary btn-sm" href="freelancing/kyc.html">Open demo</a></div>`;
+    $('#who').innerHTML = `${FL.avatar(f, 'fl-avatar--lg')}<div><strong style="font-size:var(--fs-lg)">${FL.esc(f.name)}</strong><small>${FL.esc(f.title)} · ${FL.esc(FL.loc(f))} · ${f.success}% job success</small></div>`;
+    $('#cancel').href = `freelancing/proposals.html?id=${p.id}`;
+    $('#oTitle').value = p.title; $('#oScope').value = p.summary;
+    $('#oType').value = p.budget.type; $('#oCur').value = FL.qs('cur') || p.budget.cur; $('#oAmt').value = FL.qs('amt') || p.budget.amt || p.budget.min;
+    const ms = ['Shoot plan & sample photos', 'Full product shoot', 'Edited photos delivered'].map(title => ({ title, amt: 0, due: '' }));
+    const capture = () => {
+      const rows = [...document.querySelectorAll('.ms-row')];
+      if (!rows.length) return;
+      ms.splice(0, ms.length, ...rows.map(row => ({
+        title: row.querySelector('.ms-title').value.trim(),
+        amt: +row.querySelector('.ms-amt').value || 0,
+        due: row.querySelector('.ms-due').value,
+      })));
+    };
+    const distribute = () => {
+      const amount = +$('#oAmt').value || 0, base = Math.floor(amount / Math.max(ms.length, 1));
+      ms.forEach((milestone, index) => { milestone.amt = index === ms.length - 1 ? amount - base * (ms.length - 1) : base; });
+    };
+    const draw = () => {
+      $('#msList').innerHTML = ms.map((milestone, i) => `<div class="form-grid ms-row"><div class="field"><label class="label">Milestone ${i + 1}</label><input class="input ms-title" value="${FL.esc(milestone.title)}"></div><div class="field"><label class="label">Amount (${$('#oCur').value}) &amp; due date</label><div class="row"><input class="input ms-amt" type="number" min="1" value="${milestone.amt}" style="max-width:140px"><input class="input ms-due" type="date" value="${FL.esc(milestone.due)}"><button class="btn btn-ghost btn-icon btn-sm" type="button" data-rm aria-label="Remove milestone"><i class="bi bi-trash"></i></button></div></div></div>`).join('');
+      total();
+    };
+    const total = () => { const t = [...document.querySelectorAll('.ms-amt')].reduce((a, i) => a + (+i.value || 0), 0), want = +$('#oAmt').value || 0; $('#msTotal').innerHTML = `Milestones total: <b>${FL.money(t, $('#oCur').value)}</b>${Math.abs(t - want) > 0.01 ? ` <span class="text-danger">(contract: ${FL.money(want, $('#oCur').value)})</span>` : ''}`; };
+    const sync = () => { capture(); if (ms.length && ms.every(milestone => !milestone.amt)) distribute(); const h = $('#oType').value === 'hourly'; $('#weeklyField').hidden = !h; $('#msCard').hidden = h; $('#oAmtLbl').firstChild.textContent = h ? 'Hourly rate ' : 'Total amount '; draw(); };
+    $('#oType').addEventListener('change', sync);
+    $('#oCur').addEventListener('change', () => { capture(); draw(); });
+    $('#oAmt').addEventListener('input', () => {
+      capture();
+      if (ms.length) ms[ms.length - 1].amt = Math.max(0, (+$('#oAmt').value || 0) - ms.slice(0, -1).reduce((sum, milestone) => sum + milestone.amt, 0));
+      draw();
+    });
+    $('#msList').addEventListener('input', e => { if (e.target.classList.contains('ms-amt')) total(); });
+    $('#addMs').addEventListener('click', () => {
+      capture();
+      if (ms.length) {
+        const previous = ms[ms.length - 1], original = previous.amt, half = Math.floor(original / 2);
+        previous.amt = half; ms.push({ title: '', amt: original - half, due: '' });
+      } else ms.push({ title: '', amt: +$('#oAmt').value || 0, due: '' });
+      draw();
+    });
+    $('#msList').addEventListener('click', e => {
+      const b = e.target.closest('[data-rm]'); if (!b) return;
+      capture();
+      const index = [...document.querySelectorAll('.ms-row')].indexOf(b.closest('.ms-row'));
+      const [removed] = ms.splice(index, 1);
+      if (ms.length) ms[ms.length - 1].amt += removed.amt;
+      draw();
+    });
+    sync();
+    $('#offerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!(+$('#oAmt').value > 0) || !$('#oStart').value) return $('#err').textContent = 'Please add the amount and start date.';
+      if (!$('#oTitle').value.trim() || $('#oScope').value.trim().length < 20) return $('#err').textContent = 'Please add a project title and a clear scope of at least 20 characters.';
+      if ($('#oEnd').value && $('#oEnd').value < $('#oStart').value) return $('#err').textContent = 'The expected end date must be on or after the start date.';
+      if (!$('#agree').checked) return $('#err').textContent = 'Please accept the Terms.';
+      if (!FL.gate('send an offer')) return;
+      const hourly = $('#oType').value === 'hourly';
+      const milestones = hourly ? [] : [...document.querySelectorAll('.ms-row')].map(row => ({
+        title: row.querySelector('.ms-title').value.trim(),
+        amt: +row.querySelector('.ms-amt').value,
+        due: row.querySelector('.ms-due').value,
+      }));
+      if (!hourly && (!milestones.length || milestones.some(milestone => !milestone.title || !(milestone.amt > 0)))) return $('#err').textContent = 'Every milestone needs a title and an amount greater than zero.';
+      if (!hourly && Math.abs(milestones.reduce((sum, milestone) => sum + milestone.amt, 0) - +$('#oAmt').value) > 0.01) return $('#err').textContent = 'Milestone amounts must add up to the offer amount.';
+      try {
+        FL.createOffer({
+          project: p.id, freelancer: f.id, client: p.client, title: $('#oTitle').value.trim(),
+          type: $('#oType').value, currency: $('#oCur').value, amount: +$('#oAmt').value,
+          weeklyLimit: hourly ? (+$('#oWeek').value || 20) : null,
+          startDate: $('#oStart').value, endDate: $('#oEnd').value,
+          scope: $('#oScope').value.trim(), message: $('#oMessage').value.trim(), milestones,
+        });
+        location.href = `freelancing/client-dashboard.html?offer=${encodeURIComponent(f.id)}&p=${encodeURIComponent(p.id)}`;
+      } catch (error) {
+        console.error('Could not send this offer.', error);
+        $('#err').textContent = error instanceof Error ? error.message : 'Could not send the offer. Please try again.';
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

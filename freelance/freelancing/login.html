@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-access="auth">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Log in | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Log in to iWork4Sindh Freelancing.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="auth">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-auth">
+      <div class="card fl-auth__card">
+        <h1>Log in</h1>
+        <p class="fl-auth__sub" id="sub">Welcome back to iWork4Sindh Freelancing.</p>
+        <form class="form-stack" id="loginForm">
+          <div class="field"><label class="label" for="lid">Email or phone <span class="req">*</span></label><div class="phone-code-group"><select class="select phone-code-select" id="loginPhoneCode" data-phone-code data-default-country="PK" aria-label="Country calling code"></select><input class="input" id="lid" autocomplete="username" placeholder="Email or phone number" required></div></div>
+          <div class="field"><label class="label" for="lpw">Password <span class="req">*</span></label><div class="pw"><input class="input" id="lpw" type="password" autocomplete="current-password" required minlength="8"><button type="button" data-pw-toggle aria-label="Show password"><i class="bi bi-eye"></i></button></div></div>
+          <div class="form-row"><label class="check"><input type="checkbox"> Keep me logged in</label><a href="forgot-password.html">Forgot password?</a></div>
+          <p class="help">Prototype note: account lookup is local to this browser. Passwords are not stored or verified.</p>
+          <p class="help text-danger" id="loginErr" aria-live="polite"></p>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">Log in</button>
+        </form>
+        <div class="fl-or">or</div>
+        <div class="fl-oauth" id="oauth"></div>
+        <p class="fl-alt">Don’t have an account? <a href="freelancing/signup.html">Sign up</a></p>
+        <div class="fl-demo">
+          <strong>Demo accounts (prototype only)</strong>
+          <div class="grid grid-2">
+            <button type="button" data-demo="freelancer"><span class="fl-avatar fl-avatar--ini fl-avatar--sm">AK</span><span><b>Freelancer</b><small>ali.khan@demo.pk</small></span></button>
+            <button type="button" data-demo="client"><span class="fl-avatar fl-avatar--ini fl-avatar--sm">MC</span><span><b>Client</b><small>client@mehrancrafts.pk</small></span></button>
+          </div>
+          <div class="mt-4" id="localAccounts" hidden><strong>Your browser-only accounts</strong><div class="grid mt-4" id="localAccountButtons"></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const next = FL.qs('next') || '';
+    const clientOnly = /^(post-project|client-dashboard|proposals|offer|create-client-profile)/, freeOnly = /^(submit-proposal|freelancer-dashboard|my-proposals|edit-profile|create-profile)/;
+    const go = (role, account = null) => FL.signIn(role, { account, next: next && !(role === 'client' ? freeOnly : clientOnly).test(next) ? next : '' });
+    if (next) document.getElementById('sub').textContent = 'Please log in to continue.';
+    const localAccounts = document.getElementById('localAccounts');
+    const localButtons = document.getElementById('localAccountButtons');
+    if (FL.localAccounts.length) {
+      localAccounts.hidden = false;
+      localButtons.innerHTML = FL.localAccounts.map(account => `<button class="btn btn-outline btn-sm" type="button" data-local-id="${FL.esc(account.id)}"><i class="bi bi-person-circle"></i>${FL.esc(account.name)} · ${account.role === 'client' ? 'Client' : 'Freelancer'}</button>`).join('');
+      localButtons.addEventListener('click', event => {
+        const button = event.target.closest('[data-local-id]');
+        if (!button) return;
+        const account = FL.localAccounts.find(item => item.id === button.dataset.localId);
+        if (account) go(account.role, account);
+      });
+    }
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const email = document.getElementById('lid').value.trim().toLowerCase();
+      const account = FL.findLocalAccount(email);
+      if (account) { go(account.role, account); return; }
+      const demo = Object.values(FL.accounts).find(item => item.email.toLowerCase() === email);
+      if (demo) { go(demo.id === 'mehran' ? 'client' : 'freelancer'); return; }
+      document.getElementById('loginErr').textContent = 'No account with this email was found in this browser. Sign up or choose a demo account.';
+    });
+    document.querySelectorAll('[data-demo]').forEach(b => b.addEventListener('click', () => go(b.dataset.demo)));
+
+    // Google only fills the address in; logging in is still the form's own job.
+    document.getElementById('oauth').innerHTML = FL.googleButton('Continue with Google');
+    document.querySelector('[data-google]').addEventListener('click', () => FL.googleAuth(profile => {
+      const id = document.getElementById('lid');
+      id.value = profile.email;
+      document.getElementById('loginErr').textContent = '';
+      FL.toast(`Signed in with Google as ${profile.email}`);
+      document.getElementById('lpw').focus();
+    }));
+  })();
+  </script>
+</body>
+</html>

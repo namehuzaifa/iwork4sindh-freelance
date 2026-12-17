@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-access="client">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Review proposals | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Review proposals for your project.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="dashboard">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container">
+        <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="freelancing/index.html">Freelancing</a><i class="bi bi-chevron-right"></i><a href="freelancing/client-dashboard.html">Dashboard</a><i class="bi bi-chevron-right"></i><span aria-current="page">Proposals</span></nav>
+        <div class="fl-page-head"><div><h1 id="pTitle"></h1><p id="pMeta"></p></div>
+          <div class="row"><a class="btn btn-outline btn-sm" id="viewPost" href="freelancing/project.html"><i class="bi bi-eye"></i>View post</a><a class="btn btn-outline btn-sm" href="freelancing/find-talent.html"><i class="bi bi-person-plus"></i>Invite freelancers</a></div></div>
+        <div data-tabset><div class="fl-tabbar" role="tablist" id="ptabs">
+          <button type="button" class="is-active" data-filter="all">All proposals<span class="count" id="cAll"></span></button>
+          <button type="button" data-filter="short">Shortlisted<span class="count" id="cShort"></span></button>
+          <button type="button" data-filter="arch">Archived<span class="count" id="cArch"></span></button></div></div>
+        <div class="fl-split"><div class="fl-split__list" id="plist" role="listbox" aria-label="Proposals"></div><div class="fl-split__detail" id="pdetail"></div></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const p = FL.project(FL.qs('id') || 'p9'), $ = s => document.querySelector(s);
+    $('#pTitle').textContent = p.title;
+    $('#pMeta').innerHTML = `Posted ${p.posted} · ${FL.typeLabel(p)}: <b class="fl-amount">${FL.budget(p)}</b> · ${p.duration}`;
+    $('#viewPost').href = `freelancing/project.html?id=${p.id}`;
+    const covers = ['Hello! I photograph handmade products for e-commerce stores in Pakistan and the UAE. I can shoot all 80 products in two days at your studio.', 'I specialise in white-background product photography with consistent lighting and colour-accurate editing.', 'I design and shoot for small businesses. Attached are three recent catalogue shoots.', 'I can deliver edited photos within 48 hours of each shoot day, ready for your website and Instagram.', 'I have photographed Ajrak and textile products before and understand how to show patterns accurately.'];
+    const pool = FL.freelancers.filter(f => f.id !== 'ali').slice(0, 5);
+    const bid = (i) => p.budget.type === 'hourly' ? { amt: [1500, 1800, 1200, 2000, 1600][i], cur: 'PKR', sfx: '/hr' } : { amt: [32000, 30000, 28, 35000, 300][i], cur: ['PKR', 'PKR', 'USD', 'PKR', 'EUR'][i] === 'USD' ? 'USD' : ['PKR', 'PKR', 'USD', 'PKR', 'EUR'][i], sfx: '' };
+    const examples = FL.isUserProject(p.id) ? [] : pool.map((f, i) => { const b = bid(i); if (b.cur === 'USD') b.amt = 120; if (b.cur === 'EUR') b.amt = 110; return { f, b, cover: covers[i], dur: ['2 weeks', '1 week', '3 weeks', '10 days', '2 weeks'][i], short: i === 0, arch: false }; });
+    const submitted = FL.proposalsFor(p.id).map(proposal => {
+      const freelancer = FL.freelancers.find(f => f.id === proposal.freelancer) || {
+        id: proposal.freelancer, name: 'Freelancer', title: 'Freelance professional',
+        city: '', country: 'Pakistan', photo: '', rating: 0, reviews: 0, success: 0,
+        projects: 0, badge: '', available: false, response: 'not available',
+        rate: { amt: proposal.bid, cur: proposal.currency }, skills: [], category: p.category,
+        level: p.level, languages: [], overview: '',
+      };
+      return {
+        f: freelancer,
+        b: { amt: proposal.bid, cur: proposal.currency, sfx: p.budget.type === 'hourly' ? '/hr' : '' },
+        cover: proposal.cover, dur: proposal.duration, short: false, arch: proposal.status === 'archived',
+        proposalId: proposal.id, answers: proposal.answers,
+      };
+    });
+    const items = [...examples, ...submitted];
+    let cur = 0, filter = 'all';
+    const visible = () => items.map((it, i) => ({ it, i })).filter(({ it }) => filter === 'all' ? !it.arch : filter === 'short' ? it.short && !it.arch : it.arch);
+    const counts = () => { $('#cAll').textContent = items.filter(x => !x.arch).length; $('#cShort').textContent = items.filter(x => x.short && !x.arch).length; $('#cArch').textContent = items.filter(x => x.arch).length; };
+    const money = b => FL.money(b.amt, b.b ? b.cur : b.cur, { suffix: b.sfx });
+    function list() {
+      const v = visible(); if (v.length && !v.some(x => x.i === cur)) cur = v[0].i;
+      $('#plist').innerHTML = v.length ? v.map(({ it, i }) => `
+        <button type="button" class="fl-prop-item ${i === cur ? 'is-active' : ''}" data-i="${i}" role="option" aria-selected="${i === cur}">
+          ${FL.avatar(it.f)}<div style="min-width:0;flex:1"><div class="row-between" style="gap:6px"><strong>${FL.esc(it.f.name)}</strong>${it.short ? '<i class="bi bi-bookmark-star-fill text-primary" title="Shortlisted"></i>' : ''}</div>
+          <small>${FL.esc(it.f.title)}</small><small><b class="fl-amount">${money(it.b)}</b> · ${it.f.success}% job success · ${FL.esc(it.f.country)}</small><p>${FL.esc(it.cover)}</p></div></button>`).join('')
+        : FL.emptyState('bi-inbox', 'Nothing here', 'Proposals you shortlist or archive appear in these tabs.');
+      counts();
+    }
+    function detail() {
+      const v = visible(); if (!v.length) { $('#pdetail').innerHTML = ''; return; }
+      const it = items[cur], f = it.f;
+      const existingOffer = FL.offerForBid(p.id, f.id);
+      $('#pdetail').innerHTML = `
+        <div class="row-between" style="align-items:flex-start">
+          <div class="fl-mini">${FL.avatar(f, 'fl-avatar--lg')}<div><strong style="font-size:var(--fs-lg)">${FL.esc(f.name)} ${FL.badge(f.badge)}</strong><small>${FL.esc(f.title)} · ${FL.esc(FL.loc(f))}</small><div class="fl-rating mt-4">${FL.stars(f.rating)}<b>${f.rating.toFixed(1)}</b><small>(${f.reviews} reviews) · ${f.success}% job success</small></div></div></div>
+          <a class="link-arrow" href="freelancing/freelancer.html?id=${f.id}">Full profile <i class="bi bi-arrow-right"></i></a></div>
+        <div class="fl-split__actions mt-6">
+          ${FL.isBidAccepted(p.id, f.id)
+            ? `<a class="btn btn-soft" href="freelancing/workspace.html?id=${encodeURIComponent(p.id)}"><i class="bi bi-kanban"></i>Open workspace</a><a class="btn btn-primary" href="freelancing/messages.html?with=${encodeURIComponent(f.id)}&project=${encodeURIComponent(p.id)}"><i class="bi bi-chat-dots"></i>Open chat</a>`
+            : FL.projectIsHired(p.id)
+              ? '<button class="btn btn-ghost" type="button" disabled>Project filled</button>'
+            : existingOffer && existingOffer.status === 'pending'
+              ? '<button class="btn btn-primary" type="button" disabled><i class="bi bi-hourglass-split"></i>Offer sent · awaiting response</button>'
+              : existingOffer && existingOffer.status === 'closed'
+                ? '<button class="btn btn-ghost" type="button" disabled>Project filled</button>'
+                : `<a class="btn btn-primary" href="freelancing/offer.html?f=${encodeURIComponent(f.id)}&p=${encodeURIComponent(p.id)}&amt=${it.b.amt}&cur=${encodeURIComponent(it.b.cur)}" data-kyc-gate="send an offer"><i class="bi bi-hand-thumbs-up"></i>Accept bid &amp; send offer</a>`}
+          <button class="btn btn-outline" type="button" data-short><i class="bi ${it.short ? 'bi-bookmark-star-fill' : 'bi-bookmark-star'}"></i>${it.short ? 'Shortlisted' : 'Shortlist'}</button>
+          <button class="btn btn-ghost" type="button" data-arch><i class="bi bi-archive"></i>${it.arch ? 'Unarchive' : 'Archive'}</button></div>
+        <div class="fl-facts mt-8">
+          <div class="fl-fact"><i class="bi bi-cash-stack"></i><div><strong class="fl-amount">${money(it.b)}</strong><span>Proposed ${p.budget.type === 'hourly' ? 'rate' : 'price'}${it.b.cur !== p.budget.cur ? ` · in ${it.b.cur}` : ''}</span></div></div>
+          <div class="fl-fact"><i class="bi bi-calendar3"></i><div><strong>${it.dur}</strong><span>Estimated duration</span></div></div>
+          <div class="fl-fact"><i class="bi bi-play-circle"></i><div><strong>Within 1 week</strong><span>Can start</span></div></div>
+          <div class="fl-fact"><i class="bi bi-clock-history"></i><div><strong>${FL.esc(f.response)}</strong><span>Usually replies</span></div></div></div>
+        <h3 class="mt-8" style="font-size:var(--fs-md)">Cover letter</h3><p class="text-muted">${FL.esc(it.cover)} I’ll share progress at the end of each milestone for your review.</p>
+        <h3 class="mt-6" style="font-size:var(--fs-md)">Screening answers</h3>
+        <div class="stack"><div class="note"><i class="bi bi-question-circle"></i><div><strong>${FL.esc(p.screeningQuestion || 'Share a link to a similar project.')}</strong><br>${FL.esc(it.answers ? it.answers[0] : 'portfolio.example/catalogue-shoot')}</div></div><div class="note"><i class="bi bi-question-circle"></i><div><strong>How would you approach the first two weeks?</strong><br>${FL.esc(it.answers ? it.answers[1] : 'I will confirm the scope, share a plan, and provide progress updates.')}</div></div></div>
+        <h3 class="mt-6" style="font-size:var(--fs-md)">Skills</h3><div class="fl-skills">${f.skills.map(s => `<span class="chip chip--sm">${FL.esc(s)}</span>`).join('')}</div>`;
+    }
+    $('#plist').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; cur = +b.dataset.i; list(); detail(); });
+    $('#ptabs').addEventListener('click', e => { const b = e.target.closest('[data-filter]'); if (!b) return; filter = b.dataset.filter; document.querySelectorAll('#ptabs button').forEach(x => x.classList.toggle('is-active', x === b)); list(); detail(); });
+    $('#pdetail').addEventListener('click', e => {
+      if (e.target.closest('[data-short]')) { items[cur].short = !items[cur].short; FL.toast(items[cur].short ? 'Added to shortlist' : 'Removed from shortlist'); list(); detail(); }
+      if (e.target.closest('[data-arch]')) { items[cur].arch = !items[cur].arch; FL.toast(items[cur].arch ? 'Proposal archived' : 'Proposal restored'); list(); detail(); }
+    });
+    list(); detail();
+  })();
+  </script>
+</body>
+</html>

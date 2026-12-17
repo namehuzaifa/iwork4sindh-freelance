@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" data-access="client">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Post a project | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Post a freelance project for free.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="post">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container">
+        <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="freelancing/index.html">Freelancing</a><i class="bi bi-chevron-right"></i><span aria-current="page">Post a project</span></nav>
+        <div class="fl-wizard">
+          <ol class="card fl-steps" id="steps"><li><span class="fl-steps__n">1</span>Title & category</li><li><span class="fl-steps__n">2</span>Skills</li><li><span class="fl-steps__n">3</span>Scope</li><li><span class="fl-steps__n">4</span>Budget</li><li><span class="fl-steps__n">5</span>Description</li><li><span class="fl-steps__n">6</span>Review & post</li></ol>
+          <form class="card form-section" id="wiz" novalidate>
+            <div class="fl-progress-top"><div class="row-between"><span id="stepLbl"></span></div><div class="progress"><span id="bar"></span></div></div>
+            <div class="fl-step-panel" data-step="1"><h2>Start with a strong title</h2><p>A clear title helps the right freelancers find your project.</p>
+              <div class="form-stack">
+                <div class="field"><label class="label" for="ttl">Project title <span class="req">*</span></label><input class="input" id="ttl" maxlength="120" placeholder="e.g. Product photography for our handicrafts store"></div>
+                <div class="field"><label class="label" for="pcat">Category <span class="req">*</span></label><select class="select" id="pcat"><option value="">Select a category</option><option value="dev">Web, Mobile & Software Dev</option><option value="design">Design & Creative</option><option value="writing">Writing & Translation</option><option value="marketing">Digital Marketing</option><option value="admin">Admin & Customer Support</option><option value="video">Video & Animation</option><option value="data">Data Science & AI</option><option value="engineering">Engineering & Architecture</option><option value="teaching">Teaching & Tutoring</option><option value="consulting">Business & Consulting</option></select></div>
+              </div></div>
+            <div class="fl-step-panel" data-step="2" hidden><h2>What skills are needed?</h2><p>Add up to 10 skills. Freelancers with these skills see your project first.</p><div class="fl-tags-input" id="tagBox"><input id="skillIn" type="text" placeholder="Type a skill and press Enter" aria-label="Skills"></div><div class="fl-suggest" id="suggest"></div></div>
+            <div class="fl-step-panel" data-step="3" hidden><h2>Scope of the work</h2><p>Help freelancers understand the size and timeline.</p>
+              <div class="form-stack">
+                <div class="field"><span class="label">Project size</span><div class="fl-choice "><label><input type="radio" name="size" value="small" checked><span class="fl-choice__box"><i class="bi bi-box"></i><strong>Small</strong><span>e.g. a logo or a short article</span></span></label><label><input type="radio" name="size" value="medium"><span class="fl-choice__box"><i class="bi bi-boxes"></i><strong>Medium</strong><span>e.g. a website or campaign</span></span></label><label><input type="radio" name="size" value="large"><span class="fl-choice__box"><i class="bi bi-buildings"></i><strong>Large</strong><span>e.g. a full app or platform</span></span></label></div></div>
+                <div class="field"><span class="label">How long will it take?</span><div class="fl-choice "><label><input type="radio" name="dur" value="Less than 1 month" checked><span class="fl-choice__box"><i class="bi bi-hourglass"></i><strong>Less than 1 month</strong><span></span></span></label><label><input type="radio" name="dur" value="1 to 3 months"><span class="fl-choice__box"><i class="bi bi-calendar3"></i><strong>1 to 3 months</strong><span></span></span></label><label><input type="radio" name="dur" value="3 to 6 months"><span class="fl-choice__box"><i class="bi bi-calendar-range"></i><strong>3 to 6 months</strong><span></span></span></label></div></div>
+                <div class="field"><span class="label">Experience level</span><div class="fl-choice "><label><input type="radio" name="lvl" value="entry" checked><span class="fl-choice__box"><i class="bi bi-mortarboard"></i><strong>Entry level</strong><span>New to the field</span></span></label><label><input type="radio" name="lvl" value="intermediate"><span class="fl-choice__box"><i class="bi bi-person-check"></i><strong>Intermediate</strong><span>Some experience</span></span></label><label><input type="radio" name="lvl" value="expert"><span class="fl-choice__box"><i class="bi bi-trophy"></i><strong>Expert</strong><span>Deep expertise</span></span></label></div></div>
+                <div class="field"><span class="label">Who can apply?</span><div class="fl-choice fl-choice--2"><label><input type="radio" name="where" value="Worldwide" checked><span class="fl-choice__box"><i class="bi bi-globe2"></i><strong>Talent worldwide</strong><span>Freelancers from any country</span></span></label><label><input type="radio" name="where" value="Pakistan only"><span class="fl-choice__box"><i class="bi bi-geo-alt"></i><strong>Pakistan only</strong><span>Freelancers based in Pakistan</span></span></label></div></div>
+              </div></div>
+            <div class="fl-step-panel" data-step="4" hidden><h2>Tell us about your budget</h2><p>Choose the currency for this project and how you want to pay. Freelancers will see the budget in the currency you select.</p>
+              <div class="form-stack">
+                <div class="field"><span class="label">Project type</span><div class="fl-choice fl-choice--2"><label><input type="radio" name="ptype" value="fixed" checked><span class="fl-choice__box"><i class="bi bi-tag"></i><strong>Fixed price</strong><span>A set amount for the whole project</span></span></label><label><input type="radio" name="ptype" value="hourly"><span class="fl-choice__box"><i class="bi bi-clock"></i><strong>Hourly rate</strong><span>Pay by the hour for ongoing work</span></span></label></div></div>
+                <div class="field" style="max-width:220px"><label class="label" for="bCur">Currency</label><select class="select" id="bCur" aria-label="Currency"><option selected>PKR</option><option>USD</option><option>EUR</option></select></div>
+                <div class="form-grid" id="fixedBox"><div class="field span-2"><label class="label" for="bFixed">Project budget <span class="req">*</span></label><div class="input-group"><span class="addon" data-cur-sym>PKR</span><input class="input" id="bFixed" type="number" min="1" placeholder="35000"></div><span class="help" id="fixedHint"></span></div></div>
+                <div class="form-grid" id="hourlyBox" hidden><div class="field"><label class="label" for="bFrom">From (per hour) <span class="req">*</span></label><div class="input-group"><span class="addon" data-cur-sym>PKR</span><input class="input" id="bFrom" type="number" min="1"></div></div><div class="field"><label class="label" for="bTo">To (per hour) <span class="req">*</span></label><div class="input-group"><span class="addon" data-cur-sym>PKR</span><input class="input" id="bTo" type="number" min="1"></div></div></div>
+                <div class="note"><i class="bi bi-info-circle"></i><div>iWork4Sindh doesn’t process payments. You and the freelancer agree the final amount and currency in the offer.</div></div>
+              </div></div>
+            <div class="fl-step-panel" data-step="5" hidden><h2>Describe your project</h2><p>What you need, what you already have, and what success looks like.</p>
+              <div class="form-stack">
+                <div class="field"><label class="label" for="desc">Description <span class="req">*</span></label><textarea class="textarea" id="desc" rows="8" maxlength="5000" placeholder="We need… Deliverables are…"></textarea><div class="char-count"><span id="dc">0</span> / 5000 (min. 50)</div></div>
+                <div class="field"><span class="label">Attachments <span class="help">(optional)</span></span><label class="fl-drop"><i class="bi bi-cloud-arrow-up"></i><strong>Drag &amp; drop or click to upload</strong><span>Briefs, sketches or references — up to 25 MB</span><input type="file" class="sr-only" multiple></label></div>
+                <div class="field"><label class="label" for="sq">Screening question <span class="help">(optional)</span></label><input class="input" id="sq" placeholder="e.g. Share a link to a similar project"></div>
+              </div></div>
+            <div class="fl-step-panel" data-step="6" hidden><h2>Review and post</h2><p>You can edit the project any time after posting.</p>
+              <div class="card fl-review-box"><dl id="reviewList"></dl></div>
+              <div class="fl-note mt-6"><i class="bi bi-shield-check"></i><div>Posting is <strong>free</strong>. Your project goes live after a quick automated check.</div></div></div>
+            <p class="help text-danger mt-4 mb-0" id="err" aria-live="polite"></p><div class="fl-wizard__nav"><button class="btn btn-ghost" type="button" id="back"><i class="bi bi-arrow-left"></i>Back</button><button class="btn btn-primary" type="submit" id="next"></button></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const $ = s => document.querySelector(s);
+    const N = 6, labels = ['Title & category', 'Skills', 'Scope', 'Budget', 'Description', 'Review & post'];
+    let step = 1;
+    
+    const skills = [], SUG = ['Product Photography', 'Graphic Design', 'Laravel', 'WordPress', 'Translation', 'Social Media', 'SEO', 'Video Editing', 'Data Entry', 'Power BI'];
+    const drawTags = () => {
+      $('#tagBox').querySelectorAll('.fl-tag').forEach(t => t.remove());
+      $('#skillIn').insertAdjacentHTML('beforebegin', skills.map((s, i) => `<span class="fl-tag">${FL.esc(s)}<button type="button" data-rm="${i}" aria-label="Remove ${FL.esc(s)}"><i class="bi bi-x"></i></button></span>`).join(''));
+      $('#suggest').innerHTML = SUG.filter(s => !skills.includes(s)).slice(0, 8).map(s => `<button type="button" data-add="${s}"><i class="bi bi-plus"></i> ${s}</button>`).join('');
+    };
+    const add = s => { s = s.trim(); if (s && !skills.includes(s) && skills.length < 15) skills.push(s); drawTags(); };
+    $('#skillIn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(e.target.value); e.target.value = ''; } });
+    $('#tagBox').addEventListener('click', e => { const r = e.target.closest('[data-rm]'); if (r) { skills.splice(+r.dataset.rm, 1); drawTags(); } else $('#skillIn').focus(); });
+    $('#suggest').addEventListener('click', e => { const a = e.target.closest('[data-add]'); if (a) add(a.dataset.add); });
+    drawTags();
+    var FINISH_LABEL = '<i class="bi bi-send"></i>Post project';
+    const val = n => (document.querySelector(`[name=${n}]:checked`) || {}).value;
+    const syncCur = () => { document.querySelectorAll('[data-cur-sym]').forEach(s => s.textContent = $('#bCur').value); const v = +$('#bFixed').value; $('#fixedHint').innerHTML = v && $('#bCur').value !== 'USD' ? `About ${FL.money(FL.convert(v, $('#bCur').value, 'USD'), 'USD')}` : ''; };
+    $('#bCur').addEventListener('change', syncCur); $('#bFixed').addEventListener('input', syncCur); syncCur();
+    document.querySelectorAll('[name=ptype]').forEach(r => r.addEventListener('change', () => { const h = val('ptype') === 'hourly'; $('#hourlyBox').hidden = !h; $('#fixedBox').hidden = h; }));
+    $('#desc').addEventListener('input', e => $('#dc').textContent = e.target.value.length);
+    var onStep = (s) => { if (s !== 6) return; const sel = $('#pcat'), c = $('#bCur').value, m = v => FL.money(+v, c);
+      const budget = val('ptype') === 'hourly' ? `Hourly: ${m($('#bFrom').value)} – ${m($('#bTo').value)}/hr` : `Fixed price: ${m($('#bFixed').value)}`;
+      $('#reviewList').innerHTML = [['Title', $('#ttl').value], ['Category', sel.options[sel.selectedIndex].text], ['Skills', skills.join(', ')], ['Size', FL.sizes[val('size')]], ['Duration', val('dur')], ['Experience', FL.levels[val('lvl')]], ['Who can apply', val('where')], ['Budget', budget], ['Description', $('#desc').value.slice(0, 220) + ($('#desc').value.length > 220 ? '…' : '')]]
+        .map(([a, b]) => `<dt>${FL.esc(a)}</dt><dd>${FL.esc(b)}</dd>`).join(''); };
+    const validate = () => { const val = n => (document.querySelector(`[name=${n}]:checked`) || {}).value; if (step === 1 && (!$('#ttl').value.trim() || !$('#pcat').value)) return 'Please add a title and choose a category.'; if (step === 2 && !skills.length) return 'Please add at least one skill.'; if (step === 4) { const h = val('ptype') === 'hourly'; if (h ? !(+$('#bFrom').value && +$('#bTo').value) : !(+$('#bFixed').value)) return 'Please enter your budget.'; if (h && +$('#bFrom').value > +$('#bTo').value) return 'The “From” rate should be lower than “To”.'; } if (step === 5 && $('#desc').value.trim().length < 50) return 'Please write at least 50 characters.'; return ''; };
+    function show() {
+      document.querySelectorAll('[data-step]').forEach(p => p.hidden = +p.dataset.step !== step);
+      document.querySelectorAll('#steps li').forEach((li, i) => { li.classList.toggle('is-done', i + 1 < step); li.classList.toggle('is-current', i + 1 === step); li.querySelector('.fl-steps__n').innerHTML = i + 1 < step ? '<i class="bi bi-check-lg"></i>' : i + 1; });
+      $('#stepLbl').textContent = `Step ${step} of ${N} — ${labels[step - 1]}`; $('#bar').style.width = (step / N * 100) + '%';
+      $('#back').style.visibility = step === 1 ? 'hidden' : 'visible';
+      $('#next').innerHTML = step === N ? (typeof FINISH_LABEL !== 'undefined' ? FINISH_LABEL : 'Finish') : `Next: ${labels[step]} <i class="bi bi-arrow-right"></i>`;
+      $('#err').textContent = '';
+      if (typeof onStep === 'function') onStep(step);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    $('#wiz').addEventListener('submit', e => {
+      e.preventDefault();
+      const er = validate();
+      if (er) { $('#err').textContent = er; return; }
+      if (step < N) { step++; show(); return; }
+      const type = val('ptype'), currency = $('#bCur').value;
+      const project = {
+        id: `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+        title: $('#ttl').value.trim(), client: FL.me.id, category: $('#pcat').value,
+        budget: type === 'hourly'
+          ? { type, cur: currency, min: +$('#bFrom').value, max: +$('#bTo').value }
+          : { type, cur: currency, amt: +$('#bFixed').value },
+        size: val('size'), duration: val('dur'), level: val('lvl'),
+        commitment: 'Less than 30 hrs/week', posted: 'just now', proposals: '0',
+        talentLocation: val('where'), featured: false, skills: [...skills],
+        screeningQuestion: $('#sq').value.trim(),
+        summary: $('#desc').value.trim(),
+      };
+      try {
+        FL.saveProject(project);
+        location.href = 'freelancing/client-dashboard.html?posted=1';
+      } catch (error) {
+        console.error('Could not save the project in this browser.', error);
+        $('#err').textContent = error instanceof Error ? error.message : 'Could not save this project. Please try again.';
+      }
+    });
+    $('#back').addEventListener('click', () => { if (step > 1) { step--; show(); } });
+    FL.wireLocation();
+    show();
+  })();
+  </script>
+</body>
+</html>

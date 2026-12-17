@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-access="client">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Company profile | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Set up your client profile.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="profile">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container narrow">
+        <div class="fl-note mb-6" id="welcome" hidden><i class="bi bi-stars"></i><div><strong>Your account is ready!</strong> Tell freelancers about your business — complete client profiles get up to 3× more proposals.</div></div>
+        <div class="fl-page-head"><div><h1>Your client profile</h1><p>This is what freelancers see when they review your projects.</p></div><a class="btn btn-outline btn-sm" href="freelancing/client-profile.html"><i class="bi bi-eye"></i>Preview</a></div>
+        <form id="cpForm" novalidate>
+          <div class="card form-section"><div class="form-section__head"><span class="icon-box"><i class="bi bi-person-badge"></i></span><div><h2>Hiring as</h2><p>A registered business or an individual.</p></div></div>
+            <div class="fl-choice fl-choice--2"><label><input type="radio" name="ctype" value="company" checked><span class="fl-choice__box"><i class="bi bi-building"></i><strong>Company / organisation</strong><span>Registered business, NGO or government body</span></span></label><label><input type="radio" name="ctype" value="individual"><span class="fl-choice__box"><i class="bi bi-person"></i><strong>Individual</strong><span>Hiring for personal or small projects</span></span></label></div></div>
+          <div class="card form-section"><div class="form-section__head"><span class="icon-box"><i class="bi bi-building"></i></span><div><h2>Business details</h2><p>Basic information about you or your organisation.</p></div></div>
+            <div class="row mb-2" style="gap:var(--s-5)"><span class="fl-logo fl-logo--ini" id="logoPreview" style="width:88px;height:88px;font-size:1.6rem"></span><label class="btn btn-outline btn-sm"><i class="bi bi-image"></i>Choose logo<input type="file" class="sr-only" id="logoInput" accept="image/*"></label></div>
+            <p class="help mb-6" id="logoNote" aria-live="polite">Logo is resized and saved in this browser only; it is not uploaded.</p>
+            <div class="form-grid">
+              <div class="field span-2"><label class="label" for="c1">Company name <span class="req">*</span></label><input class="input" id="c1" autocomplete="organization"></div>
+              <div class="field"><label class="label" for="c2">Industry</label><select class="select" id="c2"><option value="">Select an industry</option><option>Textile / Handicrafts</option><option>Retail / E-commerce</option><option>Education</option><option>Government / Public sector</option><option>NGO / Development</option><option>IT &amp; Software</option><option>Healthcare</option><option>Other</option></select></div>
+              <div class="field"><label class="label" for="c3">Company size</label><select class="select" id="c3"><option value="">Select company size</option><option>Just me</option><option>2 – 10 employees</option><option>11 – 50 employees</option><option>51 – 200 employees</option><option>200+ employees</option></select></div>
+              <div class="field"><label class="label" for="coCountry">Country <span class="req">*</span></label><select class="select" id="coCountry" data-country="Pakistan" required></select></div>
+              <div class="field"><label class="label" for="coCity">City <span class="req">*</span></label><select class="select" id="coCity" data-city-for="coCountry" data-city="Hyderabad" required></select><input class="input mt-4" data-city-other="coCountry" placeholder="Type your city" hidden></div>
+              <div class="field"><label class="label" for="c5">Website</label><input class="input" id="c5" type="url" placeholder="https://"></div>
+              <div class="field span-2"><label class="label" for="c7">About <span class="req">*</span></label><textarea class="textarea" id="c7" rows="4" placeholder="Tell freelancers about your organisation and the projects you hire for."></textarea></div>
+            </div></div>
+          <div class="card form-section"><div class="form-section__head"><span class="icon-box"><i class="bi bi-person-lines-fill"></i></span><div><h2>Contact person</h2><p>Who freelancers will be working with.</p></div></div>
+            <div class="form-grid"><div class="field"><label class="label" for="c8">Full name</label><input class="input" id="c8" autocomplete="name"></div><div class="field"><label class="label" for="c9">Role</label><input class="input" id="c9" placeholder="e.g. Founder, Project Manager"></div></div></div>
+          <p class="help text-danger" id="err" aria-live="polite"></p>
+          <div class="form-actions"><button class="btn btn-primary btn-lg" type="submit">Save &amp; continue</button></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  if (FL.isNew) document.getElementById('welcome').hidden = false;
+  const savedProfile = FL.myProfile;
+  let logo = savedProfile.logo || '';
+  const logoPreview = document.getElementById('logoPreview');
+  const showLogo = value => {
+    logoPreview.textContent = value ? '' : FL.initials(savedProfile.name || FL.me.name);
+    logoPreview.style.backgroundImage = value ? `url("${value}")` : '';
+    logoPreview.style.backgroundSize = value ? 'cover' : '';
+    logoPreview.style.backgroundPosition = value ? 'center' : '';
+  };
+  showLogo(logo);
+  document.getElementById('logoInput').addEventListener('change', async e => {
+    try {
+      if (!e.target.files[0]) return;
+      logo = await FL.photoDataUrl(e.target.files[0]);
+      showLogo(logo);
+      document.getElementById('logoNote').textContent = 'Logo preview ready. It will be saved in this browser when you submit your profile.';
+    } catch (error) {
+      console.error('Could not preview the company logo.', error);
+      document.getElementById('logoNote').textContent = error instanceof Error ? error.message : 'Could not preview this image.';
+    }
+  });
+  [['c1', 'name'], ['c2', 'industry'], ['c3', 'size'], ['c5', 'website'], ['c7', 'about'], ['c8', 'contact'], ['c9', 'contactRole']]
+    .forEach(([id, key]) => { if (Object.prototype.hasOwnProperty.call(savedProfile, key)) document.getElementById(id).value = savedProfile[key]; });
+  if (savedProfile.accountType === 'company' || savedProfile.accountType === 'individual') {
+    document.querySelectorAll('[name="ctype"]').forEach(radio => radio.checked = radio.value === savedProfile.accountType);
+  }
+  if (savedProfile.country) document.getElementById('coCountry').dataset.country = savedProfile.country;
+  if (savedProfile.city) document.getElementById('coCity').dataset.city = savedProfile.city;
+  FL.wireLocation();
+  if (savedProfile.city) {
+    const city = document.getElementById('coCity');
+    if (![...city.options].some(option => option.value === savedProfile.city)) {
+      city.value = '__other';
+      const other = document.querySelector('[data-city-other="coCountry"]');
+      other.value = savedProfile.city; other.hidden = false;
+    }
+  }
+  document.getElementById('cpForm').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!document.getElementById('c1').value.trim() || !document.getElementById('coCountry').value || !FL.cityValue('coCity', '[data-city-other="coCountry"]')) { document.getElementById('err').textContent = 'Please add your company name, country and city.'; return; }
+    FL.saveMyProfile({
+      name: document.getElementById('c1').value.trim(),
+      industry: document.getElementById('c2').value,
+      size: document.getElementById('c3').value,
+      country: document.getElementById('coCountry').value,
+      city: FL.cityValue('coCity', '[data-city-other="coCountry"]'),
+      website: document.getElementById('c5').value.trim(),
+      about: document.getElementById('c7').value.trim(),
+      contact: document.getElementById('c8').value.trim(),
+      contactRole: document.getElementById('c9').value.trim(),
+      accountType: document.querySelector('[name="ctype"]:checked').value,
+      logo,
+    });
+    location.href = FL.isNew ? 'freelancing/client-dashboard.html?welcome=1' : 'freelancing/client-profile.html?saved=1';
+  });
+  </script>
+</body>
+</html>

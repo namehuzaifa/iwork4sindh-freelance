@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en" data-access="public">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Find Work | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Browse freelance projects from clients worldwide.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="find-work">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container">
+        <div class="fl-page-head"><div><h1>Find Work</h1><p>Freelance projects from clients in Pakistan and around the world.</p></div><div id="headCta"></div></div>
+        <div class="fl-layout">
+          <aside class="card filters fl-filter-card" id="filters" aria-label="Filters">
+            <div class="filters__head"><h2>Filters</h2><div class="row"><button class="btn btn-ghost btn-sm" type="button" id="clear">Clear all</button><button class="btn btn-ghost btn-sm btn-icon filter-close" type="button" aria-label="Close filters" data-filter-close><i class="bi bi-x-lg"></i></button></div></div>
+            <div class="filter-group"><h3>Category</h3><div class="filter-group__scroll"><label class="check"><input type="radio" name="cat" value="" checked> All categories</label><label class="check"><input type="radio" name="cat" value="dev"> Web, Mobile & Software Dev</label><label class="check"><input type="radio" name="cat" value="design"> Design & Creative</label><label class="check"><input type="radio" name="cat" value="writing"> Writing & Translation</label><label class="check"><input type="radio" name="cat" value="marketing"> Digital Marketing</label><label class="check"><input type="radio" name="cat" value="admin"> Admin & Customer Support</label><label class="check"><input type="radio" name="cat" value="video"> Video & Animation</label><label class="check"><input type="radio" name="cat" value="data"> Data Science & AI</label><label class="check"><input type="radio" name="cat" value="engineering"> Engineering & Architecture</label><label class="check"><input type="radio" name="cat" value="teaching"> Teaching & Tutoring</label><label class="check"><input type="radio" name="cat" value="consulting"> Business & Consulting</label></div></div>
+            <div class="filter-group"><h3>Project type</h3><label class="check"><input type="checkbox" name="ptype" value="fixed"> Fixed price</label><label class="check"><input type="checkbox" name="ptype" value="hourly"> Hourly</label></div>
+            <div class="filter-group"><h3>Budget <span class="help" id="budgetCur"></span></h3><label class="check"><input type="checkbox" name="budget" value="b1"> </label><label class="check"><input type="checkbox" name="budget" value="b2"> </label><label class="check"><input type="checkbox" name="budget" value="b3"> </label><label class="check"><input type="checkbox" name="budget" value="b4"> </label></div>
+            <div class="filter-group"><h3>Experience level</h3><label class="check"><input type="checkbox" name="level" value="entry"> Entry level</label><label class="check"><input type="checkbox" name="level" value="intermediate"> Intermediate</label><label class="check"><input type="checkbox" name="level" value="expert"> Expert</label></div>
+            <div class="filter-group"><h3>Project length</h3><label class="check"><input type="checkbox" name="duration" value="Less than 1 month"> Less than 1 month</label><label class="check"><input type="checkbox" name="duration" value="1 to 3 months"> 1 to 3 months</label><label class="check"><input type="checkbox" name="duration" value="3 to 6 months"> 3 to 6 months</label><label class="check"><input type="checkbox" name="duration" value="More than 6 months"> More than 6 months</label></div>
+            <div class="filter-group"><h3>Client location</h3><select class="select" id="fCountry" data-country="" data-any aria-label="Client country"></select></div>
+            <div class="filter-group"><h3>Open to talent from</h3><label class="check"><input type="checkbox" name="tl" value="Worldwide"> Worldwide</label><label class="check"><input type="checkbox" name="tl" value="Pakistan only"> Pakistan only</label></div>
+            <div class="filter-group"><h3>Client</h3><label class="check"><input type="checkbox" name="verified" value="1"> Demo verified status only</label></div>
+          </aside>
+          <div>
+            <form class="fl-searchbar" id="searchForm" role="search">
+              <div class="input-icon"><i class="bi bi-search"></i><input class="input" id="q" type="text" placeholder="Search projects by title, skill or keyword" aria-label="Search projects"></div>
+              <button class="btn btn-outline filter-open" type="button" data-filter-open><i class="bi bi-sliders"></i>Filters</button>
+              <button class="btn btn-primary" type="submit">Search</button>
+            </form>
+            <div class="fl-tabbar" role="tablist" id="feedTabs">
+              <button type="button" class="is-active" data-feed="best">Best matches</button>
+              <button type="button" data-feed="recent">Most recent</button>
+            </div>
+            <p class="toolbar__count" id="count" aria-live="polite"></p>
+            <div class="fl-feed mt-4" id="feed"></div>
+            <div class="card" id="empty" hidden></div>
+          </div>
+        </div>
+      </div>
+      <div class="filters-scrim" id="filtersScrim" data-filter-close hidden></div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const $ = s => document.querySelector(s);
+    FL.wireLocation();
+    const st = { q: FL.qs('q') || '', cat: FL.qs('cat') || '', feed: 'best' };
+    $('#q').value = st.q;
+    if (st.cat) { const r = document.querySelector(`[name=cat][value="${st.cat}"]`); if (r) r.checked = true; }
+    $('#headCta').innerHTML = !FL.authed ? '<a class="btn btn-primary btn-sm" href="freelancing/signup.html?role=freelancer">Sign up to apply</a>' : FL.role === 'freelancer' ? '<a class="btn btn-outline btn-sm" href="freelancing/edit-profile.html"><i class="bi bi-person-vcard"></i>Improve my profile</a>' : '<a class="btn btn-primary btn-sm" href="freelancing/post-project.html"><i class="bi bi-plus-lg"></i>Post a project</a>';
+    /* Budget bands use USD equivalents so projects in different currencies can be compared. */
+    const bands = { b1: [0, 100], b2: [100, 500], b3: [500, 1000], b4: [1000, Infinity] };
+    document.querySelectorAll('[name=budget]').forEach(i => { const [a, b] = bands[i.value]; i.parentElement.lastChild.textContent = ' ' + (b === Infinity ? `${FL.money(a, 'USD').replace(/<[^>]+>/g, '').replace('≈ ', '')} and above` : `${FL.money(a, 'USD').replace(/<[^>]+>/g, '').replace('≈ ', '')} – ${FL.money(b, 'USD').replace(/<[^>]+>/g, '').replace('≈ ', '')}`); });
+    $('#budgetCur').textContent = '(fixed price, USD equivalent)';
+    const vals = n => [...document.querySelectorAll(`[name=${n}]:checked`)].map(i => i.value);
+    function run() {
+      const lv = vals('level'), du = vals('duration'), tl = vals('tl'), ver = vals('verified').length, ty = vals('ptype'), bd = vals('budget'), ctry = $('#fCountry').value;
+      let list = FL.projects.filter(p => {
+        if (FL.projectIsHired(p.id)) return false;
+        const k = st.q.toLowerCase(), c = FL.client(p.client);
+        if (k && !(p.title + ' ' + p.skills.join(' ') + ' ' + p.summary).toLowerCase().includes(k)) return false;
+        if (st.cat && p.category !== st.cat) return false;
+        if (lv.length && !lv.includes(p.level)) return false;
+        if (du.length && !du.includes(p.duration)) return false;
+        if (tl.length && !tl.includes(p.talentLocation)) return false;
+        if (ver && !c.verified) return false;
+        if (ctry && c.country !== ctry) return false;
+        if (ty.length && !ty.includes(p.budget.type)) return false;
+        if (bd.length) { if (p.budget.type !== 'fixed') return false; const usd = FL.convert(p.budget.amt, p.budget.cur, 'USD'); if (!bd.some(b => usd >= bands[b][0] && usd < bands[b][1])) return false; }
+        return true;
+      });
+      if (st.feed === 'best') list = [...list].sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
+      FL.render('#feed', list.map(FL.projectCard).join(''));
+      $('#empty').hidden = list.length > 0;
+      $('#empty').innerHTML = FL.emptyState('bi-search', 'No projects match your filters', 'Try removing a filter or searching another skill.');
+      $('#count').innerHTML = `<strong>${list.length}</strong> project${list.length === 1 ? '' : 's'} found`;
+    }
+    $('#filters').addEventListener('change', e => { if (e.target.name === 'cat') st.cat = e.target.value; run(); });
+    $('#searchForm').addEventListener('submit', e => { e.preventDefault(); st.q = $('#q').value.trim(); run(); });
+    $('#feedTabs').addEventListener('click', e => { const b = e.target.closest('[data-feed]'); if (!b) return; st.feed = b.dataset.feed; document.querySelectorAll('#feedTabs button').forEach(x => x.classList.toggle('is-active', x === b)); run(); });
+    $('#clear').addEventListener('click', () => { document.querySelectorAll('#filters input').forEach(i => i.checked = i.type === 'radio' && i.value === ''); $('#fCountry').value = ''; st.cat = ''; st.q = ''; $('#q').value = ''; run(); });
+    const setF = o => { $('#filters').classList.toggle('is-open', o); $('#filtersScrim').hidden = !o; document.body.style.overflow = o ? 'hidden' : ''; };
+    document.querySelectorAll('[data-filter-open]').forEach(b => b.addEventListener('click', () => setF(true)));
+    document.querySelectorAll('[data-filter-close]').forEach(b => b.addEventListener('click', () => setF(false)));
+    run();
+  })();
+  </script>
+</body>
+</html>

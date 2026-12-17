@@ -1,0 +1,165 @@
+<?php
+
+namespace App\Models;
+
+use App\Notifications\ResetPasswordNotification;
+use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
+
+class User extends Authenticatable
+{
+    /** @use HasFactory<UserFactory> */
+    use HasFactory, Notifiable;
+
+    public const FREELANCER = 'freelancer';
+
+    public const CLIENT = 'client';
+
+    protected $fillable = [
+        'role', 'first_name', 'last_name', 'email', 'password', 'google_id',
+        'country_code', 'city', 'phone_country', 'phone', 'marketing_opt_in',
+    ];
+
+    protected $hidden = ['password', 'remember_token', 'google_id'];
+
+    protected $attributes = ['status' => 'active'];
+
+    protected function casts(): array
+    {
+        return [
+            'email_verified_at' => 'datetime',
+            'suspended_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'last_seen_at' => 'datetime',
+            'marketing_opt_in' => 'boolean',
+            'password' => 'hashed',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (User $user) {
+            $user->email = Str::lower(trim($user->email));
+            $user->slug ??= static::makeSlug("{$user->first_name} {$user->last_name}");
+        });
+    }
+
+    private static function makeSlug(string $name): string
+    {
+        $base = Str::limit(Str::slug($name) ?: 'member', 80, '');
+
+        do {
+            $slug = $base.'-'.Str::lower(Str::random(6));
+        } while (static::where('slug', $slug)->exists());
+
+        return $slug;
+    }
+
+    public function freelancerProfile(): HasOne
+    {
+        return $this->hasOne(FreelancerProfile::class);
+    }
+
+    public function clientProfile(): HasOne
+    {
+        return $this->hasOne(ClientProfile::class);
+    }
+
+    public function emailOtp(): HasOne
+    {
+        return $this->hasOne(EmailOtp::class);
+    }
+
+    public function isFreelancer(): bool
+    {
+        return $this->role === self::FREELANCER;
+    }
+
+    public function isClient(): bool
+    {
+        return $this->role === self::CLIENT;
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->status === 'suspended';
+    }
+
+    public function isOnline(): bool
+    {
+        return $this->last_seen_at !== null && $this->last_seen_at->gt(now()->subSeconds(120));
+    }
+
+    /** True once the person has finished the profile step that follows sign-up. */
+    public function hasProfile(): bool
+    {
+        return $this->isFreelancer()
+            ? $this->freelancerProfile !== null
+            : $this->clientProfile?->completed_at !== null;
+    }
+
+    public function getFullNameAttribute(): string
+    {
+        return trim("{$this->first_name} {$this->last_name}");
+    }
+
+    /** The name other people see: the business name for clients, the person's name for freelancers. */
+    public function getDisplayNameAttribute(): string
+    {
+        return $this->isClient() ? ($this->clientProfile?->display_name ?: $this->full_name) : $this->full_name;
+    }
+
+    public function getInitialsAttribute(): string
+    {
+        return static::initialsOf($this->display_name);
+    }
+
+    public static function initialsOf(string $name): string
+    {
+        $initials = collect(preg_split('/\s+/u', trim($name)))->filter()->take(2)
+            ->map(fn ($word) => Str::upper(Str::substr($word, 0, 1)))->implode('');
+
+        return $initials ?: '?';
+    }
+
+    public function getCountryNameAttribute(): string
+    {
+        return Country::nameFor($this->country_code);
+    }
+
+    public function getLocationAttribute(): string
+    {
+        return implode(', ', array_filter([$this->city, $this->country_name]));
+    }
+
+    public function getPhotoUrlAttribute(): ?string
+    {
+        return $this->isFreelancer() ? $this->freelancerProfile?->photo_url : $this->clientProfile?->logo_url;
+    }
+
+    public function getProfileUrlAttribute(): string
+    {
+        return route($this->isFreelancer() ? 'freelancers.show' : 'clients.show', $this->slug);
+    }
+
+    public function getEditProfileUrlAttribute(): string
+    {
+        return route($this->isFreelancer() ? 'freelancer.profile.edit' : 'client.profile.edit');
+    }
+
+    /** Accounts that may appear on public pages. */
+    public function scopeVisible(Builder $query): void
+    {
+        $query->where('status', 'active')->whereNotNull('email_verified_at');
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
+    }
+}

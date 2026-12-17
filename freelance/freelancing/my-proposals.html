@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" data-access="freelancer">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Proposals & offers | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Track your proposals, invitations and offers.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="my-proposals">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container">
+        <div class="fl-note mb-6" id="sentNote" hidden><i class="bi bi-check-circle-fill"></i><div>Your proposal has been submitted. You’ll be notified when the client views it.</div></div>
+        <div class="fl-page-head"><div><h1>Proposals &amp; offers</h1><p>Offers you’ve received, invitations to apply and proposals you’ve sent.</p></div><a class="btn btn-primary btn-sm" href="freelancing/find-work.html"><i class="bi bi-search"></i>Find work</a></div>
+        <div class="card card--flush" data-tabset>
+          <div class="fl-tabbar" style="padding-inline:var(--s-6);margin-bottom:0" role="tablist" id="tabs"></div>
+          <div data-panel="offers" id="offers"></div>
+          <div data-panel="invites" id="invites" hidden></div>
+          <div data-panel="active" id="activeP" hidden></div>
+          <div data-panel="archived" id="archived" hidden></div>
+        </div>
+      </div>
+    </section>
+    <div class="modal" id="withdrawModal" hidden role="dialog" aria-modal="true" aria-labelledby="wdTitle">
+      <div class="modal__box">
+        <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <h2 id="wdTitle">Withdraw proposal?</h2><p class="text-muted">The client will no longer see your proposal.</p>
+        <div class="field"><label class="label" for="wdReason">Reason</label><select class="select" id="wdReason"><option>Scheduling conflict</option><option>Project scope changed</option><option>Applied by mistake</option><option>Other</option></select></div>
+        <div class="form-actions"><button class="btn btn-ghost" type="button" data-modal-close>Cancel</button><button class="btn btn-primary" type="button" data-modal-close id="wdOk">Withdraw</button></div>
+      </div>
+    </div>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const n = FL.isNew, $ = s => document.querySelector(s);
+    if (FL.qs('sent')) $('#sentNote').hidden = false;
+    const row = (p, status, cls, when, amt, actions) => { const c = FL.client(p.client); return `
+      <div class="fl-row"><div><h3><a href="freelancing/project.html?id=${p.id}">${FL.esc(p.title)}</a></h3>
+        <div class="fl-row__meta"><span class="fl-status fl-status--${cls}">${status}</span><span class="fl-mini">${FL.logo(c, 'fl-avatar--sm')}${FL.esc(c.name)} · ${FL.esc(c.country)}</span><span>${amt}</span><span>${when}</span></div></div>
+        <div class="fl-row__actions">${actions}</div></div>`; };
+    const offers = FL.offersForMe().filter(offer => offer.status === 'pending');
+    const declinedKey = `fl-user-declined-invitations-${FL.me.id}`;
+    const declinedInvites = new Set(FL.readCollection(declinedKey));
+    const invites = [
+      ...(n ? [] : [FL.project('p7'), FL.project('p5')].map(project => ({ id: project.id, project: project.id, demo: true }))),
+      ...FL.readCollection('fl-user-invitations')
+        .filter(invitation => invitation.freelancer === FL.me.id && invitation.status === 'pending')
+        .map(invitation => ({ ...invitation, project: invitation.project, demo: false })),
+    ].filter(invitation => !invitation.demo || !declinedInvites.has(invitation.id));
+    const proposals = FL.readCollection('fl-user-proposals').filter(p => p.freelancer === FL.me.id);
+    const submitted = proposals
+      .filter(p => p.status !== 'withdrawn')
+      .map(proposal => ({ proposal, project: FL.project(proposal.project) }));
+    const withdrawn = proposals
+      .filter(p => p.status === 'withdrawn')
+      .map(proposal => ({ proposal, project: FL.project(proposal.project) }));
+    const submittedIds = new Set(proposals.map(proposal => proposal.project));
+    const active = (n ? [] : [FL.project('p2'), FL.project('p4'), FL.project('p6')])
+      .filter(p => !submittedIds.has(p.id));
+    const arch = n ? [] : [FL.project('p8')];
+    $('#tabs').innerHTML = [['offers', 'Offers', offers.length], ['invites', 'Invitations', invites.length], ['active', 'Active proposals', active.length + submitted.length], ['archived', 'Archived', arch.length + withdrawn.length]]
+      .map(([k, l, c], i) => `<button type="button" class="${(FL.qs('sent') ? k === 'active' : i === 0) ? 'is-active' : ''}" data-tab="${k}">${l}<span class="count">${c}</span></button>`).join('');
+    if (FL.qs('sent')) { $('#offers').hidden = true; $('#activeP').hidden = false; }
+    const empty = (t, d) => FL.emptyState('bi-inbox', t, d, '<a class="btn btn-outline btn-sm" href="freelancing/find-work.html">Find work</a>');
+    $('#offers').innerHTML = offers.length ? offers.map(offer => {
+      const project = FL.project(offer.project), suffix = offer.type === 'hourly' ? '/hr' : '';
+      return row(project, 'Offer received', 'open', `Sent ${new Date(offer.createdAt).toLocaleDateString()}`,
+        `Offer: <b class="fl-amount">${FL.money(offer.amount, offer.currency, { suffix })}</b>`,
+        `<button class="btn btn-ghost btn-sm" type="button" data-decline-offer="${FL.esc(offer.id)}">Decline</button><button class="btn btn-primary btn-sm" type="button" data-accept-offer="${FL.esc(offer.id)}" data-kyc-gate="accept an offer"><i class="bi bi-check2"></i>Accept offer</button>`);
+    }).join('') : empty('No offers yet', 'When a client sends you an offer, it will appear here.');
+    $('#invites').innerHTML = invites.length ? invites.map(invitation => {
+      const project = FL.project(invitation.project);
+      return row(project, 'Invitation', 'progress', invitation.demo ? 'Invited yesterday' : `Invited ${new Date(invitation.createdAt).toLocaleDateString()}`, `Budget: <b class="fl-amount">${FL.budget(project)}</b>`,
+        `<button class="btn btn-ghost btn-sm" type="button" data-decline="${FL.esc(invitation.id)}" data-decline-demo="${invitation.demo}">Decline</button><a class="btn btn-soft btn-sm" href="freelancing/submit-proposal.html?id=${encodeURIComponent(project.id)}" data-kyc-gate="submit a proposal">Send proposal</a>`);
+    }).join('') : empty('No invitations yet', 'Clients can invite you after viewing your profile.');
+    const submittedRows = submitted.map(({ proposal, project }) => {
+      const accepted = FL.isBidAccepted(proposal.project, proposal.freelancer);
+      return row(project, accepted ? 'Offer accepted' : 'Submitted', accepted ? 'open' : 'draft',
+      `Submitted ${new Date(proposal.submittedAt).toLocaleDateString()}`,
+      `Your bid: <b class="fl-amount">${FL.money(proposal.bid, proposal.currency, { suffix: project.budget.type === 'hourly' ? '/hr' : '' })}</b>`,
+      accepted
+        ? `<a class="btn btn-soft btn-sm" href="freelancing/workspace.html?id=${encodeURIComponent(project.id)}"><i class="bi bi-kanban"></i>Workspace</a><a class="btn btn-outline btn-sm" href="freelancing/messages.html?with=${encodeURIComponent(project.client)}&project=${encodeURIComponent(project.id)}"><i class="bi bi-chat-dots"></i>Open chat</a>`
+        : `<button class="btn btn-ghost btn-sm" type="button" data-modal-open="withdrawModal" data-withdraw-proposal="${FL.esc(proposal.project)}">Withdraw</button>`);
+    });
+    const activeRows = active.map((p, i) => row(p, ['Submitted', 'Viewed by client', 'Interviewing', 'Submitted'][i % 4], ['draft', 'review', 'progress', 'draft'][i % 4], `Submitted ${i + 1} day${i ? 's' : ''} ago`, `Your bid: <b class="fl-amount">${FL.budget(p)}</b>`,
+      `<a class="btn btn-ghost btn-sm" href="freelancing/project.html?id=${encodeURIComponent(p.id)}">View project</a>`));
+    $('#activeP').innerHTML = activeRows.length || submittedRows.length ? [...submittedRows, ...activeRows].join('') : empty('No proposals yet', 'Find a project and send your first proposal.');
+    const withdrawnRows = withdrawn.map(({ proposal, project }) => row(project, 'Withdrawn', 'done',
+      `Withdrawn ${new Date(proposal.withdrawnAt).toLocaleDateString()}`,
+      `Your bid: <b class="fl-amount">${FL.money(proposal.bid, proposal.currency, { suffix: project.budget.type === 'hourly' ? '/hr' : '' })}</b>`,
+      `<a class="btn btn-ghost btn-sm" href="freelancing/project.html?id=${encodeURIComponent(project.id)}">View project</a>`));
+    $('#archived').innerHTML = arch.length || withdrawnRows.length ? [...arch.map(p => row(p, 'Closed', 'done', 'Project closed', '', `<a class="btn btn-ghost btn-sm" href="freelancing/project.html?id=${encodeURIComponent(p.id)}">View</a>`)), ...withdrawnRows].join('') : empty('Nothing archived', 'Withdrawn or closed proposals appear here.');
+    FL.renderMoney();
+    let withdrawProject = '';
+    document.querySelectorAll('[data-withdraw-proposal]').forEach(button => button.addEventListener('click', () => { withdrawProject = button.dataset.withdrawProposal; }));
+    document.querySelectorAll('[data-decline]').forEach(button => button.addEventListener('click', () => {
+      try {
+        if (button.dataset.declineDemo === 'true') {
+          declinedInvites.add(button.dataset.decline);
+          FL.writeCollection(declinedKey, [...declinedInvites]);
+        } else {
+          const invitations = FL.readCollection('fl-user-invitations');
+          const invitation = invitations.find(item => item.id === button.dataset.decline && item.freelancer === FL.me.id && item.status === 'pending');
+          if (!invitation) throw new Error('This invitation is no longer available.');
+          invitation.status = 'declined'; invitation.declinedAt = new Date().toISOString();
+          FL.writeCollection('fl-user-invitations', invitations);
+        }
+        location.reload();
+      } catch (error) {
+        console.error('Could not decline this invitation.', error);
+        FL.toast(error instanceof Error ? error.message : 'Could not decline the invitation. Please try again.');
+      }
+    }));
+    document.addEventListener('click', e => {
+      const decline = e.target.closest('[data-decline-offer]');
+      if (decline) {
+        try {
+          FL.declineOffer(decline.dataset.declineOffer);
+          location.reload();
+        } catch (error) {
+          console.error('Could not decline this offer.', error);
+          FL.toast(error instanceof Error ? error.message : 'Could not decline the offer. Please try again.');
+        }
+        return;
+      }
+      const accept = e.target.closest('[data-accept-offer]');
+      if (!accept || FL.kyc !== 'approved') return;
+      try {
+        const contract = FL.acceptOffer(accept.dataset.acceptOffer);
+        location.href = `freelancing/workspace.html?id=${encodeURIComponent(contract.project)}&new=1`;
+      } catch (error) {
+        console.error('Could not accept this offer.', error);
+        FL.toast(error instanceof Error ? error.message : 'Could not accept the offer. Please try again.');
+      }
+    });
+    $('#wdOk').addEventListener('click', () => {
+      if (!withdrawProject) return;
+      const proposals = FL.readCollection('fl-user-proposals');
+      const proposal = proposals.find(item => item.project === withdrawProject && item.freelancer === FL.me.id && item.status !== 'withdrawn');
+      if (!proposal || FL.isBidAccepted(withdrawProject, FL.me.id)) {
+        FL.toast('This proposal can no longer be withdrawn.');
+        return;
+      }
+      proposal.status = 'withdrawn';
+      proposal.withdrawReason = $('#wdReason').value;
+      proposal.withdrawnAt = new Date().toISOString();
+      FL.writeCollection('fl-user-proposals', proposals);
+      location.reload();
+    });
+  })();
+  </script>
+</body>
+</html>

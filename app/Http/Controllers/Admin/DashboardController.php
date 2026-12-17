@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\ContactMessage;
+use App\Models\Skill;
+use App\Models\User;
+use Illuminate\Support\Collection;
+use Illuminate\View\View;
+
+class DashboardController extends Controller
+{
+    private const DAYS = 30;
+
+    public function __invoke(): View
+    {
+        $roles = User::selectRaw('role, count(*) as total')->groupBy('role')->pluck('total', 'role');
+        $signups = $this->signups();
+        $previous = User::where('created_at', '>=', today()->subDays(self::DAYS * 2 - 1))
+            ->where('created_at', '<', today()->subDays(self::DAYS - 1))->count();
+
+        return view('admin.dashboard', [
+            'total' => $roles->sum(),
+            'freelancers' => (int) $roles->get(User::FREELANCER, 0),
+            'clients' => (int) $roles->get(User::CLIENT, 0),
+            'signups' => $signups,
+            'recent' => $signups->sum('freelancers') + $signups->sum('clients'),
+            'previous' => $previous,
+            'todo' => [
+                ['New messages', ContactMessage::where('status', 'new')->count(), 'bi-envelope', route('admin.messages.index', ['status' => 'new'])],
+                ['Skills to review', Skill::where('is_approved', false)->count(), 'bi-stars', route('admin.skills.index')],
+                ['Emails not verified', User::whereNull('email_verified_at')->count(), 'bi-envelope-exclamation', route('admin.users.index', ['status' => 'unverified'])],
+                ['Suspended accounts', User::where('status', 'suspended')->count(), 'bi-slash-circle', route('admin.users.index', ['status' => 'suspended'])],
+            ],
+            'categories' => Category::withCount('freelancers')->orderByDesc('freelancers_count')->orderBy('name')->get(),
+            'latestUsers' => User::with(['freelancerProfile', 'clientProfile'])->latest('id')->limit(6)->get(),
+            'latestMessages' => ContactMessage::latest('id')->limit(5)->get(),
+        ]);
+    }
+
+    /** One row per day for the last 30 days, including days without sign-ups. */
+    private function signups(): Collection
+    {
+        $from = today()->subDays(self::DAYS - 1);
+        $counts = User::where('created_at', '>=', $from)
+            ->selectRaw('DATE(created_at) as day, role, count(*) as total')
+            ->groupBy('day', 'role')->get()->groupBy('day');
+
+        return collect(range(0, self::DAYS - 1))->map(function (int $offset) use ($from, $counts) {
+            $date = $from->copy()->addDays($offset);
+            $rows = $counts->get($date->toDateString(), collect());
+
+            return [
+                'date' => $date,
+                'freelancers' => (int) $rows->firstWhere('role', User::FREELANCER)?->total,
+                'clients' => (int) $rows->firstWhere('role', User::CLIENT)?->total,
+            ];
+        });
+    }
+}

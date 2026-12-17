@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en" data-access="any">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Project workspace | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Milestones, files and activity for your project.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="dashboard">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap" id="workspaceContent">
+      <div class="container">
+        <div id="notes"></div>
+        <div class="card mb-6">
+          <div class="fl-ws-head">
+            <div><span class="fl-status fl-status--progress" id="contractStatus">In progress</span><h1 class="mt-4" id="wTitle" style="font-size:var(--fs-2xl);margin-bottom:6px"></h1><div class="fl-row__meta" id="wMeta"></div></div>
+            <div class="row"><a class="btn btn-outline btn-sm" id="msgBtn" href="freelancing/messages.html"><i class="bi bi-chat-dots"></i>Message</a><button class="btn btn-ghost btn-sm" type="button" data-modal-open="endModal"><i class="bi bi-flag"></i>End project</button></div>
+          </div>
+          <div class="mt-6"><div class="row-between help" style="margin-bottom:6px"><span id="progTxt"></span><span id="progAmt"></span></div><div class="progress"><span id="progBar"></span></div></div>
+        </div>
+        <div class="fl-layout fl-layout--right">
+          <div class="card card--flush" data-tabset>
+            <div class="fl-tabbar" style="padding-inline:var(--s-6);margin-bottom:0" role="tablist"><button type="button" class="is-active" data-tab="ms">Milestones</button><button type="button" data-tab="files">Files</button><button type="button" data-tab="act">Activity</button><button type="button" data-tab="terms">Contract terms</button></div>
+            <div data-panel="ms" style="padding:var(--s-2) var(--s-6)"><div class="fl-milestones" id="ms"></div></div>
+            <div data-panel="files" hidden style="padding:var(--s-6)">
+              <div class="fl-note mb-4"><i class="bi bi-info-circle"></i><div>Sample files preview the workspace layout. Downloads and sharing are not available in this UI prototype.</div></div>
+              <div class="fl-files">
+                <div class="fl-file"><i class="bi bi-file-earmark-image"></i><div><strong>homepage-design-v2.png</strong><small>Sample attachment · 1.8 MB</small></div><button class="btn btn-ghost btn-sm" type="button" disabled>Unavailable</button></div>
+                <div class="fl-file"><i class="bi bi-file-earmark-pdf"></i><div><strong>project-brief.pdf</strong><small>Sample attachment · 420 KB</small></div><button class="btn btn-ghost btn-sm" type="button" disabled>Unavailable</button></div>
+                <div class="fl-file"><i class="bi bi-file-earmark-zip"></i><div><strong>enquiry-admin-build.zip</strong><small>Sample attachment · 12.4 MB</small></div><button class="btn btn-ghost btn-sm" type="button" disabled>Unavailable</button></div></div>
+              <label class="fl-drop mt-4"><i class="bi bi-cloud-arrow-up"></i><strong>Select files</strong><span>Demo only — selected files stay on this page and are not uploaded or shared</span><input type="file" class="sr-only" id="workspaceFiles" multiple></label>
+              <p class="help mt-4" id="workspaceFileNames" aria-live="polite" hidden></p>
+            </div>
+            <div data-panel="act" hidden style="padding:var(--s-6)"><div class="fl-activity" id="act"></div></div>
+            <div data-panel="terms" hidden style="padding:var(--s-6)"><div class="fl-review-box"><dl id="terms"></dl></div></div>
+          </div>
+          <aside class="fl-side">
+            <div class="card"><h2 class="card-title tag-title" id="otherTitle"></h2><div class="fl-mini" id="other"></div><a class="btn btn-soft btn-sm btn-block mt-4" id="otherBtn" href="freelancing/messages.html">Open conversation</a></div>
+            <div class="card"><h2 class="card-title tag-title">Need help?</h2><p class="help">Our support team can help resolve any issue between client and freelancer.</p><a class="btn btn-outline btn-sm btn-block" href="contact.html"><i class="bi bi-life-preserver"></i>Contact support</a></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+    <section class="fl-wrap" id="noWorkspace" hidden><div class="container"><div class="fl-note"><i class="bi bi-lock"></i><div>This workspace is available only after the freelancer accepts the client’s offer.</div><a class="btn btn-outline btn-sm" href="freelancing/index.html">Go back</a></div></div></section>
+    <div class="modal" id="submitModal" hidden role="dialog" aria-modal="true" aria-labelledby="smTitle"><div class="modal__box">
+      <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      <h2 id="smTitle">Submit work for review</h2><p class="text-muted" id="smSub"></p>
+      <form class="form-stack" id="smForm"><div class="field"><label class="label" for="smNote">Message to client <span class="req">*</span></label><textarea class="textarea" id="smNote" rows="4" required placeholder="What you completed and how to review it…"></textarea></div>
+        <label class="fl-drop"><i class="bi bi-cloud-arrow-up"></i><strong>Select attachments</strong><span>Demo only — files are not uploaded or submitted</span><input type="file" class="sr-only" id="submitFiles" multiple></label>
+        <p class="help" id="submitFileNames" aria-live="polite" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit"><i class="bi bi-upload"></i>Submit for review</button></form></div></div>
+    <div class="modal" id="changesModal" hidden role="dialog" aria-modal="true" aria-labelledby="chTitle"><div class="modal__box">
+      <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      <h2 id="chTitle">Request changes</h2><p class="text-muted">Tell the freelancer what needs to change.</p>
+      <form class="form-stack" id="chForm"><textarea class="textarea" rows="4" required aria-label="Changes needed"></textarea><button class="btn btn-primary btn-block" type="submit">Send request</button></form></div></div>
+    <div class="modal" id="endModal" hidden role="dialog" aria-modal="true" aria-labelledby="endTitle"><div class="modal__box">
+      <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      <h2 id="endTitle">End project &amp; leave feedback</h2><p class="text-muted" id="endSub"></p>
+      <form class="form-stack" id="endForm">
+        <div class="field"><span class="label">Overall rating</span><div class="fl-rate" id="rate"><button type="button" data-r="1" aria-label="1 stars"><i class="bi bi-star-fill"></i></button><button type="button" data-r="2" aria-label="2 stars"><i class="bi bi-star-fill"></i></button><button type="button" data-r="3" aria-label="3 stars"><i class="bi bi-star-fill"></i></button><button type="button" data-r="4" aria-label="4 stars"><i class="bi bi-star-fill"></i></button><button type="button" data-r="5" aria-label="5 stars"><i class="bi bi-star-fill"></i></button></div></div>
+        <div class="field"><label class="label" for="fb">Public feedback</label><textarea class="textarea" id="fb" rows="4" placeholder="Share your experience working together…"></textarea></div>
+        <button class="btn btn-primary btn-block" type="submit">End project &amp; submit feedback</button></form></div></div>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const $ = s => document.querySelector(s), isClient = FL.role === 'client';
+    const pid = FL.qs('id') || FL.contract.project, k = FL.contractFor(pid), p = FL.projects.find(project => project.id === pid);
+    if (!k || !p || !['active', 'completed'].includes(k.status)) {
+      $('#workspaceContent').hidden = true;
+      $('#noWorkspace').hidden = false;
+      return;
+    }
+    const c = FL.client(k.client), f = FL.freelancer(k.freelancer);
+    const cur = k.cur, total = k.total, ms = (k.milestones || []).map(m => ({ ...m, desc: m.desc || 'As agreed in the offer.' }));
+    const isHourly = k.type === 'hourly';
+    const fmtDate = value => {
+      if (!value) return 'Not specified';
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value);
+      return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+    };
+    const save = () => { k.milestones = ms.map(milestone => ({ ...milestone })); FL.saveContract(k); };
+    const activity = (text, icon = 'bi-clock-history') => {
+      k.activity = [...(k.activity || []), { text, icon, createdAt: new Date().toISOString() }];
+      save();
+    };
+    const renderNotes = () => {
+      const notices = [];
+      if (FL.qs('new')) notices.push('<div class="fl-note mb-6"><i class="bi bi-check-circle-fill"></i><div><strong>Offer accepted — the project has started!</strong> Use this workspace for milestones, files and updates.</div></div>');
+      if (k.feedback) notices.push(`<div class="fl-note mb-6"><i class="bi bi-star-fill"></i><div><strong>Feedback saved in this browser demo · ${k.feedback.rating}/5</strong>${k.feedback.text ? `<p class="mb-0 mt-2">${FL.esc(k.feedback.text)}</p>` : ''}</div></div>`);
+      $('#notes').innerHTML = notices.join('');
+    };
+    const showSelectedFiles = (input, output) => {
+      const names = [...input.files].map(file => file.name);
+      output.textContent = names.length ? `Selected for preview only: ${names.join(', ')}` : '';
+      output.hidden = !names.length;
+    };
+    $('#workspaceFiles').addEventListener('change', e => showSelectedFiles(e.target, $('#workspaceFileNames')));
+    $('#submitFiles').addEventListener('change', e => showSelectedFiles(e.target, $('#submitFileNames')));
+    renderNotes();
+    document.title = `${p.title} — Workspace | iWork4Sindh Freelancing`;
+    $('#wTitle').textContent = p.title;
+    $('#wMeta').innerHTML = `<span class="fl-mini">${FL.logo(c, 'fl-avatar--sm')}<span>Client: <b>${FL.esc(c.name)}</b></span></span><span class="fl-mini">${FL.avatar(f, 'fl-avatar--sm')}<span>Freelancer: <b>${FL.esc(f.name)}</b></span></span><span class="fl-amount">${isHourly ? 'Hourly · ' + FL.money(total, cur, { suffix: '/hr' }) : 'Fixed price · ' + FL.money(total, cur)}</span>`;
+    $('#otherTitle').textContent = isClient ? 'Your freelancer' : 'Your client';
+    $('#other').innerHTML = isClient ? `${FL.avatar(f)}<div><strong>${FL.esc(f.name)}</strong><small>${FL.esc(FL.loc(f))}</small></div>` : `${FL.logo(c)}<div><strong>${FL.esc(c.name)}</strong><small>${FL.esc(FL.loc(c))}</small></div>`;
+    const bidAccepted = FL.isBidAccepted(k.project, k.freelancer);
+    $('#contractStatus').textContent = k.status === 'completed' ? 'Completed' : 'In progress';
+    $('#contractStatus').className = `fl-status fl-status--${k.status === 'completed' ? 'done' : 'progress'}`;
+    $('#endModal').hidden = true;
+    document.querySelector('[data-modal-open="endModal"]').hidden = k.status === 'completed';
+    $('#msgBtn').hidden = $('#otherBtn').hidden = !bidAccepted;
+    if (bidAccepted) $('#otherBtn').href = $('#msgBtn').href = `freelancing/messages.html?with=${encodeURIComponent(isClient ? f.id : c.id)}&project=${encodeURIComponent(k.project)}`;
+    $('#endSub').textContent = isClient ? `How was working with ${f.name}?` : `How was working with ${c.name}?`;
+    $('#terms').innerHTML = [['Contract', isHourly ? `${FL.money(total, cur)} per hour · ${k.weeklyLimit || 'No'} hours/week` : FL.money(total, cur)], ['Currency', cur], ['Start date', fmtDate(k.started)], ['Expected end', fmtDate(k.ends)], ['Milestones', isHourly ? 'Hourly contract' : ms.length], ['Scope', k.scope || 'As agreed in the offer'], ['Payments', 'Arranged between client and freelancer — not processed by iWork4Sindh']].map(([a, b]) => `<dt>${a}</dt><dd>${FL.esc(b)}</dd>`).join('');
+    const label = { approved: ['Approved', 'done'], submitted: [isClient ? 'Awaiting your review' : 'Submitted — in review', 'review'], active: ['In progress', 'progress'], pending: ['Not started', 'draft'], changes: ['Changes requested', 'review'] };
+    let cur_i = -1;
+    function draw() {
+      const done = ms.filter(m => m.status === 'approved'), paid = done.reduce((a, m) => a + m.amt, 0);
+      $('#contractStatus').textContent = k.status === 'completed' ? 'Completed' : 'In progress';
+      $('#contractStatus').className = `fl-status fl-status--${k.status === 'completed' ? 'done' : 'progress'}`;
+      document.querySelector('[data-modal-open="endModal"]').hidden = k.status === 'completed';
+      $('#progTxt').textContent = isHourly ? `${k.weeklyLimit || 'No'} hours/week · hourly contract` : `${done.length} of ${ms.length} milestones approved`;
+      $('#progAmt').innerHTML = isHourly ? `${FL.money(total, cur, { suffix: '/hr' })}` : `${FL.money(paid, cur)} of ${FL.money(total, cur)} approved`;
+      $('#progBar').style.width = (ms.length ? done.length / ms.length * 100 : 0) + '%';
+      $('#ms').innerHTML = isHourly ? FL.emptyState('bi-clock-history', 'Hourly contract', `Work is billed at ${FL.money(total, cur, { suffix: '/hr' })}. Use chat to coordinate hours and deliverables.`) : ms.map((m, i) => {
+        let act = `<span class="fl-status fl-status--${label[m.status][1]}">${label[m.status][0]}</span>`;
+        if (m.status === 'submitted' && isClient && k.status === 'active') act = `<div class="fl-ms__actions"><button class="btn btn-outline btn-sm" type="button" data-changes="${i}">Request changes</button><button class="btn btn-primary btn-sm" type="button" data-approve="${i}"><i class="bi bi-check2"></i>Approve</button></div>`;
+        if ((m.status === 'active' || m.status === 'changes') && !isClient && k.status === 'active') act = `<button class="btn btn-primary btn-sm" type="button" data-submit="${i}"><i class="bi bi-upload"></i>Submit work</button>`;
+        return `<div class="fl-ms ${m.status === 'approved' ? 'is-done' : ['submitted', 'active', 'changes'].includes(m.status) ? 'is-active' : ''}"><span class="fl-ms__n">${m.status === 'approved' ? '<i class="bi bi-check-lg"></i>' : i + 1}</span>
+          <div><h3>${FL.esc(m.title)} <span class="fl-amount fl-ms__amt">${FL.money(m.amt, cur)}</span></h3><p>${FL.esc(m.changeNote || m.submissionNote || m.desc)}</p><span class="fl-ms__due"><i class="bi bi-calendar3"></i>${m.status === 'approved' ? 'Approved' : 'Due'} ${FL.esc(fmtDate(m.due))}</span></div>${act}</div>`;
+      }).join('');
+      $('#act').innerHTML = (k.activity || []).slice().reverse().map(item => `<div class="fl-act"><span class="icon-box"><i class="bi ${FL.esc(item.icon || 'bi-clock-history')}"></i></span><div>${FL.esc(item.text)}<small>${fmtDate(item.createdAt)}</small></div></div>`).join('') || `<div class="fl-act"><span class="icon-box"><i class="bi bi-flag"></i></span><div>Project started<small>${fmtDate(k.started)}</small></div></div>`;
+    }
+    const close = el => { el.closest('.modal').hidden = true; document.body.style.overflow = ''; };
+    const open = id => { $(id).hidden = false; document.body.style.overflow = 'hidden'; };
+    $('#ms').addEventListener('click', e => {
+      const a = e.target.closest('[data-approve]'), ch = e.target.closest('[data-changes]'), s = e.target.closest('[data-submit]');
+      if (a) {
+        const i = +a.dataset.approve; ms[i].status = 'approved'; ms[i].due = new Date().toISOString().slice(0, 10);
+        if (ms[i + 1]) ms[i + 1].status = 'active';
+        activity(`${c.name} approved ${ms[i].title}`, 'bi-check2');
+        if (ms.every(m => m.status === 'approved')) { k.status = 'completed'; activity('Project completed', 'bi-flag'); }
+        save(); draw(); FL.toast('Milestone approved');
+      }
+      if (ch) { cur_i = +ch.dataset.changes; open('#changesModal'); }
+      if (s) { cur_i = +s.dataset.submit; $('#smSub').textContent = ms[cur_i].title; open('#submitModal'); }
+    });
+    $('#smForm').addEventListener('submit', e => { e.preventDefault(); ms[cur_i].status = 'submitted'; ms[cur_i].submissionNote = $('#smNote').value.trim(); ms[cur_i].changeNote = ''; activity(`${f.name} submitted ${ms[cur_i].title} for review`, 'bi-upload'); save(); close(e.target); e.target.reset(); $('#submitFileNames').textContent = ''; $('#submitFileNames').hidden = true; draw(); FL.toast('Submitted for client review'); });
+    $('#chForm').addEventListener('submit', e => { e.preventDefault(); ms[cur_i].status = 'changes'; ms[cur_i].changeNote = e.target.querySelector('textarea').value.trim(); activity(`${c.name} requested changes to ${ms[cur_i].title}`, 'bi-arrow-repeat'); save(); close(e.target); e.target.reset(); draw(); FL.toast('Change request sent'); });
+    let r = 5; const paint = () => document.querySelectorAll('#rate button').forEach(b => b.classList.toggle('is-on', +b.dataset.r <= r));
+    $('#rate').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) { r = +b.dataset.r; paint(); } }); paint();
+    $('#endForm').addEventListener('submit', e => {
+      e.preventDefault();
+      k.feedback = { reviewer: FL.me.id, rating: r, text: $('#fb').value.trim(), createdAt: new Date().toISOString() };
+      k.status = 'completed';
+      activity(`${FL.me.name} marked the project completed`, 'bi-flag');
+      save(); close(e.target); draw(); renderNotes();
+      FL.toast('Project completed and demo feedback saved.');
+    });
+    draw(); renderNotes();
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-access="freelancer">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Submit a proposal | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Submit a proposal for a freelance project.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="find-work">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container narrow">
+        <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="freelancing/index.html">Freelancing</a><i class="bi bi-chevron-right"></i><a href="freelancing/find-work.html">Find Work</a><i class="bi bi-chevron-right"></i><span aria-current="page">Submit a proposal</span></nav>
+        <div id="kycBlock"></div>
+        <div class="fl-page-head"><div><h1>Submit a proposal</h1><p>Tell the client why you’re the right person for this project.</p></div></div>
+        <form id="propForm" novalidate>
+          <div class="card form-section">
+            <div class="form-section__head"><span class="icon-box"><i class="bi bi-briefcase"></i></span><div><h2 id="pTitle"></h2><p id="pMeta"></p></div></div>
+            <p class="text-muted mb-0" id="pSum"></p>
+          </div>
+          <div class="card form-section">
+            <div class="form-section__head"><span class="icon-box icon-box--green"><i class="bi bi-cash-stack"></i></span><div><h2 id="bidHead">Your bid</h2><p id="bidSub"></p></div></div>
+            <div class="fl-bid">
+              <div class="field"><label class="label" for="bid" id="bidLabel">Bid amount</label><div class="input-group"><select class="select" id="bidCur" aria-label="Currency"><option selected>PKR</option><option>USD</option><option>EUR</option></select><input class="input" id="bid" type="number" min="1" step="1"></div><span class="help">Propose in the client’s currency or your own.</span></div>
+              <div class="fl-bid__calc">
+                <div class="row-between"><span>Client’s budget</span><strong id="cBudget"></strong></div>
+                <div class="row-between"><span>Your bid</span><strong id="cBid">—</strong></div>
+                <div class="row-between"><span>iWork4Sindh service fee</span><strong>Free</strong></div>
+                <div class="row-between total"><span>Client will see</span><strong id="cSee">—</strong></div>
+              </div>
+            </div>
+          </div>
+          <div class="card form-section">
+            <div class="form-section__head"><span class="icon-box"><i class="bi bi-calendar-check"></i></span><div><h2>Timeline</h2><p>How long will this take, and when can you start?</p></div></div>
+            <div class="form-grid">
+              <div class="field"><label class="label" for="dur">Estimated duration <span class="req">*</span></label><select class="select" id="dur"><option value="">Select</option><option>Less than 1 week</option><option>1 to 2 weeks</option><option>2 to 4 weeks</option><option>1 to 3 months</option><option>3 to 6 months</option></select></div>
+              <div class="field"><label class="label" for="start">Can start on <span class="req">*</span></label><input class="input" id="start" type="date"></div>
+            </div>
+          </div>
+          <div class="card form-section">
+            <div class="form-section__head"><span class="icon-box"><i class="bi bi-pencil-square"></i></span><div><h2>Cover letter</h2><p>Introduce yourself and explain your approach.</p></div></div>
+            <textarea class="textarea" id="cover" rows="9" maxlength="5000" aria-label="Cover letter" placeholder="Hello! I have built 3 similar stores…"></textarea><div class="char-count"><span id="cc">0</span> / 5000</div>
+          </div>
+          <div class="card form-section">
+            <div class="form-section__head"><span class="icon-box"><i class="bi bi-question-circle"></i></span><div><h2>Screening questions</h2><p>The client asked you to answer these.</p></div></div>
+            <div class="form-stack">
+              <div class="field"><label class="label" for="q1" id="q1Label">1. Share a link to a similar project you have completed. <span class="req">*</span></label><textarea class="textarea" id="q1" rows="3"></textarea></div>
+              <div class="field"><label class="label" for="q2">2. How would you approach the first two weeks? <span class="req">*</span></label><textarea class="textarea" id="q2" rows="4"></textarea></div>
+            </div>
+          </div>
+          <div class="card form-section">
+            <div class="form-section__head"><span class="icon-box"><i class="bi bi-paperclip"></i></span><div><h2>Attachments</h2><p>Work samples or documents (optional).</p></div></div>
+            <label class="fl-drop"><i class="bi bi-cloud-arrow-up"></i><strong>Drag &amp; drop or click to upload</strong><span>PDF, DOCX, JPG or PNG — up to 25 MB</span><input type="file" class="sr-only" multiple id="files"></label>
+            <div class="fl-files mt-4" id="fileList"></div>
+          </div>
+          <p class="help text-danger" id="err" aria-live="polite"></p>
+          <div class="form-actions"><a class="btn btn-ghost" id="cancel" href="freelancing/find-work.html">Cancel</a><button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-send"></i>Submit proposal</button></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const $ = s => document.querySelector(s), p = FL.project(FL.qs('id')), b = p.budget, hourly = b.type === 'hourly';
+    if (FL.kyc !== 'approved') { $('#kycBlock').innerHTML = `<div class="fl-note mb-6 kyc-banner"><i class="bi bi-shield-lock"></i><div><strong>Demo status required to submit proposals.</strong> No real identity check is performed; the local status gates this prototype flow.</div><a class="btn btn-primary btn-sm" href="freelancing/kyc.html">Open demo</a></div>`; }
+    $('#pTitle').textContent = p.title;
+    $('#pMeta').innerHTML = `${FL.typeLabel(p)}: <b class="fl-amount">${FL.budget(p)}</b> · ${FL.levels[p.level]} · ${p.duration}`;
+    $('#pSum').textContent = p.summary; $('#cancel').href = `freelancing/project.html?id=${p.id}`;
+    $('#q1Label').innerHTML = `1. ${FL.esc(p.screeningQuestion || 'Share a link to a similar project you have completed.')} <span class="req">*</span>`;
+    $('#bidHead').textContent = hourly ? 'Your hourly rate' : 'Your bid';
+    $('#bidSub').textContent = hourly ? 'The rate you want for this project.' : 'A fixed price for the whole project.';
+    $('#bidLabel').textContent = hourly ? 'Hourly rate' : 'Bid amount';
+    $('#cBudget').innerHTML = hourly ? `${FL.money(b.min, b.cur)} – ${FL.money(b.max, b.cur)}/hr` : FL.money(b.amt, b.cur);
+    $('#bidCur').value = b.cur; $('#bid').value = hourly ? b.min : b.amt;
+    const calc = () => { const v = +$('#bid').value || 0, c = $('#bidCur').value, sfx = hourly ? '/hr' : '';
+      $('#cBid').innerHTML = v ? FL.money(v, c, { suffix: sfx }) : '—';
+      $('#cSee').innerHTML = v ? (c === b.cur ? FL.money(v, c, { suffix: sfx }) : `${FL.money(v, c, { suffix: sfx })} (${FL.money(FL.convert(v, c, b.cur), b.cur, { suffix: sfx })})`) : '—'; };
+    $('#bid').addEventListener('input', calc); $('#bidCur').addEventListener('change', calc); calc();
+    $('#cover').addEventListener('input', () => $('#cc').textContent = $('#cover').value.length);
+    $('#files').addEventListener('change', e => { $('#fileList').innerHTML = [...e.target.files].map(f => `<div class="fl-file"><i class="bi bi-file-earmark"></i><div><strong>${FL.esc(f.name)}</strong><small>${(f.size / 1024).toFixed(0)} KB</small></div></div>`).join(''); });
+    $('#propForm').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!(+$('#bid').value > 0)) return $('#err').textContent = 'Please enter your bid.';
+      if (!$('#dur').value || !$('#start').value) return $('#err').textContent = 'Please add your duration and start date.';
+      if ($('#cover').value.trim().length < 50) return $('#err').textContent = 'Please write a cover letter (at least 50 characters).';
+      if (!$('#q1').value || !$('#q2').value.trim()) return $('#err').textContent = 'Please answer the screening questions.';
+      if (!FL.gate('submit a proposal')) return;
+      const proposal = {
+        id: `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+        project: p.id, freelancer: FL.me.id, bid: +$('#bid').value,
+        currency: $('#bidCur').value, duration: $('#dur').value,
+        startDate: $('#start').value, cover: $('#cover').value.trim(),
+        answers: [$('#q1').value.trim(), $('#q2').value.trim()],
+        attachments: [...$('#files').files].map(file => file.name),
+        status: 'submitted', submittedAt: new Date().toISOString(),
+      };
+      try {
+        FL.saveProposal(proposal);
+        location.href = `freelancing/my-proposals.html?sent=${p.id}`;
+      } catch (error) {
+        console.error('Could not save the proposal in this browser.', error);
+        $('#err').textContent = error instanceof Error ? error.message : 'Could not submit your proposal. Please try again.';
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

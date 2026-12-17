@@ -1,0 +1,123 @@
+[
+ {
+  "id": "mehran",
+  "name": "Mehran Crafts",
+  "logo": "",
+  "city": "Hyderabad",
+  "country": "Pakistan",
+  "verified": true,
+  "rating": 4.7,
+  "reviews": 6,
+  "posted": 8,
+  "hireRate": 70,
+  "spent": {
+   "amt": 380000,
+   "cur": "PKR"
+  },
+  "since": "Aug 2025",
+  "industry": "Textile / Handicrafts",
+  "size": "2 – 10 employees"
+ },
+ {
+  "id": "sjp",
+  "name": "SJP Pakistan",
+  "logo": "assets/images/companies/sjp.png",
+  "city": "Karachi",
+  "country": "Pakistan",
+  "verified": true,
+  "rating": 4.9,
+  "reviews": 23,
+  "posted": 31,
+  "hireRate": 82,
+  "spent": {
+   "amt": 2600000,
+   "cur": "PKR"
+  },
+  "since": "Mar 2025"
+ },
+ {
+  "id": "sef",
+  "name": "Sindh Education Foundation",
+  "logo": "",
+  "city": "Karachi",
+  "country": "Pakistan",
+  "verified": true,
+  "rating": 5,
+  "reviews": 9,
+  "posted": 12,
+  "hireRate": 91,
+  "spent": {
+   "amt": 1100000,
+   "cur": "PKR"
+  },
+  "since": "Jun 2025"
+ },
+ {
+  "id": "gulfmart",
+  "name": "GulfMart Trading LLC",
+  "logo": "",
+  "city": "Dubai",
+  "country": "United Arab Emirates",
+  "verified": true,
+  "rating": 4.8,
+  "reviews": 14,
+  "posted": 19,
+  "hireRate": 78,
+  "spent": {
+   "amt": 42000,
+   "cur": "USD"
+  },
+  "since": "Feb 2025"
+ },
+ {
+  "id": "brightlearn",
+  "name": "BrightLearn Ltd",
+  "logo": "",
+  "city": "London",
+  "country": "United Kingdom",
+  "verified": true,
+  "rating": 4.9,
+  "reviews": 11,
+  "posted": 15,
+  "hireRate": 80,
+  "spent": {
+   "amt": 27000,
+   "cur": "EUR"
+  },
+  "since": "Apr 2025"
+ },
+ {
+  "id": "careem",
+  "name": "Careem",
+  "logo": "assets/images/companies/careem.png",
+  "city": "Karachi",
+  "country": "Pakistan",
+  "verified": true,
+  "rating": 4.9,
+  "reviews": 18,
+  "posted": 22,
+  "hireRate": 85,
+  "spent": {
+   "amt": 5200000,
+   "cur": "PKR"
+  },
+  "since": "Feb 2025"
+ },
+ {
+  "id": "individual",
+  "name": "Private client",
+  "logo": "",
+  "city": "Toronto",
+  "country": "Canada",
+  "verified": false,
+  "rating": 4.6,
+  "reviews": 3,
+  "posted": 4,
+  "hireRate": 60,
+  "spent": {
+   "amt": 900,
+   "cur": "USD"
+  },
+  "since": "Sep 2025"
+ }
+]

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en" data-access="freelancer">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <base href="../">
+  <script src="freelancing/fl-guard.js"></script>
+  <title>Dashboard | iWork4Sindh Freelancing</title>
+  <meta name="description" content="Your freelance dashboard.">
+  <link rel="icon" href="assets/images/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/main.css">
+  <link rel="stylesheet" href="assets/css/freelancing.css">
+</head>
+<body data-page="freelance" data-fl="dashboard">
+  <div id="fl-header"></div>
+
+  <main>
+
+    <section class="fl-wrap">
+      <div class="container">
+        <div id="kycBanner"></div>
+        <div class="fl-page-head"><div><h1 id="hello"></h1><p id="helloSub"></p></div><div class="row"><a class="btn btn-outline" id="viewProfile" href="freelancing/freelancer.html"><i class="bi bi-eye"></i>View profile</a><a class="btn btn-primary" href="freelancing/find-work.html"><i class="bi bi-search"></i>Find work</a></div></div>
+        <div id="start"></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="fl-layout fl-layout--right">
+          <div class="stack">
+            <div class="card card--flush"><div class="card__head"><h2>Active projects</h2></div><div id="active"></div></div>
+            <div><div class="row-between mb-4"><h2 style="font-size:var(--fs-xl);margin:0">Best matches for you</h2><a class="link-arrow" href="freelancing/find-work.html">See all <i class="bi bi-arrow-right"></i></a></div><div class="fl-feed" id="matches"></div></div>
+          </div>
+          <aside class="fl-side">
+            <div class="card"><div class="fl-complete"><div class="fl-ring" id="ring"><span id="pct"></span></div><div><strong>Profile strength</strong><p class="help mb-0">Complete profiles rank higher in search.</p></div></div><a class="btn btn-soft btn-block btn-sm mt-4" href="freelancing/edit-profile.html">Improve profile</a></div>
+            <div class="card"><h2 class="card-title tag-title">Identity verification</h2><div id="kycCard"></div></div>
+            <div class="card" id="earnCard"></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="fl-footer"></div>
+
+  <script src="assets/js/layout.js"></script>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/components.js"></script>
+  <script src="freelancing/fl-data.js"></script>
+  <script src="freelancing/fl.js"></script>
+  <script>
+  (function () {
+    const me = FL.freelancer(FL.me.id), $ = s => document.querySelector(s), n = FL.isNew;
+    $('#viewProfile').href = `freelancing/freelancer.html?id=${encodeURIComponent(FL.me.id)}`;
+    $('#hello').textContent = n ? `Welcome, ${me.name.split(' ')[0]}! 🎉` : `Assalam o Alaikum, ${me.name.split(' ')[0]} 👋`;
+    $('#helloSub').textContent = n ? 'Your profile is ready. Finish these steps to start getting hired.' : 'Here’s what’s happening with your freelance work.';
+    const kycTxt = { '': ['Identity setup preview', 'Open demo'], pending: ['Demo identity state: pending', 'Open demo'], rejected: ['Demo identity state: action needed', 'Open demo'] };
+    if (FL.kyc !== 'approved' && !n) $('#kycBanner').innerHTML = `<div class="fl-note mb-6 kyc-banner"><i class="bi bi-shield-exclamation"></i><div><strong>${kycTxt[FL.kyc][0]}</strong> No real identity check is performed; this local status gates proposal actions in the prototype.</div><a class="btn btn-primary btn-sm" href="freelancing/kyc.html">${kycTxt[FL.kyc][1]}</a></div>`;
+    if (n) $('#start').innerHTML = `<div class="fl-start"><h2>Get started</h2><p>Three steps to your first project.</p><div class="fl-start__steps">
+      <div class="fl-start__step is-done"><div class="row"><span class="fl-start__n"><i class="bi bi-check-lg"></i></span><strong>Create your profile</strong></div><p>Title, skills, rate and location added.</p><a class="link-arrow" href="${FL.esc(FL.P(FL.me.profile))}">View your profile <i class="bi bi-arrow-right"></i></a><a class="link-arrow" href="freelancing/edit-profile.html">Edit profile <i class="bi bi-arrow-right"></i></a></div>
+      <div class="fl-start__step ${FL.kyc === 'approved' ? 'is-done' : ''}"><div class="row"><span class="fl-start__n">2</span><strong>Preview identity setup</strong></div><p>Simulated status only; no documents are checked. The demo status gates proposal actions.</p><a class="btn btn-primary btn-sm" href="freelancing/kyc.html">Open demo</a></div>
+      <div class="fl-start__step"><div class="row"><span class="fl-start__n">3</span><strong>Send your first proposal</strong></div><p>Find a project that matches your skills.</p><a class="btn btn-outline btn-sm" href="freelancing/find-work.html">Find work</a></div></div></div>`;
+    const contracts = FL.contractsForMe(), activeContracts = contracts.filter(contract => contract.status === 'active');
+    const pendingOffers = FL.offersForMe().filter(offer => offer.status === 'pending');
+    const proposalsSent = FL.readCollection('fl-user-proposals').filter(proposal => proposal.freelancer === FL.me.id).length;
+    const kpi = (i, v, l, g) => `<div class="card kpi"><span class="icon-box ${g ? 'icon-box--green' : ''}"><i class="bi ${i}"></i></span><div><strong>${v}</strong><span>${l}</span></div></div>`;
+    $('#kpis').innerHTML = kpi('bi-file-earmark-text', n ? proposalsSent : Math.max(8, proposalsSent), 'Proposals sent')
+      + kpi('bi-envelope-open', pendingOffers.length, pendingOffers.length === 1 ? 'Offer received' : 'Offers', pendingOffers.length > 0)
+      + kpi('bi-kanban', activeContracts.length, activeContracts.length === 1 ? 'Active project' : 'Active projects')
+      + kpi('bi-eye', n ? 0 : 240, 'Profile views');
+    $('#active').innerHTML = activeContracts.length ? activeContracts.map(contract => {
+      const project = FL.project(contract.project), client = FL.client(contract.client), milestones = contract.milestones || [];
+      const done = milestones.filter(milestone => milestone.status === 'approved').length;
+      const submitted = milestones.find(milestone => milestone.status === 'submitted');
+      const amount = contract.type === 'hourly' ? FL.money(contract.total, contract.cur, { suffix: '/hr' }) : FL.money(contract.total, contract.cur);
+      return `<div class="fl-row"><div><h3><a href="freelancing/workspace.html?id=${encodeURIComponent(contract.project)}">${FL.esc(project.title)}</a></h3>
+         <div class="fl-row__meta"><span class="fl-status fl-status--${submitted ? 'review' : 'progress'}">${submitted ? `Milestone ${FL.esc(submitted.title)} in review` : `${done} of ${milestones.length || 'hourly'} milestones approved`}</span><span class="fl-mini">${FL.logo(client, 'fl-avatar--sm')}${FL.esc(client.name)}</span><span class="fl-amount">${amount}</span></div>
+         <div class="progress mt-4" style="max-width:320px"><span style="width:${milestones.length ? done / milestones.length * 100 : 0}%"></span></div></div>
+         <div class="fl-row__actions"><a class="btn btn-soft btn-sm" href="freelancing/workspace.html?id=${encodeURIComponent(contract.project)}">Open workspace</a></div></div>`;
+    }).join('') : FL.emptyState('bi-kanban', 'No active projects yet', 'When a client’s offer is accepted, the project will appear here.', '<a class="btn btn-outline btn-sm" href="freelancing/find-work.html">Browse projects</a>');
+    FL.render('#matches', FL.projects.filter(x => x.client !== 'mehran').slice(0, 3).map(FL.projectCard).join(''));
+    const pct = n ? 55 : 80; $('#ring').style.setProperty('--p', pct); $('#pct').textContent = pct + '%';
+    const ks = { '': ['Not started', 'draft', 'Open demo'], pending: ['Demo pending', 'review', 'Open demo'], approved: ['Demo approved', 'review', 'Open demo'], rejected: ['Demo action needed', 'draft', 'Open demo'] }[FL.kyc];
+    $('#kycCard').innerHTML = `<div class="row-between"><span class="fl-status fl-status--${ks[1]}">${ks[0]}</span><a class="link-arrow" href="freelancing/kyc.html">${ks[2]} <i class="bi bi-arrow-right"></i></a></div>`;
+    $('#earnCard').innerHTML = `<h2 class="card-title tag-title">Earnings overview</h2><div class="fl-amount fl-amount--lg">${n ? FL.money(0, 'PKR') : FL.money(me.earned.amt, me.earned.cur, { compact: true })}</div><p class="help">Amounts are shown in the original currency of each project.</p>`;
+  })();
+  </script>
+</body>
+</html>
