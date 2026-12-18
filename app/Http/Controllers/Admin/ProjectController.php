@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminActivity;
 use App\Models\Category;
 use App\Models\Project;
+use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -37,7 +38,8 @@ class ProjectController extends Controller
     public function show(Project $project): View
     {
         return view('admin.projects.show', [
-            'project' => $project->load(['client.clientProfile', 'category', 'skills', 'attachments'])->loadCount('savedBy'),
+            'project' => $project->load(['client.clientProfile', 'category', 'skills', 'attachments', 'contract.freelancer'])
+                ->loadCount(['savedBy', 'proposals' => fn ($q) => $q->where('status', '!=', 'withdrawn'), 'invitations']),
             'history' => AdminActivity::with('admin')->whereMorphedTo('subject', $project)->latest('id')->limit(20)->get(),
         ]);
     }
@@ -50,19 +52,26 @@ class ProjectController extends Controller
             return back()->with('error', 'This project is already removed.');
         }
         $project->forceFill(['status' => Project::REMOVED, 'removed_reason' => $data['reason'], 'removed_at' => now(), 'is_featured' => false])->save();
+        $project->closePendingOffers();
         AdminActivity::record('project.removed', "Removed project “{$project->title}”. Reason: {$data['reason']}", $project);
+        Notify::projectRemoved($project, $data['reason']);
 
         return back()->with('status', 'The project is removed from the website. The client can see the reason.');
     }
 
-    /** Back to what it was: a project the client had closed stays closed. */
+    /** Back to what it was: a project the client had closed stays closed, a project with a contract stays hired. */
     public function restore(Project $project): RedirectResponse
     {
         if (! $project->isRemoved()) {
             return back()->with('error', 'This project is not removed.');
         }
         $project->forceFill([
-            'status' => $project->closed_at ? Project::CLOSED : Project::OPEN, 'removed_reason' => null, 'removed_at' => null,
+            'status' => match (true) {
+                $project->contract()->exists() => Project::HIRED,
+                (bool) $project->closed_at => Project::CLOSED,
+                default => Project::OPEN,
+            },
+            'removed_reason' => null, 'removed_at' => null,
         ])->save();
         AdminActivity::record('project.restored', "Restored project “{$project->title}”", $project);
 

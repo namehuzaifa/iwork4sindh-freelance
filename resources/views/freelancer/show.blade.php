@@ -1,10 +1,12 @@
 @extends('layouts.app')
 @section('title', "{$user->full_name} — {$profile->title}")
 @section('description', Str::limit($profile->overview, 155))
+@php $me = auth('web')->user(); @endphp
 @section('content')
 <section class="fl-wrap">
   <div class="container">
     <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="{{ route('home') }}">Freelancing</a><i class="bi bi-chevron-right"></i><a href="{{ route('find-talent') }}">Find Talent</a><i class="bi bi-chevron-right"></i><span aria-current="page">{{ $user->full_name }}</span></nav>
+    @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
     @if ($own)<div class="note mb-6"><i class="bi bi-eye"></i><div>This is how clients see your profile. <a href="{{ route('freelancer.profile.edit') }}">Edit profile</a></div></div>@endif
     <div class="card mb-6">
       <div class="fl-profile-head">
@@ -23,15 +25,20 @@
         <div class="job-hero__actions">
           @if ($own)
             <a class="btn btn-primary" href="{{ route('freelancer.profile.edit') }}"><i class="bi bi-pencil"></i>Edit profile</a>
-          @elseif (auth()->guest())
+          @elseif (! $me)
             <a class="btn btn-primary" href="{{ route('signup', ['role' => 'client']) }}">Sign up to hire</a>
+          @elseif ($me->isClient())
+            @php $saved = $me->hasSavedFreelancer($user); @endphp
+            <button @class(['fl-like', 'is-on' => $saved]) type="button" data-save="{{ route('talent.save', $user->slug) }}" data-save-kind="freelancer" aria-pressed="{{ $saved ? 'true' : 'false' }}" aria-label="{{ $saved ? 'Remove from saved' : 'Save' }} {{ $user->full_name }}"><i class="bi {{ $saved ? 'bi-heart-fill' : 'bi-heart' }}"></i></button>
+            <button class="btn btn-primary" type="button" data-modal-open="inviteModal"><i class="bi bi-send"></i>Invite to project</button>
           @endif
         </div>
       </div>
       <div class="fl-profile-stats mt-6">
         <div><strong>{{ \App\Support\Money::format($profile->hourly_rate, $profile->rate_currency) }}/hr</strong><span>Hourly rate</span></div>
         <div><strong>{{ $profile->level_label }}</strong><span>Experience level</span></div>
-        <div><strong>{{ $profile->skills->count() }}</strong><span>{{ Str::plural('Skill', $profile->skills->count()) }}</span></div>
+        @php [$rating, $reviewCount] = $user->ratingSummary(); @endphp
+        <div>@if ($reviewCount)<strong>{{ number_format($rating, 1) }} <i class="bi bi-star-fill fl-star-gold" aria-hidden="true"></i></strong><span>{{ $reviewCount }} {{ Str::plural('review', $reviewCount) }}</span>@else<strong>New</strong><span>No reviews yet</span>@endif</div>
         <div><strong>{{ $profile->portfolioItems->count() }}</strong><span>Portfolio {{ Str::plural('project', $profile->portfolioItems->count()) }}</span></div>
       </div>
     </div>
@@ -82,6 +89,7 @@
             <p class="text-muted mb-0">No certifications added yet.</p>
           @endforelse
         </div>
+        <div class="card"><h2 class="card-title">Work history &amp; reviews</h2><x-review-list :reviews="$reviews" empty="Reviews from clients appear here when contracts end." /></div>
       </div>
       <aside class="fl-side">
         <div class="card"><h2 class="card-title tag-title">Skills</h2><div class="fl-skills">@foreach ($profile->skills as $skill)<span class="chip chip--sm">{{ $skill->name }}</span>@endforeach</div></div>
@@ -93,4 +101,30 @@
     </div>
   </div>
 </section>
+@if ($me?->isClient())
+  @php $openNow = request()->boolean('invite') || $errors->invite->any(); @endphp
+  <div class="modal" id="inviteModal" @unless ($openNow) hidden @endunless role="dialog" aria-modal="true" aria-labelledby="invTitle">
+    <div class="modal__box">
+      <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      <h2 id="invTitle">Invite to a project</h2>
+      @if ($inviteProjects->isEmpty())
+        <p class="text-muted">You have no open project. Post one first, then invite {{ $user->first_name }} to send a proposal.</p>
+        <a class="btn btn-primary btn-block" href="{{ route('post-project') }}"><i class="bi bi-plus-lg"></i>Post a project</a>
+      @else
+        <p class="text-muted">{{ $user->first_name }} sees the invitation under “Proposals &amp; offers” and can send you a proposal.</p>
+        <form class="form-stack" method="post" action="{{ route('talent.invite', $user->slug) }}" data-once>
+          @csrf
+          @if ($errors->invite->any())<p class="help text-danger mb-0" role="alert">{{ $errors->invite->first() }}</p>@endif
+          <div class="field"><label class="label" for="invProj">Your project</label>
+            <select class="select" id="invProj" name="project">
+              @foreach ($inviteProjects as $project)<option value="{{ $project->id }}" @selected(old('project') == $project->id) @disabled($project->invite_note)>{{ Str::limit($project->title, 70) }}{{ $project->invite_note ? " ({$project->invite_note})" : '' }}</option>@endforeach
+            </select>
+          </div>
+          <div class="field"><label class="label" for="invMsg">Message <span class="help">(optional)</span></label><textarea class="textarea" id="invMsg" name="message" rows="4" maxlength="1000">{{ old('message', 'Hi! I’d like to invite you to submit a proposal for my project. Your profile looks like a great fit.') }}</textarea></div>
+          <button class="btn btn-primary btn-block" type="submit" @disabled($inviteProjects->every(fn ($p) => $p->invite_note))><i class="bi bi-send"></i>Send invitation</button>
+        </form>
+      @endif
+    </div>
+  </div>
+@endif
 @endsection

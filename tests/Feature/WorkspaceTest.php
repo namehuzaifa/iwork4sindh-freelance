@@ -1,0 +1,139 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Admin;
+use App\Models\Contract;
+use App\Models\ContractEvent;
+use App\Models\ContractFile;
+use App\Models\Message;
+use App\Models\Proposal;
+use App\Models\Review;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/** Module 8: the project workspace. */
+class WorkspaceTest extends TestCase
+{
+    /** A started contract with two milestones (Rs 20,000 and Rs 30,000). */
+    public static function contract(): Contract
+    {
+        $proposal = Proposal::factory()->create();
+        $offer = $proposal->project->offers()->make([
+            'title' => 'Shop website', 'budget_type' => 'fixed', 'currency' => 'PKR', 'amount' => 50000,
+            'start_date' => today(), 'end_date' => today()->addMonth(), 'scope' => 'Build the shop.', 'message' => 'Welcome',
+            'milestones' => [['title' => 'Design', 'amount' => 20000, 'due_on' => null], ['title' => 'Build and launch', 'amount' => 30000, 'due_on' => null]],
+        ]);
+        $offer->proposal()->associate($proposal);
+        $offer->freelancer_id = $proposal->user_id;
+        $offer->save();
+
+        return $offer->startContract()->fresh(['client', 'freelancer', 'milestones']);
+    }
+
+    public function test_work_is_submitted_changed_and_approved(): void
+    {
+        Storage::fake('local');
+        $contract = self::contract();
+        [$client, $freelancer] = [$contract->client, $contract->freelancer];
+        [$first, $second] = $contract->milestones->sortBy('position')->values()->all();
+        $url = "/workspace/{$contract->id}/milestones";
+
+        // Only the freelancer submits work, one milestone at a time
+        $this->browser($client)->post("{$url}/{$first->id}/submit", ['note' => 'Pretending to be the freelancer.']);
+        $this->assertSame('active', $first->fresh()->status);
+        $this->browser($freelancer)->get("/workspace/{$contract->id}")->assertOk()->assertSee('Submit work');
+        $this->post("{$url}/{$first->id}/submit", ['note' => 'short'])->assertSessionHasErrorsIn('submit', 'note');
+        $this->post("{$url}/{$second->id}/submit", ['note' => 'Trying the next one early.'])->assertSessionHas('error');
+        $this->post("{$url}/{$first->id}/submit", [
+            'note' => 'The designs are ready. See the attached file.',
+            'files' => [UploadedFile::fake()->create('design.pdf', 200, 'application/pdf')],
+        ])->assertRedirect("/workspace/{$contract->id}");
+        $this->assertSame('submitted', $first->fresh()->status);
+        $file = ContractFile::sole();
+        $this->assertSame([$first->id, 'design.pdf', $freelancer->id], [$file->milestone_id, $file->name, $file->user_id]);
+        Storage::disk('local')->assertExists($file->path);
+
+        // The client asks for changes; the freelancer sends the work again; the client approves it
+        $this->browser($client)->get("/workspace/{$contract->id}")->assertSee('Request changes')->assertSee('The designs are ready')->assertSee('design.pdf');
+        $this->browser($freelancer)->post("{$url}/{$first->id}/approve");
+        $this->assertSame('submitted', $first->fresh()->status, 'Only the client approves');
+
+        $this->browser($client)->post("{$url}/{$first->id}/changes", ['note' => 'no'])->assertSessionHasErrorsIn('changes', 'note');
+        $this->post("{$url}/{$first->id}/changes", ['note' => 'Please use our logo colours.'])->assertSessionHas('status');
+        $this->assertSame(['changes', 'Please use our logo colours.'], [$first->fresh()->status, $first->fresh()->change_note]);
+        $this->post("{$url}/{$first->id}/approve")->assertSessionHas('error', 'Only submitted work can be approved.');
+        $this->browser($freelancer)->get("/workspace/{$contract->id}")->assertSee('Please use our logo colours.');
+        $this->post("{$url}/{$first->id}/submit", ['note' => 'Updated with the logo colours.'])->assertSessionHas('status');
+        $this->browser($client)->post("{$url}/{$first->id}/approve")->assertSessionHas('status', 'Milestone approved. The next milestone has started.');
+        $this->assertSame(['approved', 'active'], [$first->fresh()->status, $second->fresh()->status]);
+
+        $this->browser($freelancer)->post("{$url}/{$second->id}/submit", ['note' => 'The shop is live now.']);
+        $this->browser($client)->post("{$url}/{$second->id}/approve")->assertSessionHas('status', fn ($s) => str_contains($s, 'All the work is done'));
+
+        $this->assertSame(
+            ['started', 'submitted', 'changes', 'submitted', 'approved', 'submitted', 'approved'],
+            ContractEvent::where('contract_id', $contract->id)->orderBy('id')->pluck('type')->all(),
+        );
+        $this->assertContains('Changes were requested for “Design”.', Message::whereNull('user_id')->pluck('body')->all(), 'The chat gets a note');
+        $this->assertSame(3, $client->notifications()->count(), 'One for each submission');
+        $this->assertSame(3, $freelancer->notifications()->count(), 'Two approvals and the change request');
+
+        // Approved milestones count as earnings on the freelancer's dashboard
+        $this->browser($freelancer)->get('/dashboard')->assertSee('Earnings overview')->assertSee('Rs 50,000');
+    }
+
+    public function test_files_are_private_to_the_contract(): void
+    {
+        Storage::fake('local');
+        $contract = self::contract();
+        $pdf = fn () => ['files' => [UploadedFile::fake()->create('brief.pdf', 50, 'application/pdf')]];
+
+        $this->browser($contract->client)->post("/workspace/{$contract->id}/files", [])->assertSessionHasErrorsIn('files', 'files');
+        $this->post("/workspace/{$contract->id}/files", $pdf())->assertRedirect("/workspace/{$contract->id}?tab=files");
+        $file = ContractFile::sole();
+        $this->get("/workspace-files/{$file->id}")->assertOk()->assertDownload('brief.pdf');
+        $this->browser($contract->freelancer)->get("/workspace/{$contract->id}?tab=files")->assertSee('brief.pdf');
+        $this->get("/workspace-files/{$file->id}")->assertOk();
+
+        $stranger = User::factory()->client()->ready()->create();
+        $this->browser($stranger)->get("/workspace-files/{$file->id}")->assertNotFound();
+        $this->get("/workspace/{$contract->id}")->assertNotFound();
+        $this->post("/workspace/{$contract->id}/files", $pdf())->assertNotFound();
+        $this->browser()->get("/workspace-files/{$file->id}")->assertNotFound();
+
+        $admin = Admin::create(['name' => 'Admin', 'email' => 'admin@example.com', 'password' => 'admin-pass-1', 'role' => 'super_admin']);
+        $this->actingAs($admin, 'admin')->get("/workspace-files/{$file->id}")->assertOk();
+        $this->assertSame(1, ContractFile::count());
+    }
+
+    public function test_ending_a_contract_and_leaving_feedback(): void
+    {
+        $contract = self::contract();
+        [$client, $freelancer] = [$contract->client, $contract->freelancer];
+        $milestone = $contract->milestones->sortBy('position')->first();
+
+        $this->browser($freelancer)->post("/workspace/{$contract->id}/review", ['rating' => 5])->assertSessionHas('error');
+        $this->browser($client)->post("/workspace/{$contract->id}/end", ['rating' => 6])->assertSessionHasErrorsIn('end', 'rating');
+        $this->assertTrue($contract->fresh()->isActive());
+        $this->post("/workspace/{$contract->id}/end", ['rating' => 5, 'comment' => 'Great work, always on time.'])->assertSessionHas('status');
+        $contract->refresh();
+        $this->assertSame(['completed', $client->id], [$contract->status, $contract->ended_by]);
+        $this->post("/workspace/{$contract->id}/end", ['rating' => 4])->assertSessionHas('error', 'This contract has already ended.');
+        $this->post("/workspace/{$contract->id}/review", ['rating' => 4])->assertSessionHas('error', 'You already left feedback for this contract.');
+        $this->assertSame(1, Review::count());
+
+        // Nothing more happens in an ended contract, apart from the other side's feedback
+        $this->browser($freelancer)->get("/workspace/{$contract->id}")->assertSee('Leave feedback for');
+        $this->post("/workspace/{$contract->id}/milestones/{$milestone->id}/submit", ['note' => 'Sending this a bit late.'])->assertSessionHas('error', 'This contract has ended.');
+        $this->post("/workspace/{$contract->id}/review", ['rating' => 4, 'comment' => 'Clear brief and quick answers.'])->assertSessionHas('status');
+        $this->assertSame(2, Review::count());
+
+        // The feedback is public on both profiles
+        $this->browser()->get($freelancer->profile_url)->assertOk()->assertSee('Great work, always on time.')->assertSee('1 review')->assertSee('Shop website');
+        $this->get($client->profile_url)->assertOk()->assertSee('Clear brief and quick answers.')->assertSee('4.0 (1 review)');
+        $this->get('/find-talent')->assertSee('5.0');
+    }
+}

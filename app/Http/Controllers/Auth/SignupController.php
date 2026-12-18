@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SignupRequest;
 use App\Models\User;
 use App\Services\OtpService;
+use App\Support\Notify;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -81,6 +82,7 @@ class SignupController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now()])->save();
+        Notify::welcome($user);
 
         return redirect()->route($user->isFreelancer() ? 'freelancer.profile.create' : 'client.profile.edit');
     }

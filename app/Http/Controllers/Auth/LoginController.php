@@ -61,6 +61,9 @@ class LoginController extends Controller
 
             return redirect()->route('verify.show');
         }
+        if ($user->two_factor) {
+            return LoginCodeController::start($request, $user, $otp);
+        }
 
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();

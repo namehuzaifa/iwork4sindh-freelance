@@ -9,7 +9,8 @@ use Illuminate\Mail\Mailables\Envelope;
 
 class OtpMail extends Mailable
 {
-    public function __construct(public User $user, public string $code) {}
+    /** @param  string  $purpose  signup | login | email */
+    public function __construct(public User $user, public string $code, public string $purpose = 'signup') {}
 
     public function envelope(): Envelope
     {

@@ -9,18 +9,26 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
-/** 6-digit email codes for confirming a new account. Only a keyed hash of the code is stored. */
+/**
+ * 6-digit email codes: to confirm a new account, to log in with two-step verification and to confirm a new email address.
+ * One code per account at a time. Only a keyed hash of the code is stored.
+ */
 class OtpService
 {
-    /** @return string sent | wait | limited | failed */
-    public function send(User $user): string
+    /**
+     * @param  string  $purpose  signup | login | email
+     * @param  string|null  $to  another address than the account's: the new address when the email changes
+     * @return string sent | wait | limited | failed
+     */
+    public function send(User $user, string $purpose = 'signup', ?string $to = null): string
     {
+        $to ??= $user->email;
         $otp = $user->emailOtp()->first();
-        if ($otp && $this->secondsUntilResend($user) > 0) {
+        if ($otp && $otp->purpose === $purpose && $this->secondsUntilResend($user) > 0) {
             return 'wait';
         }
 
-        $key = "otp-send:{$user->email}";
+        $key = "otp-send:{$to}";
         if (RateLimiter::tooManyAttempts($key, config('marketplace.otp.max_per_hour'))) {
             return 'limited';
         }
@@ -28,6 +36,7 @@ class OtpService
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         EmailOtp::updateOrCreate(['user_id' => $user->id], [
+            'purpose' => $purpose,
             'code_hash' => $this->hash($code),
             'attempts' => 0,
             'expires_at' => now()->addMinutes(config('marketplace.otp.expires_minutes')),
@@ -35,7 +44,7 @@ class OtpService
         ]);
 
         try {
-            Mail::to($user->email)->send(new OtpMail($user, $code));
+            Mail::to($to)->send(new OtpMail($user, $code, $purpose));
         } catch (Throwable $e) {
             report($e);
 
@@ -46,10 +55,10 @@ class OtpService
     }
 
     /** @return string ok | wrong | expired | locked */
-    public function verify(User $user, string $code): string
+    public function verify(User $user, string $code, string $purpose = 'signup'): string
     {
         $otp = $user->emailOtp()->first();
-        if (! $otp || $otp->expires_at->isPast()) {
+        if (! $otp || $otp->purpose !== $purpose || $otp->expires_at->isPast()) {
             return 'expired';
         }
 

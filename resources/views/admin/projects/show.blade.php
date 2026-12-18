@@ -30,6 +30,8 @@
         <dt>Skills</dt><dd>@forelse ($project->skills as $skill)<span class="chip chip--sm">{{ $skill->name }}</span> @empty — @endforelse</dd>
         <dt>Screening question</dt><dd>{{ $project->screening_question ?: '—' }}</dd>
         <dt>Attachments</dt><dd>@forelse ($project->attachments as $file)<div><a href="{{ route('projects.file', $file) }}">{{ $file->name }}</a> <span class="text-muted">{{ $file->size_label }}</span></div>@empty — @endforelse</dd>
+        <dt>Proposals</dt><dd>{{ number_format($project->proposals_count) }} received · {{ number_format($project->invitations_count) }} {{ Str::plural('invitation', $project->invitations_count) }} sent</dd>
+        @if ($project->contract)<dt>Hired</dt><dd><a href="{{ route('admin.users.show', $project->contract->freelancer) }}">{{ $project->contract->freelancer->full_name }}</a> · {{ $project->contract->amount_label }} · {{ $project->contract->status_label }}</dd>@endif
         <dt>Saved by</dt><dd>{{ number_format($project->saved_by_count) }} {{ Str::plural('freelancer', $project->saved_by_count) }}</dd>
         @if ($project->closed_at)<dt>Closed by client</dt><dd>{{ $project->closed_at->format('j M Y, g:i a') }}</dd>@endif
         <dt>Last changed</dt><dd>{{ $project->updated_at->format('j M Y, g:i a') }}</dd>

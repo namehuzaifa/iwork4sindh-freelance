@@ -21,20 +21,25 @@
         <div class="fl-start__step"><div class="row"><span class="fl-start__n">3</span><strong>Send your first proposal</strong></div><p>Find a project that matches your skills.</p><a class="btn btn-outline btn-sm" href="{{ route('find-work') }}">Find work</a></div>
       </div></div>
     @endif
+    @if ($counts['offers'])<x-note icon="bi-envelope-check"><strong>You have {{ $counts['offers'] }} {{ Str::plural('offer', $counts['offers']) }} waiting for your answer.</strong> <a href="{{ route('proposals', ['tab' => 'offers']) }}">Review {{ $counts['offers'] === 1 ? 'it' : 'them' }}</a></x-note>@endif
     <div class="kpis">
       @foreach ([
-        ['bi-stars', $profile->skills->count(), 'Skills'],
-        ['bi-images', $profile->portfolioItems->count(), 'Portfolio projects'],
-        ['bi-briefcase', $profile->experiences->count(), 'Work experiences'],
-        ['bi-award', $profile->certifications->count(), 'Certifications'],
-      ] as [$icon, $value, $label])
-        <div class="card kpi"><span class="icon-box"><i class="bi {{ $icon }}"></i></span><div><strong>{{ $value }}</strong><span>{{ $label }}</span></div></div>
+        ['bi-file-earmark-text', $counts['proposals'], 'Active '.Str::plural('proposal', $counts['proposals']), 'active', false],
+        ['bi-envelope-paper', $counts['invites'], Str::plural('Invitation', $counts['invites']), 'invites', false],
+        ['bi-hand-thumbs-up', $counts['offers'], Str::plural('Offer', $counts['offers']).' received', 'offers', $counts['offers'] > 0],
+        ['bi-kanban', $counts['contracts'], 'Active '.Str::plural('contract', $counts['contracts']), null, $counts['contracts'] > 0],
+      ] as [$icon, $value, $label, $tab, $green])
+        <a class="card card-hover kpi" href="{{ $tab ? route('proposals', ['tab' => $tab]) : route('workspace') }}"><span @class(['icon-box', 'icon-box--green' => $green])><i class="bi {{ $icon }}"></i></span><div><strong>{{ $value }}</strong><span>{{ $label }}</span></div></a>
       @endforeach
     </div>
     <div class="fl-layout fl-layout--right">
       <div class="stack">
         <div class="card card--flush"><div class="card__head"><h2>Active projects</h2></div>
-          <x-empty icon="bi-kanban" title="No active projects yet" text="When a client’s offer is accepted, the project will appear here."><a class="btn btn-outline btn-sm" href="{{ route('find-work') }}">Browse projects</a></x-empty>
+          @forelse ($contracts as $contract)
+            @include('contracts._row')
+          @empty
+            <x-empty icon="bi-kanban" title="No active projects yet" text="When you accept a client’s offer, the project appears here."><a class="btn btn-outline btn-sm" href="{{ route('find-work') }}">Browse projects</a></x-empty>
+          @endforelse
         </div>
         @if ($matches->isNotEmpty())
           <div><div class="row-between mb-4"><h2 style="font-size:var(--fs-xl);margin:0">Best matches for you</h2><a class="link-arrow" href="{{ route('find-work') }}">See all <i class="bi bi-arrow-right"></i></a></div>
@@ -49,6 +54,14 @@
             <ul class="fl-strength mt-4">@foreach ($todo->take(4) as $task)<li><i class="bi bi-circle"></i>{{ $task['label'] }}<a class="fl-pts" href="{{ route('freelancer.profile.edit') }}#sec-{{ $task['section'] === 'photo' ? 'intro' : $task['section'] }}">+{{ $task['points'] }}%</a></li>@endforeach</ul>
           @endif
           <a class="btn btn-soft btn-block btn-sm mt-4" href="{{ route('freelancer.profile.edit') }}">{{ $todo->isEmpty() ? 'Edit profile' : 'Improve profile' }}</a>
+        </div>
+        <div class="card"><h2 class="card-title tag-title">Earnings overview</h2>
+          @forelse ($earnings as $currency => $total)
+            <div class="fl-amount fl-amount--lg">{{ \App\Support\Money::format($total, $currency) }}</div>
+          @empty
+            <div class="fl-amount fl-amount--lg">{{ \App\Support\Money::format(0, 'PKR') }}</div>
+          @endforelse
+          <p class="help mb-0">Total of the milestones clients approved. Amounts are shown in the original currency of each project.</p>
         </div>
       </aside>
     </div>

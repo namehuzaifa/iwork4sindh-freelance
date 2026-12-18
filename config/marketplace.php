@@ -31,6 +31,16 @@ return [
     /* Budget filter of "Find Work", in US dollars: [from, to). */
     'budget_bands' => ['under-100' => [0, 100], '100-500' => [100, 500], '500-1000' => [500, 1000], 'over-1000' => [1000, null]],
 
+    /* Find Talent: hourly rates in US dollars, [from, to). */
+    'rate_bands' => ['under-10' => [0, 10], '10-25' => [10, 25], 'over-25' => [25, null]],
+
+    /* Proposals */
+    'proposal_durations' => [
+        'under_1_week' => 'Less than 1 week', '1_to_2_weeks' => '1 to 2 weeks', '2_to_4_weeks' => '2 to 4 weeks',
+        '1_to_3_months' => '1 to 3 months', '3_to_6_months' => '3 to 6 months', 'over_6_months' => 'More than 6 months',
+    ],
+    'withdraw_reasons' => ['Scheduling conflict', 'Project scope changed', 'Applied by mistake', 'Other'],
+
     'language_levels' => ['Basic', 'Conversational', 'Fluent', 'Native'],
 
     'industries' => [
@@ -54,7 +64,9 @@ return [
 
     'limits' => [
         'skills_min' => 3, 'skills_max' => 15, 'portfolio' => 12, 'portfolio_images' => 5,
-        'project_skills' => 10, 'project_files' => 5, 'project_files_mb' => 25,
+        'project_skills' => 10,
+        'files' => 5, 'files_mb' => 25,                     // attachments of a project or a proposal
+        'milestones' => 20,
         'experiences' => 20, 'educations' => 10, 'certifications' => 20, 'languages' => 15,
     ],
 

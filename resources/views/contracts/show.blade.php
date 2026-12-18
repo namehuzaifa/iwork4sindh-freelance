@@ -1,0 +1,210 @@
+@extends('layouts.app')
+@section('title', $contract->title.' · Workspace')
+@section('description', 'Milestones, files and activity for your project.')
+@use('App\Models\Milestone')
+@use('App\Support\Money')
+@php
+  $client = $contract->client;
+  $f = $contract->freelancer;
+  $fixed = $contract->isFixed();
+  $active = $contract->isActive();
+  [$done, $total, $approvedAmount] = $contract->progress();
+  // Milestones go one after another, so at most one is being worked on or waiting for review
+  $working = $contract->milestones->first(fn ($m) => $m->isOpenForWork());
+  $inReview = $contract->milestones->firstWhere('status', Milestone::SUBMITTED);
+  $myReview = $contract->reviewBy($me);
+  $theirReview = $contract->reviewBy($other);
+  if ($errors->files->any()) { $tab = 'files'; }
+@endphp
+@section('content')
+<section class="fl-wrap">
+  <div class="container">
+    <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="{{ route('dashboard') }}">Dashboard</a><i class="bi bi-chevron-right"></i><a href="{{ route('workspace') }}">Contracts</a><i class="bi bi-chevron-right"></i><span aria-current="page">Workspace</span></nav>
+    @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
+    @if (session('error'))<x-note icon="bi-exclamation-circle" warn>{{ session('error') }}</x-note>@endif
+    @if ($active && $fixed && $total && $done === $total)
+      <x-note icon="bi-trophy">All milestones are approved. When you are both happy, end the contract and leave feedback. <button class="btn btn-soft btn-sm mt-2" type="button" data-modal-open="endModal">End contract</button></x-note>
+    @elseif (! $active)
+      <x-note icon="bi-flag">This contract ended on {{ $contract->ended_at?->format('j M Y') }}{{ $contract->endedBy ? ' ('.($contract->endedBy->is($me) ? 'by you' : 'by '.$contract->endedBy->display_name).')' : '' }}. You can still read everything here.
+        @unless ($myReview)<button class="btn btn-soft btn-sm mt-2" type="button" data-modal-open="reviewModal"><i class="bi bi-star"></i>Leave feedback for {{ $other->display_name }}</button>@endunless
+      </x-note>
+    @endif
+
+    <div class="card mb-6">
+      <div class="fl-ws-head">
+        <div class="break-anywhere"><span class="fl-status fl-status--{{ $contract->status_class }}">{{ $contract->status_label }}</span>
+          <h1 class="mt-4" style="font-size:var(--fs-2xl);margin-bottom:6px">{{ $contract->title }}</h1>
+          <div class="fl-row__meta">
+            <span class="fl-mini"><x-avatar :user="$client" size="sm" /><span>Client: <b>{{ $client->display_name }}</b></span></span>
+            <span class="fl-mini"><x-avatar :user="$f" size="sm" /><span>Freelancer: <b>{{ $f->full_name }}</b></span></span>
+            <span class="fl-amount">{{ $fixed ? 'Fixed price' : 'Hourly' }} · {{ $contract->amount_label }}</span>
+          </div>
+        </div>
+        <div class="row">
+          <a class="btn btn-outline btn-sm" href="{{ route('messages.show', $conversation->id) }}"><i class="bi bi-chat-dots"></i>Message @if ($unread)<span class="fl-count" aria-label="{{ $unread }} unread">{{ $unread }}</span>@endif</a>
+          @if ($active)<button class="btn btn-ghost btn-sm" type="button" data-modal-open="endModal"><i class="bi bi-flag"></i>End contract</button>@endif
+        </div>
+      </div>
+      <div class="mt-6">
+        <div class="row-between help" style="margin-bottom:6px">
+          <span>{{ $fixed ? "{$done} of {$total} milestones approved" : ($contract->weekly_limit.' hours/week · hourly contract') }}</span>
+          <span>{!! $fixed ? '<b>'.e(Money::format($approvedAmount, $contract->currency)).'</b> of '.e(Money::format($contract->amount, $contract->currency)).' approved' : e($contract->amount_label) !!}</span>
+        </div>
+        <div class="progress" role="progressbar" aria-label="Milestones approved" aria-valuemin="0" aria-valuemax="{{ $total }}" aria-valuenow="{{ $done }}"><span style="width:{{ $total ? round($done / $total * 100) : 0 }}%"></span></div>
+      </div>
+    </div>
+
+    <div class="fl-layout fl-layout--right">
+      <div class="card card--flush" data-tabset>
+        <div class="fl-tabbar" style="padding-inline:var(--s-6);margin-bottom:0" role="tablist">
+          @foreach (\App\Http\Controllers\ContractController::TABS as $key => $label)
+            <button type="button" role="tab" data-tab="{{ $key }}" @class(['is-active' => $tab === $key]) aria-selected="{{ $tab === $key ? 'true' : 'false' }}">{{ $label }}@if ($key === 'files' && $contract->files->isNotEmpty())<span class="count">{{ $contract->files->count() }}</span>@endif</button>
+          @endforeach
+        </div>
+
+        <div data-panel="ms" style="padding:var(--s-2) var(--s-6)" @if ($tab !== 'ms') hidden @endif>
+          @if (! $fixed)
+            <x-empty icon="bi-clock-history" title="Hourly contract" :text="'Work is billed at '.$contract->amount_label.', up to '.$contract->weekly_limit.' hours a week. Use messages to agree on hours and deliverables.'" />
+          @else
+            <div class="fl-milestones">
+              @foreach ($contract->milestones as $m)
+                <div @class(['fl-ms', 'is-done' => $m->status === Milestone::APPROVED, 'is-active' => in_array($m->status, [Milestone::ACTIVE, Milestone::SUBMITTED, Milestone::CHANGES], true)])>
+                  <span class="fl-ms__n">@if ($m->status === Milestone::APPROVED)<i class="bi bi-check-lg" aria-label="Approved"></i>@else{{ $loop->iteration }}@endif</span>
+                  <div class="break-anywhere">
+                    <h3>{{ $m->title }} <span class="fl-amount fl-ms__amt">{{ Money::format($m->amount, $contract->currency) }}</span></h3>
+                    @if ($m->status === Milestone::CHANGES && $m->change_note)
+                      <p class="pre-line"><b>Changes requested:</b> {{ $m->change_note }}</p>
+                    @elseif ($m->submission_note && in_array($m->status, [Milestone::SUBMITTED, Milestone::APPROVED], true))
+                      <p class="pre-line">{{ $m->submission_note }}</p>
+                    @endif
+                    @if ($m->files->isNotEmpty())
+                      <div class="fl-files mt-4">@foreach ($m->files as $file)<a class="fl-file" href="{{ $file->url }}"><i class="bi {{ $file->icon }}"></i><div><strong>{{ $file->name }}</strong><small>{{ $file->size_label }}</small></div><i class="bi bi-download" aria-hidden="true"></i></a>@endforeach</div>
+                    @endif
+                    <span class="fl-ms__due"><i class="bi bi-calendar3"></i>{{ $m->status === Milestone::APPROVED ? 'Approved '.$m->approved_at?->format('j M Y') : ($m->due_on ? 'Due '.$m->due_on->format('j M Y') : 'No due date') }}</span>
+                  </div>
+                  @if ($active && $isClient && $m->status === Milestone::SUBMITTED)
+                    <div class="fl-ms__actions">
+                      <button class="btn btn-outline btn-sm" type="button" data-modal-open="changesModal">Request changes</button>
+                      <form method="post" action="{{ route('milestones.approve', [$contract->id, $m->id]) }}" data-confirm="Approve “{{ $m->title }}”? The next milestone starts." data-once>@csrf<button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check2"></i>Approve</button></form>
+                    </div>
+                  @elseif ($active && ! $isClient && $m->isOpenForWork())
+                    <button class="btn btn-primary btn-sm" type="button" data-modal-open="submitModal"><i class="bi bi-upload"></i>Submit work</button>
+                  @else
+                    <span class="fl-status fl-status--{{ $m->status_class }}">{{ $m->labelFor($me) }}</span>
+                  @endif
+                </div>
+              @endforeach
+            </div>
+          @endif
+        </div>
+
+        <div data-panel="files" style="padding:var(--s-6)" @if ($tab !== 'files') hidden @endif>
+          @if ($contract->files->isEmpty())
+            <p class="text-muted">No files yet. Files shared here, with submitted work or in messages appear in this list.</p>
+          @else
+            <div class="fl-files">
+              @foreach ($contract->files as $file)
+                <div class="fl-file"><i class="bi {{ $file->icon }}"></i><div class="break-anywhere"><strong>{{ $file->name }}</strong><small>{{ $file->size_label }} · {{ $file->origin_label }} · {{ $file->created_at->format('j M Y') }}</small></div><a class="btn btn-ghost btn-sm" href="{{ $file->url }}"><i class="bi bi-download"></i>Download</a></div>
+              @endforeach
+            </div>
+          @endif
+          @if ($active)
+            <form class="mt-6" method="post" action="{{ route('contracts.files.store', $contract->id) }}" enctype="multipart/form-data" data-once>
+              @csrf
+              <x-file-drop id="wsFiles" title="Share files with {{ $other->display_name }}" />
+              @error('files', 'files')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
+              @error('files.*', 'files')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
+              <button class="btn btn-primary btn-sm mt-4" type="submit"><i class="bi bi-upload"></i>Share files</button>
+            </form>
+          @endif
+        </div>
+
+        <div data-panel="act" style="padding:var(--s-6)" @if ($tab !== 'act') hidden @endif>
+          <div class="fl-activity">
+            @forelse ($contract->events as $event)
+              <div class="fl-act"><span @class(['icon-box', 'icon-box--green' => $event->is_green])><i class="bi {{ $event->icon }}"></i></span><div class="break-anywhere">{{ $event->text }}<small>{{ $event->created_at->format('j M Y, g:i A') }}</small></div></div>
+            @empty
+              <div class="fl-act"><span class="icon-box icon-box--green"><i class="bi bi-flag"></i></span><div>Contract started<small>{{ $contract->created_at->format('j M Y, g:i A') }}</small></div></div>
+            @endforelse
+          </div>
+        </div>
+
+        <div data-panel="terms" style="padding:var(--s-6)" @if ($tab !== 'terms') hidden @endif>
+          <div class="fl-review-box"><dl>
+            <dt>Contract</dt><dd>#{{ $contract->id }} · offer accepted {{ $contract->created_at->format('j M Y') }}</dd>
+            <dt>{{ $fixed ? 'Fixed price' : 'Hourly rate' }}</dt><dd>{{ $contract->amount_label }}@unless ($fixed) · up to {{ $contract->weekly_limit }} hours/week @endunless</dd>
+            <dt>Currency</dt><dd>{{ $contract->currency }}</dd>
+            <dt>Start date</dt><dd>{{ $contract->start_date->format('j M Y') }}</dd>
+            <dt>Expected end</dt><dd>{{ $contract->end_date?->format('j M Y') ?? 'Not set' }}</dd>
+            @if ($fixed)<dt>Milestones</dt><dd>{{ $total }}</dd>@endif
+            <dt>Scope</dt><dd class="pre-line break-anywhere">{{ $contract->scope }}</dd>
+            <dt>Payments</dt><dd>Arranged between the client and the freelancer. iWork4Sindh does not process payments.</dd>
+          </dl></div>
+          <div class="row mt-6"><a class="btn btn-outline btn-sm" href="{{ route('offers.show', $contract->offer_id) }}"><i class="bi bi-file-earmark-text"></i>Original offer</a><a class="btn btn-outline btn-sm" href="{{ route('projects.show', $contract->project) }}"><i class="bi bi-eye"></i>Project post</a></div>
+        </div>
+      </div>
+
+      <aside class="fl-side">
+        <div class="card"><h2 class="card-title tag-title">{{ $isClient ? 'Your freelancer' : 'Your client' }}</h2>
+          <a class="fl-mini" href="{{ $other->profile_url }}"><x-avatar :user="$other" /><div><strong>{{ $other->display_name }}</strong><small>{{ $other->location }}</small></div></a>
+          <a class="btn btn-soft btn-sm btn-block mt-4" href="{{ route('messages.show', $conversation->id) }}">Open conversation</a>
+        </div>
+        @if ($contract->reviews->isNotEmpty())
+          <div class="card"><h2 class="card-title tag-title">Feedback</h2>
+            @foreach ($contract->reviews as $review)
+              <div class="fl-review"><div class="fl-review__meta"><x-stars :rating="$review->rating" /><b>{{ $review->rating }}.0</b><span>{{ $review->reviewer->is($me) ? 'Your feedback' : 'From '.$review->reviewer->display_name }}</span></div>@if ($review->comment)<p class="break-anywhere">“{{ $review->comment }}”</p>@endif</div>
+            @endforeach
+          </div>
+        @endif
+        <div class="card"><h2 class="card-title tag-title">Need help?</h2><p class="help">Our support team can help resolve any issue between client and freelancer.</p><a class="btn btn-outline btn-sm btn-block" href="{{ route('contact') }}"><i class="bi bi-life-preserver"></i>Contact support</a></div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+@if ($working && $active && ! $isClient)
+  <div class="modal" id="submitModal" @unless ($errors->submit->any()) hidden @endunless role="dialog" aria-modal="true" aria-labelledby="smTitle"><div class="modal__box">
+    <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
+    <h2 id="smTitle">Submit work for review</h2><p class="text-muted break-anywhere">{{ $working->title }} · {{ Money::format($working->amount, $contract->currency) }}</p>
+    <form class="form-stack" method="post" action="{{ route('milestones.submit', [$contract->id, $working->id]) }}" enctype="multipart/form-data" data-once>
+      @csrf
+      <div class="field"><label class="label" for="smNote">Message to client <span class="req">*</span></label><textarea class="textarea" id="smNote" name="note" rows="4" maxlength="3000" required placeholder="What you completed and how to review it…">{{ old('note') }}</textarea>
+        @error('note', 'submit')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror</div>
+      <x-file-drop id="smFiles" title="Attach files (optional)" />
+      @error('files', 'submit')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
+      @error('files.*', 'submit')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
+      <button class="btn btn-primary btn-block" type="submit"><i class="bi bi-upload"></i>Submit for review</button>
+    </form>
+  </div></div>
+@endif
+
+@if ($inReview && $active && $isClient)
+  <div class="modal" id="changesModal" @unless ($errors->changes->any()) hidden @endunless role="dialog" aria-modal="true" aria-labelledby="chTitle"><div class="modal__box">
+    <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
+    <h2 id="chTitle">Request changes</h2><p class="text-muted break-anywhere">Tell {{ $f->first_name }} what needs to change in “{{ $inReview->title }}”.</p>
+    <form class="form-stack" method="post" action="{{ route('milestones.changes', [$contract->id, $inReview->id]) }}" data-once>
+      @csrf
+      <textarea class="textarea" name="note" rows="4" maxlength="2000" required aria-label="Changes needed">{{ old('note') }}</textarea>
+      @error('note', 'changes')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
+      <button class="btn btn-primary btn-block" type="submit">Send request</button>
+    </form>
+  </div></div>
+@endif
+
+@foreach (['endModal' => ['end', $active, 'End contract & leave feedback', route('contracts.end', $contract->id), 'End contract & submit feedback'], 'reviewModal' => ['review', ! $active && ! $myReview, 'Leave feedback', route('contracts.review', $contract->id), 'Submit feedback']] as $modalId => [$bag, $show, $heading, $action, $button])
+  @continue(! $show)
+  <div class="modal" id="{{ $modalId }}" @unless ($errors->{$bag}->any()) hidden @endunless role="dialog" aria-modal="true" aria-labelledby="{{ $modalId }}Title"><div class="modal__box">
+    <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
+    <h2 id="{{ $modalId }}Title">{{ $heading }}</h2><p class="text-muted">How was working with {{ $other->display_name }}?</p>
+    <form class="form-stack" method="post" action="{{ $action }}" @if ($bag === 'end') data-confirm="End this contract? Work can no longer be submitted or approved." @endif data-once>
+      @csrf
+      <x-rating-input id="{{ $bag }}Rating" />
+      @error('rating', $bag)<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
+      <div class="field"><label class="label" for="{{ $bag }}Comment">Public feedback</label><textarea class="textarea" id="{{ $bag }}Comment" name="comment" rows="4" maxlength="2000" placeholder="Share your experience working together…">{{ old('comment') }}</textarea>
+        <span class="help">Shown on {{ $other->display_name }}’s profile.</span></div>
+      @if ($bag === 'end' && $fixed && $done < $total)<div class="note"><i class="bi bi-info-circle"></i><div>{{ $total - $done }} {{ Str::plural('milestone', $total - $done) }} {{ $total - $done === 1 ? 'is' : 'are' }} not approved yet. {{ $total - $done === 1 ? 'It stays' : 'They stay' }} as {{ $total - $done === 1 ? 'it is' : 'they are' }}.</div></div>@endif
+      <button class="btn btn-primary btn-block" type="submit">{{ $button }}</button>
+    </form>
+  </div></div>
+@endforeach
+@endsection

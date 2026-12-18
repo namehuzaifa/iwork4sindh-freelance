@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Project;
-use App\Models\ProjectAttachment;
+use App\Support\FileRules;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -43,26 +43,17 @@ class ProjectRequest extends FormRequest
             'budget_max' => ['nullable', 'required_if:budget_type,hourly', 'numeric', 'gte:budget_min', 'max:1000000000'],
             'description' => ['required', 'string', 'min:50', 'max:5000'],
             'screening_question' => ['nullable', 'string', 'max:300'],
-            'files' => ['nullable', 'array', "max:{$limits['project_files']}"],
-            'files.*' => ['file', 'extensions:'.implode(',', ProjectAttachment::EXTENSIONS), 'max:'.($limits['project_files_mb'] * 1024)],
             'remove_files' => ['nullable', 'array'],
             'remove_files.*' => ['integer'],
+            ...FileRules::rules(),
         ];
     }
 
     public function after(): array
     {
         return [function (Validator $validator) {
-            $limits = config('marketplace.limits');
-            $new = collect($this->file('files', []))->filter(fn ($file) => is_object($file));
             $kept = $this->project()?->attachments()->whereNotIn('id', (array) $this->input('remove_files', []))->count() ?? 0;
-
-            if ($kept + $new->count() > $limits['project_files']) {
-                $validator->errors()->add('files', "You can attach up to {$limits['project_files']} files.");
-            }
-            if ($new->sum(fn ($file) => $file->getSize()) > $limits['project_files_mb'] * 1024 * 1024) {
-                $validator->errors()->add('files', "The files are too large. Together they can be up to {$limits['project_files_mb']} MB.");
-            }
+            FileRules::check($validator, (array) $this->file('files', []), $kept);
         }];
     }
 
@@ -72,10 +63,7 @@ class ProjectRequest extends FormRequest
             'budget_min.*' => 'Please enter your budget.',
             'budget_max.required_if' => 'Please enter your budget.',
             'budget_max.gte' => 'The “From” rate should be lower than “To”.',
-            'files.max' => 'You can attach up to '.config('marketplace.limits.project_files').' files.',
-            'files.*.extensions' => 'One of the files has a type we do not accept. Use PDF, Word, Excel, PowerPoint, text, image or ZIP files.',
-            'files.*.max' => 'A file can be up to '.config('marketplace.limits.project_files_mb').' MB.',
-            'files.*.uploaded' => 'A file could not be uploaded. It may be too large.',
+            ...FileRules::messages(),
         ];
     }
 

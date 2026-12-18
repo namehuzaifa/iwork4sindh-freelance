@@ -38,6 +38,14 @@
           ['How it works', 'guide'],
       ],
   };
+  // Messages appear once the person has a chat, i.e. after a first offer was accepted (as in the prototype)
+  if ($me && (\App\Models\Conversation::of($me)->exists() || \App\Models\Contract::of($me)->exists())) {
+      $menu[] = ['Messages', 'messages'];
+      $unreadMessages = $me->unreadMessageCount();
+  }
+  $unreadNotices = $me?->unreadNotificationCount() ?? 0;
+  $unreadMessages ??= 0;
+  $countBadge = fn (int $n, bool $live = false) => new \Illuminate\Support\HtmlString('<span class="fl-count"'.($live ? ' data-msg-count' : '').($n ? '' : ' hidden').'>'.($n > 99 ? '99+' : $n).'</span>');
   $isActive = fn ($target) => is_array($target)
       ? collect($target)->contains(fn ($item) => request()->routeIs($item[2]) && $item[2] !== 'signup')
       : request()->routeIs($target);
@@ -58,7 +66,7 @@
               </div>
             </div>
           @else
-            <a class="flh__link @if ($isActive($target)) is-active @endif" href="{{ route($target) }}">{{ $label }}</a>
+            <a class="flh__link @if ($isActive($target)) is-active @endif" href="{{ route($target) }}">{{ $label }}@if ($target === 'messages') {{ $countBadge($unreadMessages, true) }}<span class="sr-only">{{ $unreadMessages ? " ({$unreadMessages} unread)" : '' }}</span>@endif</a>
           @endif
         @endforeach
       </nav>
@@ -76,7 +84,7 @@
       @if ($minimal)
         <a class="flh__login" href="{{ route('home') }}"><i class="bi bi-arrow-left"></i> Back to Freelancing</a>
       @elseif ($me)
-        <a class="flh__icon" href="{{ route('notifications') }}" aria-label="Notifications"><i class="bi bi-bell"></i></a>
+        <a class="flh__icon" href="{{ route('notifications') }}" aria-label="Notifications{{ $unreadNotices ? " ({$unreadNotices} new)" : '' }}"><i class="bi bi-bell"></i>@if ($unreadNotices)<span class="fl-dot"></span>@endif</a>
         <div class="fl-menu-wrap">
           <button class="flh__me" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="meMenu" aria-label="Account menu" data-dd><x-avatar :user="$me" size="me" /></button>
           <div class="fl-menu" id="meMenu" hidden>
@@ -110,11 +118,11 @@
             @endforeach
           </div>
         @else
-          <a href="{{ route($target) }}">{{ $label }}</a>
+          <a href="{{ route($target) }}">{{ $label }}@if ($target === 'messages') {{ $countBadge($unreadMessages, true) }}@endif</a>
         @endif
       @endforeach
       @auth
-        <a href="{{ route('notifications') }}"><i class="bi bi-bell"></i>Notifications</a>
+        <a href="{{ route('notifications') }}"><i class="bi bi-bell"></i>Notifications {{ $countBadge($unreadNotices) }}</a>
         <a href="{{ route('settings') }}"><i class="bi bi-gear"></i>Settings</a>
       @endauth
       <div class="flh__mfoot">

@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\FreelancerProfile;
+use App\Models\User;
+use App\Support\Money;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+
+/** Search, filters and order of "Find Talent". */
+class TalentSearch
+{
+    public const SORTS = ['best' => 'Best match', 'rate_low' => 'Rate: low to high', 'rate_high' => 'Rate: high to low', 'newest' => 'Newest'];
+
+    /** Reads the filters from the address. Anything unknown is ignored. */
+    public function filters(Request $request): array
+    {
+        $text = fn (string $key) => is_string($request->query($key)) ? trim($request->query($key)) : '';
+        $list = fn (string $key, array $allowed) => array_values(array_intersect(array_filter(Arr::wrap($request->query($key)), 'is_string'), $allowed));
+
+        return [
+            'q' => mb_substr($text('q'), 0, 100),
+            'cat' => $text('cat'),
+            'country' => $text('country'),
+            'rate' => $list('rate', array_keys(config('marketplace.rate_bands'))),
+            'level' => $list('level', array_keys(config('marketplace.levels'))),
+            'available' => $request->query('available') === '1',
+            'sort' => array_key_exists($text('sort'), self::SORTS) ? $text('sort') : 'best',
+        ];
+    }
+
+    public function query(array $filters, ?User $viewer = null): Builder
+    {
+        $query = FreelancerProfile::whereHas('user', fn ($user) => $user->visible())
+            ->when($viewer, fn ($q) => $q->where('user_id', '!=', $viewer->id));
+
+        // Every word has to appear somewhere: name, city, title, overview or a skill.
+        foreach (array_slice(preg_split('/\s+/u', $filters['q'], -1, PREG_SPLIT_NO_EMPTY), 0, 6) as $word) {
+            $like = '%'.addcslashes($word, '%_\\').'%';
+            $query->where(fn (Builder $q) => $q
+                ->where('title', 'like', $like)
+                ->orWhere('overview', 'like', $like)
+                ->orWhereHas('skills', fn ($skill) => $skill->where('name', 'like', $like))
+                ->orWhereHas('user', fn ($user) => $user->where(fn ($u) => $u
+                    ->where('first_name', 'like', $like)->orWhere('last_name', 'like', $like)->orWhere('city', 'like', $like))));
+        }
+        if ($filters['cat'] !== '') {
+            $query->whereHas('category', fn ($category) => $category->where('slug', $filters['cat']));
+        }
+        if ($filters['country'] !== '') {
+            $query->whereHas('user', fn ($user) => $user->where('country_code', $filters['country']));
+        }
+        $query->when($filters['level'], fn ($q, $levels) => $q->whereIn('experience_level', $levels));
+        $query->when($filters['available'], fn ($q) => $q->where('availability', '!=', 'unavailable'));
+        $query->when($filters['rate'], fn ($q, $bands) => $this->whereRate($q, $bands));
+
+        return $this->order($query, $filters['sort']);
+    }
+
+    private function order(Builder $query, string $sort): Builder
+    {
+        if (in_array($sort, ['rate_low', 'rate_high'], true)) {
+            // Rates are compared in rupees, so $10 sorts above Rs 2,000.
+            $cases = collect(config('marketplace.currencies'))->map(fn ($c, $code) => 'when ? then ?')->implode(' ');
+            $bindings = collect(config('marketplace.currencies'))->flatMap(fn ($c, $code) => [$code, $c['pkr']])->all();
+            $query->orderByRaw("hourly_rate * (case rate_currency {$cases} else 1 end) ".($sort === 'rate_low' ? 'asc' : 'desc'), $bindings);
+        } elseif ($sort === 'best') {
+            $query->orderByRaw("availability = 'unavailable'")->orderByDesc('strength');
+        }
+
+        return $query->latest('id');
+    }
+
+    /** The bands are in US dollars, so each one is converted to every currency a rate can use. */
+    private function whereRate(Builder $query, array $bands): void
+    {
+        $query->where(function (Builder $query) use ($bands) {
+            foreach ($bands as $band) {
+                [$from, $to] = config("marketplace.rate_bands.{$band}");
+                foreach (array_keys(config('marketplace.currencies')) as $currency) {
+                    $query->orWhere(fn (Builder $q) => $q->where('rate_currency', $currency)
+                        ->where('hourly_rate', '>=', Money::convert($from, 'USD', $currency))
+                        ->when($to, fn ($q) => $q->where('hourly_rate', '<', Money::convert($to, 'USD', $currency))));
+                }
+            }
+        });
+    }
+}

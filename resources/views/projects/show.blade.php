@@ -7,6 +7,7 @@
   [$statusLabel, $statusClass] = match (true) {
       $project->isRemoved() => ['Removed by our team', 'bad'],
       $project->isOpen() => ['Open for proposals', 'open'],
+      $project->isHired() => ['Freelancer hired', 'progress'],
       default => ['Closed', 'done'],
   };
 @endphp
@@ -15,6 +16,8 @@
   <div class="container">
     <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="{{ route('home') }}">Freelancing</a><i class="bi bi-chevron-right"></i><a href="{{ route('find-work') }}">Find Work</a><i class="bi bi-chevron-right"></i><span aria-current="page">Project details</span></nav>
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
+    @if (session('error'))<x-note icon="bi-exclamation-circle" warn>{{ session('error') }}</x-note>@endif
+    @if ($invitation && $project->isOpen())<x-note icon="bi-envelope-paper"><strong>{{ $client->display_name }} invited you to send a proposal.</strong>@if ($invitation->message) “{{ Str::limit($invitation->message, 200) }}”@endif</x-note>@endif
     @if ($project->isRemoved())<x-note icon="bi-exclamation-triangle" warn><strong>Only you can see this project.</strong> Our team removed it. Reason: {{ $project->removed_reason }} <a href="{{ route('contact') }}">Contact us</a> if you think this is a mistake.</x-note>@endif
     <div class="fl-layout fl-layout--right">
       <article class="card card--flush">
@@ -46,16 +49,25 @@
       </article>
       <aside class="fl-side">
         <div class="card"><span class="help">{{ $project->budget_type === 'hourly' ? 'Hourly rate' : 'Fixed-price budget' }}</span><div class="fl-amount fl-amount--lg">{{ $project->budget_label }}</div>
+          <p class="help mt-2 mb-0"><i class="bi bi-people"></i> Proposals: <b>{{ number_format($proposalCount) }}</b></p>
           <div class="form-stack mt-4">
             @if ($own)
-              @unless ($project->isRemoved())
-                <a class="btn btn-primary btn-lg btn-block" href="{{ route('projects.edit', $project) }}"><i class="bi bi-pencil"></i>Edit project</a>
+              @if ($project->isHired())
+                @if ($project->contract)<a class="btn btn-primary btn-lg btn-block" href="{{ route('contracts.show', $project->contract) }}"><i class="bi bi-kanban"></i>Open contract</a>@endif
+                <a class="btn btn-outline btn-block" href="{{ route('projects.proposals', $project) }}">View proposals</a>
+              @elseif (! $project->isRemoved())
+                <a class="btn btn-primary btn-lg btn-block" href="{{ route('projects.proposals', $project) }}"><i class="bi bi-envelope-paper"></i>Review proposals ({{ $proposalCount }})</a>
+                <a class="btn btn-outline btn-block" href="{{ route('projects.edit', $project) }}"><i class="bi bi-pencil"></i>Edit project</a>
                 @if ($project->isOpen())
-                  <form method="post" action="{{ route('projects.close', $project) }}" data-confirm="Close this project? Freelancers will no longer find it. You can open it again later.">@csrf<button class="btn btn-outline btn-block" type="submit">Close project</button></form>
+                  <a class="btn btn-ghost btn-block" href="{{ route('find-talent', ['cat' => $project->category->slug]) }}"><i class="bi bi-person-plus"></i>Invite freelancers</a>
+                  <form method="post" action="{{ route('projects.close', $project) }}" data-confirm="Close this project? Freelancers will no longer find it, and offers nobody answered can no longer be accepted. You can open it again later.">@csrf<button class="btn btn-ghost btn-block" type="submit">Close project</button></form>
                 @else
                   <form method="post" action="{{ route('projects.reopen', $project) }}">@csrf<button class="btn btn-outline btn-block" type="submit">Open again</button></form>
                 @endif
-              @endunless
+              @endif
+            @elseif ($myProposal)
+              <div class="note"><i class="bi bi-send-check"></i><div>You sent a proposal {{ $myProposal->created_at->diffForHumans() }}: {{ $myProposal->amount_label }}.</div></div>
+              <a class="btn btn-primary btn-lg btn-block" href="{{ route('proposals.show', $myProposal->id) }}">View your proposal</a>
             @elseif (! $project->isOpen())
               <div class="note"><i class="bi bi-lock"></i><div>This project is no longer accepting proposals.</div></div>
               @if ($me?->isFreelancer() && $me->hasSaved($project))<button class="btn btn-outline btn-block is-on" type="button" data-save="{{ route('projects.save', $project) }}" aria-pressed="true"><i class="bi bi-heart-fill"></i><span data-save-text>Saved</span></button>@endif

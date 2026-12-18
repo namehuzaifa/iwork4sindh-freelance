@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Category;
+use App\Models\Country;
+use App\Models\User;
+use App\Services\TalentSearch;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/** "Find Talent": everyone can search freelancers. */
+class TalentController extends Controller
+{
+    public function index(Request $request, TalentSearch $search): View
+    {
+        $filters = $search->filters($request);
+
+        return view('talent.index', [
+            'filters' => $filters,
+            'categories' => Category::active()->get(),
+            'countries' => User::visible()->where('role', User::FREELANCER)->whereHas('freelancerProfile')->whereNotNull('country_code')
+                ->distinct()->pluck('country_code')->mapWithKeys(fn ($code) => [$code => Country::nameFor($code)])->sort(),
+            'profiles' => $search->query($filters, $request->user())->with(['user', 'skills'])->paginate(12)->withQueryString(),
+        ]);
+    }
+}

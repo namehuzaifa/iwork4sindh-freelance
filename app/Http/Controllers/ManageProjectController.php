@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProjectRequest;
 use App\Models\Category;
 use App\Models\Project;
+use App\Models\ProjectAttachment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,6 +41,7 @@ class ManageProjectController extends Controller
     public function edit(Request $request, Project $project): View
     {
         $this->authorizeOwner($request, $project);
+        abort_if($project->isHired(), 403, 'You hired a freelancer for this project, so it can no longer be changed.');
 
         return $this->form($project->load(['skills', 'category', 'attachments']));
     }
@@ -47,6 +49,7 @@ class ManageProjectController extends Controller
     public function update(ProjectRequest $request, Project $project): JsonResponse
     {
         $this->authorizeOwner($request, $project);
+        abort_if($project->isHired(), 403, 'You hired a freelancer for this project, so it can no longer be changed.');
         $this->save($request, $project);
         $request->session()->flash('status', 'Your changes are saved.');
 
@@ -58,15 +61,18 @@ class ManageProjectController extends Controller
         $this->authorizeOwner($request, $project);
         if ($project->isOpen()) {
             $project->forceFill(['status' => Project::CLOSED, 'closed_at' => now()])->save();
+            $project->closePendingOffers();
         }
 
-        return back()->with('status', 'The project is closed. Freelancers no longer see it in search.');
+        return back()->with('status', 'The project is closed. Freelancers no longer see it in search, and offers nobody answered can no longer be accepted.');
     }
 
     public function reopen(Request $request, Project $project): RedirectResponse
     {
         $this->authorizeOwner($request, $project);
-        $project->forceFill(['status' => Project::OPEN, 'closed_at' => null])->save();
+        if ($project->status === Project::CLOSED) {
+            $project->forceFill(['status' => Project::OPEN, 'closed_at' => null])->save();
+        }
 
         return back()->with('status', 'The project is open again.');
     }
@@ -90,11 +96,9 @@ class ManageProjectController extends Controller
         DB::transaction(function () use ($project, $data) {
             $project->save();
             $project->syncSkillNames($data['skills']);
-            $project->attachments()->createMany(array_map(fn (UploadedFile $file) => [
-                'name' => mb_substr($file->getClientOriginalName(), -200),
-                'path' => $file->store('project-files', 'local'),
-                'size' => $file->getSize(),
-            ], $data['files'] ?? []));
+            $project->attachments()->createMany(array_map(
+                fn (UploadedFile $file) => ProjectAttachment::fromUpload($file, 'project-files'), $data['files'] ?? []
+            ));
         });
         // After the save: a deleted file cannot be brought back if the save fails.
         $project->attachments()->whereKey($data['remove_files'] ?? [])->get()->each->delete();

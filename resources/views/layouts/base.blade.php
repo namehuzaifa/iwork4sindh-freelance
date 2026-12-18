@@ -25,6 +25,7 @@
         'countries' => \App\Models\Country::options()->map(fn ($country, $code) => [$code, $country['name']])->values(),
         'citiesUrl' => route('locations.cities', '__', false),
         'presenceUrl' => auth('web')->check() ? route('presence', [], false) : null,
+        'limits' => config('marketplace.limits'),
     ];
   @endphp
   <script>window.APP = @json($app);</script>

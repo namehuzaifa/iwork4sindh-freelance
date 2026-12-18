@@ -20,48 +20,59 @@
     @endif
     <div class="kpis">
       @foreach ([
-        ['bi-megaphone', $openCount, 'Open '.Str::plural('project', $openCount)],
-        ['bi-archive', $closedCount, 'Closed '.Str::plural('project', $closedCount)],
-        ['bi-collection', $openCount + $closedCount, 'Projects posted'],
-        ['bi-heart', $savedCount, 'Saved by freelancers'],
-      ] as [$icon, $value, $label])
-        <div class="card kpi"><span class="icon-box"><i class="bi {{ $icon }}"></i></span><div><strong>{{ number_format($value) }}</strong><span>{{ $label }}</span></div></div>
+        ['bi-megaphone', $counts['open'], 'Open '.Str::plural('project', $counts['open']), false],
+        ['bi-envelope-paper', $counts['proposals'], Str::plural('Proposal', $counts['proposals']).' to review', false],
+        ['bi-kanban', $counts['progress'], 'In progress', $counts['progress'] > 0],
+        ['bi-collection', $counts['posted'], 'Projects posted', false],
+      ] as [$icon, $value, $label, $green])
+        <div class="card kpi"><span @class(['icon-box', 'icon-box--green' => $green])><i class="bi {{ $icon }}"></i></span><div><strong>{{ number_format($value) }}</strong><span>{{ $label }}</span></div></div>
       @endforeach
     </div>
     <div class="fl-layout fl-layout--right">
       <div class="card card--flush">
         <div class="card__head" style="padding-bottom:0;border-bottom:0"><h2>Your projects</h2></div>
         <nav class="fl-tabbar" style="padding-inline:var(--s-6);margin-bottom:0" aria-label="Your projects">
-          @foreach (['open' => ['Open', $openCount], 'closed' => ['Closed', $closedCount]] as $value => [$label, $count])
+          @foreach (['open' => ['Open', $counts['open']], 'progress' => ['In progress', $counts['progress']], 'closed' => ['Closed', $counts['closed']]] as $value => [$label, $count])
             <a href="{{ route('dashboard', $value === 'open' ? [] : ['tab' => $value]) }}" @class(['is-active' => $tab === $value]) @if ($tab === $value) aria-current="page" @endif>{{ $label }}<span class="count">{{ $count }}</span></a>
           @endforeach
         </nav>
-        @forelse ($projects as $project)
-          <div class="fl-row">
-            <div><h3><a href="{{ route('projects.show', $project) }}">{{ $project->title }}</a></h3>
-              <div class="fl-row__meta">
-                <span class="fl-status fl-status--{{ $project->isOpen() ? 'open' : ($project->isRemoved() ? 'bad' : 'done') }}">{{ $project->isRemoved() ? 'Removed by our team' : \App\Models\Project::STATUSES[$project->status] }}</span>
-                <span>Posted {{ $project->created_at->diffForHumans() }}</span><span class="fl-amount">{{ $project->budget_label }}</span><span>{{ $project->type_label }}</span>
+        @if ($tab === 'progress')
+          @forelse ($contracts as $contract)
+            @include('contracts._row')
+          @empty
+            <x-empty icon="bi-kanban" title="No projects in progress" text="A project appears here when a freelancer accepts your offer." />
+          @endforelse
+        @else
+          @forelse ($projects as $project)
+            <div class="fl-row">
+              <div class="break-anywhere"><h3><a href="{{ route($project->isOpen() ? 'projects.proposals' : 'projects.show', $project) }}">{{ $project->title }}</a></h3>
+                <div class="fl-row__meta">
+                  <span class="fl-status fl-status--{{ $project->isOpen() ? 'open' : ($project->isRemoved() ? 'bad' : 'done') }}">{{ $project->isRemoved() ? 'Removed by our team' : \App\Models\Project::STATUSES[$project->status] }}</span>
+                  <span>Posted {{ $project->created_at->diffForHumans() }}</span><span class="fl-amount">{{ $project->budget_label }}</span><span>{{ $project->type_label }}</span>
+                </div>
+                @if ($project->isRemoved())<p class="help mb-0 mt-2 break-anywhere">Reason: {{ $project->removed_reason }}</p>@endif
               </div>
-              @if ($project->isRemoved())<p class="help mb-0 mt-2 break-anywhere">Reason: {{ $project->removed_reason }}</p>@endif
+              <div class="fl-row__actions">
+                @if ($project->isOpen())
+                  <div class="fl-row__nums"><div><strong>{{ $project->proposals_count }}</strong><span>{{ Str::plural('Proposal', $project->proposals_count) }}</span></div><div><strong>{{ $project->shortlisted_count }}</strong><span>Shortlisted</span></div></div>
+                  <a class="btn btn-primary btn-sm" href="{{ route('projects.proposals', $project) }}">Review proposals</a>
+                  <a class="btn btn-outline btn-sm" href="{{ route('projects.edit', $project) }}">Edit</a>
+                  <form method="post" action="{{ route('projects.close', $project) }}" data-confirm="Close this project? Freelancers will no longer find it, and offers nobody answered can no longer be accepted. You can open it again later.">@csrf<button class="btn btn-ghost btn-sm" type="submit">Close</button></form>
+                @elseif (! $project->isRemoved())
+                  @if ($project->proposals_count)<a class="btn btn-ghost btn-sm" href="{{ route('projects.proposals', $project) }}">{{ $project->proposals_count }} {{ Str::plural('proposal', $project->proposals_count) }}</a>@endif
+                  <form method="post" action="{{ route('projects.reopen', $project) }}">@csrf<button class="btn btn-outline btn-sm" type="submit">Open again</button></form>
+                @endif
+              </div>
             </div>
-            <div class="fl-row__actions">
-              @if ($project->isOpen())
-                <a class="btn btn-outline btn-sm" href="{{ route('projects.edit', $project) }}">Edit</a>
-                <form method="post" action="{{ route('projects.close', $project) }}" data-confirm="Close this project? Freelancers will no longer find it. You can open it again later.">@csrf<button class="btn btn-ghost btn-sm" type="submit">Close</button></form>
-              @elseif (! $project->isRemoved())
-                <form method="post" action="{{ route('projects.reopen', $project) }}">@csrf<button class="btn btn-outline btn-sm" type="submit">Open again</button></form>
-              @endif
-            </div>
-          </div>
-        @empty
-          @if ($tab === 'open')
-            <x-empty icon="bi-megaphone" :title="$closedCount ? 'No open projects' : 'No projects yet'" text="Post a project to start receiving proposals."><a class="btn btn-primary btn-sm" href="{{ route('post-project') }}">Post a project</a></x-empty>
-          @else
-            <x-empty icon="bi-archive" title="No closed projects" text="Projects you close appear here. You can open them again at any time." />
-          @endif
-        @endforelse
-        {{ $projects->links() }}
+          @empty
+            @if ($tab === 'open')
+              <x-empty icon="bi-megaphone" :title="$counts['posted'] ? 'No open projects' : 'No projects yet'" text="Post a project to start receiving proposals."><a class="btn btn-primary btn-sm" href="{{ route('post-project') }}">Post a project</a></x-empty>
+            @else
+              <x-empty icon="bi-archive" title="No closed projects" text="Projects you close appear here. You can open them again at any time." />
+            @endif
+          @endforelse
+          {{ $projects->links() }}
+        @endif
       </div>
       <aside class="fl-side">
         <div class="card"><h2 class="card-title tag-title">Freelancers to look at</h2>

@@ -207,6 +207,49 @@ window.FL = window.FL || {};
     return { refresh: draw, values: () => { addTyped(); return [...skills]; } };
   };
 
+  /* ---------- Attachments: <x-file-box>. New files stay here until the form is sent with append(). ---------- */
+  FL.fileBox = (root, onChange = () => {}) => {
+    const list = $('[data-file-list]', root), error = $('[data-file-error]', root), drop = $('[data-file-drop]', root);
+    const maxFiles = Number(root.dataset.maxFiles), maxMb = Number(root.dataset.maxMb), extensions = root.dataset.extensions.split(',');
+    const files = new Map(), removed = [];
+    const size = (bytes) => bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    const add = (picked) => {
+      error.textContent = '';
+      [...picked].forEach(file => {
+        const total = [...files.values()].reduce((sum, f) => sum + f.size, file.size);
+        if (!extensions.includes(file.name.split('.').pop().toLowerCase())) { error.textContent = `“${file.name}” has a type we do not accept. Use PDF, Word, Excel, PowerPoint, text, image or ZIP files.`; return; }
+        if (list.children.length >= maxFiles) { error.textContent = `You can attach up to ${maxFiles} files.`; return; }
+        if (total > maxMb * 1048576) { error.textContent = `The files are too large. Together they can be up to ${maxMb} MB.`; return; }
+        const row = document.createElement('div');
+        row.className = 'fl-file';
+        row.innerHTML = `<i class="bi bi-file-earmark-plus"></i><div class="break-anywhere"><strong>${FL.esc(file.name)}</strong><small>${size(file.size)} · new</small></div><button class="btn btn-ghost btn-sm" type="button" data-remove-file aria-label="Remove ${FL.esc(file.name)}"><i class="bi bi-trash3"></i></button>`;
+        files.set(row, file);
+        list.append(row);
+        onChange();
+      });
+    };
+    list.addEventListener('click', (e) => {
+      const row = e.target.closest('[data-remove-file]')?.closest('.fl-file');
+      if (!row) return;
+      if (row.dataset.existing) removed.push(row.dataset.existing);
+      files.delete(row);
+      row.remove();
+      error.textContent = '';
+      onChange();
+    });
+    $('input[type=file]', drop).addEventListener('change', (e) => { add(e.target.files); e.target.value = ''; });
+    ['dragenter', 'dragover'].forEach(name => drop.addEventListener(name, (e) => { e.preventDefault(); drop.classList.add('is-over'); }));
+    ['dragleave', 'drop'].forEach(name => drop.addEventListener(name, (e) => { e.preventDefault(); drop.classList.remove('is-over'); }));
+    drop.addEventListener('drop', (e) => add(e.dataTransfer.files));
+    return {
+      names: () => [...files.values()].map(f => f.name),
+      append: (data) => {
+        files.forEach(file => data.append('files[]', file, file.name));
+        removed.forEach(id => data.append('remove_files[]', id));
+      },
+    };
+  };
+
   /* ---------- Filters that update the list without reloading the page ----------
      <form data-live="resultsId">. Without JavaScript the form still works as a normal search. */
   $$('form[data-live]').forEach(form => {
@@ -251,9 +294,10 @@ window.FL = window.FL || {};
       button.setAttribute('aria-pressed', String(saved));
       button.classList.toggle('is-on', saved);
       $('i', button).className = `bi ${saved ? 'bi-heart-fill' : 'bi-heart'}`;
-      const text = $('[data-save-text]', button);
-      if (text) text.textContent = saved ? 'Saved' : 'Save project'; else button.setAttribute('aria-label', saved ? 'Remove from saved' : 'Save');
-      FL.toast(saved ? 'Saved. Find it under “Saved projects”.' : 'Removed from your saved projects.');
+      const text = $('[data-save-text]', button), list = button.dataset.saveKind === 'freelancer' ? 'Saved talent' : 'Saved projects';
+      if (text) text.textContent = saved ? 'Saved' : 'Save project';
+      else button.setAttribute('aria-label', (button.getAttribute('aria-label') || '').replace(saved ? 'Save' : 'Remove from saved', saved ? 'Remove from saved' : 'Save'));
+      FL.toast(saved ? `Saved. Find it under “${list}”.` : `Removed from your ${list.toLowerCase()}.`);
     } catch (error) { FL.toast(error.message, 'error'); }
     button.disabled = false;
   });
@@ -304,10 +348,15 @@ window.FL = window.FL || {};
   FL.closeModal = (modal) => { modal.hidden = true; document.body.style.overflow = ''; };
   document.addEventListener('click', (e) => {
     const open = e.target.closest('[data-modal-open]');
-    if (open) FL.openModal(document.getElementById(open.dataset.modalOpen));
+    if (open) {
+      const modal = document.getElementById(open.dataset.modalOpen);
+      if (open.dataset.action) $('form', modal).action = open.dataset.action; // one dialog for every row of a list
+      FL.openModal(modal);
+    }
     const close = e.target.closest('[data-modal-close]') || (e.target.classList?.contains('modal') ? e.target : null);
     if (close) FL.closeModal(close.closest('.modal'));
   });
+  $$('.modal:not([hidden])').forEach(FL.openModal); // opened by the server, e.g. to show an error
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     closeMenus(); setDrawer(false);
@@ -339,6 +388,31 @@ window.FL = window.FL || {};
     if (form.dataset.once !== undefined) setTimeout(() => $$('button[type=submit]', form).forEach(b => { b.disabled = true; }), 0);
   });
   window.addEventListener('pageshow', (e) => { if (e.persisted) $$('form[data-once] button[type=submit]').forEach(b => { b.disabled = false; }); });
+
+  /* ---------- Star rating: <x-rating-input> ---------- */
+  document.addEventListener('click', (e) => {
+    const star = e.target.closest('[data-rating] [data-r]');
+    if (!star) return;
+    const group = star.closest('[data-rating]'), value = Number(star.dataset.r);
+    $('input', group).value = value;
+    $$('[data-r]', group).forEach(b => {
+      b.classList.toggle('is-on', Number(b.dataset.r) <= value);
+      b.setAttribute('aria-checked', String(Number(b.dataset.r) === value));
+    });
+  });
+
+  /* ---------- File pickers in normal forms: <x-file-drop> shows the chosen names ---------- */
+  document.addEventListener('change', (e) => {
+    const input = e.target.closest('input[type=file][data-file-names]');
+    if (!input) return;
+    const out = document.getElementById(input.dataset.fileNames), files = [...input.files];
+    const mb = files.reduce((sum, f) => sum + f.size, 0) / 1024 / 1024, { files: max, files_mb: maxMb } = APP.limits;
+    out.hidden = !files.length;
+    out.classList.toggle('text-danger', mb > maxMb || files.length > max);
+    out.textContent = mb > maxMb ? `Too large: the files can be up to ${maxMb} MB together.`
+      : files.length > max ? `You can attach up to ${max} files.`
+        : files.map(f => f.name).join(', ');
+  });
 
   /* ---------- Fade-in on scroll ---------- */
   const revealed = $$('.reveal');

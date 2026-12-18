@@ -4,14 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Country;
+use App\Models\Invitation;
 use App\Models\Project;
 use App\Models\ProjectAttachment;
+use App\Models\Proposal;
 use App\Models\User;
 use App\Services\ProjectSearch;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -34,7 +35,7 @@ class ProjectController extends Controller
             'countries' => User::whereHas('projects', fn ($q) => $q->open())->whereNotNull('country_code')->distinct()->pluck('country_code')
                 ->mapWithKeys(fn ($code) => [$code => Country::nameFor($code)])->sort(),
             'projects' => ($hasMatches && $sort === 'recent' ? $query->latest()->latest('id') : $search->bestFirst($query, $user))
-                ->with(Project::CARD)->paginate(10)->withQueryString(),
+                ->with(Project::CARD)->withCount(['proposals' => fn ($q) => $q->received()])->paginate(10)->withQueryString(),
         ]);
     }
 
@@ -43,10 +44,15 @@ class ProjectController extends Controller
         $user = $request->user();
         abort_unless($project->isVisibleTo($user), 404);
 
+        $mine = $user?->isFreelancer() ? $user->proposals()->where('project_id', $project->id)->where('status', '!=', Proposal::WITHDRAWN)->first() : null;
+
         return view('projects.show', [
-            'project' => $project->load([...Project::CARD, 'category', 'attachments']),
+            'project' => $project->load([...Project::CARD, 'category', 'attachments', 'contract']),
             'client' => $project->client,
             'own' => $project->user_id === $user?->id,
+            'proposalCount' => $project->proposals()->received()->count(),
+            'myProposal' => $mine,
+            'invitation' => $user?->isFreelancer() && ! $mine ? $user->invitations()->where('project_id', $project->id)->where('status', Invitation::PENDING)->first() : null,
             'posted' => $project->client->projects()->where('status', '!=', Project::REMOVED)->count(),
             'openCount' => $project->client->projects()->where('status', Project::OPEN)->count(),
             'similar' => Project::open()->whereKeyNot($project->id)->with(Project::CARD)
@@ -63,12 +69,7 @@ class ProjectController extends Controller
         if (! $isAdmin && ! $user) {
             return redirect()->guest(route('login'));
         }
-        abort_unless(Storage::disk('local')->exists($attachment->path), 404);
 
-        // Always a download, never shown in the browser: the file comes from a stranger.
-        return Storage::disk('local')->download($attachment->path, $attachment->name, [
-            'Content-Type' => 'application/octet-stream',
-            'Cache-Control' => 'private, no-store',
-        ]);
+        return $attachment->download();
     }
 }

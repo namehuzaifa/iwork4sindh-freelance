@@ -22,6 +22,13 @@ class User extends Authenticatable
 
     public const CLIENT = 'client';
 
+    /** Emails a person can turn off in Settings. Notifications on the site always appear. */
+    public const EMAIL_GROUPS = [
+        'messages' => ['Messages', 'When someone sends you a message'],
+        'offers' => ['Proposals & offers', 'New proposals, offers and invitations, and answers to them'],
+        'contracts' => ['Milestones & contracts', 'Submitted work, approvals, change requests, feedback and ended contracts'],
+    ];
+
     protected $fillable = [
         'role', 'first_name', 'last_name', 'email', 'password', 'google_id',
         'country_code', 'city', 'phone_country', 'phone', 'marketing_opt_in',
@@ -39,6 +46,8 @@ class User extends Authenticatable
             'last_login_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'marketing_opt_in' => 'boolean',
+            'email_prefs' => 'array',
+            'two_factor' => 'boolean',
             'password' => 'hashed',
         ];
     }
@@ -93,6 +102,67 @@ class User extends Authenticatable
     public function hasSaved(Project $project): bool
     {
         return once(fn () => $this->savedProjects()->pluck('projects.id'))->contains($project->id);
+    }
+
+    /** Freelancers a client saved for later. */
+    public function savedFreelancers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'saved_freelancers', 'user_id', 'freelancer_id')->withPivot('created_at');
+    }
+
+    public function hasSavedFreelancer(User $freelancer): bool
+    {
+        return once(fn () => $this->savedFreelancers()->pluck('users.id'))->contains($freelancer->id);
+    }
+
+    /** Proposals a freelancer sent. */
+    public function proposals(): HasMany
+    {
+        return $this->hasMany(Proposal::class);
+    }
+
+    /** Invitations a freelancer received. */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(Invitation::class, 'freelancer_id');
+    }
+
+    /** Offers a freelancer received. */
+    public function offers(): HasMany
+    {
+        return $this->hasMany(Offer::class, 'freelancer_id');
+    }
+
+    /** Feedback others left when a contract ended. */
+    public function reviewsReceived(): HasMany
+    {
+        return $this->hasMany(Review::class, 'reviewee_id');
+    }
+
+    /** [average rating, number of reviews] */
+    public function ratingSummary(): array
+    {
+        return once(function () {
+            $row = $this->reviewsReceived()->selectRaw('avg(rating) as average, count(*) as total')->first();
+
+            return [round((float) $row->average, 1), (int) $row->total];
+        });
+    }
+
+    public function wantsEmail(string $group): bool
+    {
+        return (bool) ($this->email_prefs[$group] ?? true);
+    }
+
+    /** For the header, once per page. */
+    public function unreadMessageCount(): int
+    {
+        return once(fn () => Conversation::unreadTotal($this));
+    }
+
+    public function unreadNotificationCount(): int
+    {
+        return once(fn () => $this->unreadNotifications()->count());
     }
 
     public function isFreelancer(): bool

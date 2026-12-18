@@ -23,5 +23,6 @@
   <div class="fl-pcard__foot">
     <span><i class="bi bi-building"></i>{{ $project->client->display_name }}</span>
     <span><i class="bi bi-geo-alt"></i>{{ $project->client->country_name }}</span>
+    @isset($project->proposals_count)<span><i class="bi bi-people"></i>Proposals: <b>{{ $project->proposals_count }}</b></span>@endisset
   </div>
 </article>

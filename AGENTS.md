@@ -7,8 +7,9 @@ Laravel 13, MySQL, Blade, plain CSS and JavaScript. Read `README.md` for setup, 
 - No React and no build step. Assets live in `public/assets` and are linked with `asset_v()`.
 - Users (`web` guard, role `freelancer` or `client`) and admins (`admin` guard) are separate. In shared views use `auth('web')` when the page can also be seen by an admin.
 - Never put contact details (email, phone) on a public page.
-- Profile items are always looked up through their owner, never by id alone.
+- Profile items are always looked up through their owner, never by id alone. Proposals, offers and contracts likewise: through the signed-in user who sent, received or owns them.
 - Give every `throttle:` its own name, e.g. `throttle:10,10,contact`. Without one Laravel counts all forms together.
 - In Blade, put an array in a `@php` variable before `@json($var)`: commas inside `@json([...])` break the page.
-- Screens of later modules are the `pages.coming-soon` routes at the end of `routes/web.php`. Replace the route when its module is built.
+- Tell people about events through `App\Support\Notify`, never `notify()` directly: it saves the notice on the site, emails only when the person's settings allow, and never lets a failed email stop the action.
+- Do not set `$model->timestamps = false` to keep `updated_at`: it also stops `created_at` and `updated_at` being read as dates. Use a query `update()` instead.
 - Before finishing: `php artisan test` and `vendor/bin/pint`.

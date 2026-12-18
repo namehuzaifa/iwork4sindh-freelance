@@ -27,9 +27,6 @@
       'skills' => $project->skills->pluck('name'),
       'suggestions' => $categories->mapWithKeys(fn ($category) => [$category->slug => $category->skills->pluck('name')]),
       'maxSkills' => $limits['project_skills'],
-      'maxFiles' => $limits['project_files'],
-      'maxMb' => $limits['project_files_mb'],
-      'extensions' => \App\Models\ProjectAttachment::EXTENSIONS,
       'pkr' => array_map(fn ($currency) => $currency['pkr'], config('marketplace.currencies')),
   ];
   $amount = fn (?float $value) => $value === null ? '' : rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
@@ -88,13 +85,7 @@
           <div class="form-stack">
             <div class="field"><label class="label" for="pDescription">Description <span class="req">*</span></label><textarea class="textarea" id="pDescription" name="description" rows="8" maxlength="5000" placeholder="We need… Deliverables are…">{{ $project->description }}</textarea><div class="char-count"><span id="pCount">0</span> / 5000 (min. 50)</div></div>
             <div class="field"><span class="label">Attachments <span class="help">(optional)</span></span>
-              <div class="fl-files" id="pFiles">
-                @foreach ($project->attachments as $file)
-                  <div class="fl-file" data-existing="{{ $file->id }}"><i class="bi {{ $file->icon }}"></i><div class="break-anywhere"><strong>{{ $file->name }}</strong><small>{{ $file->size_label }}</small></div><button class="btn btn-ghost btn-sm" type="button" data-remove-file aria-label="Remove {{ $file->name }}"><i class="bi bi-trash3"></i></button></div>
-                @endforeach
-              </div>
-              <label class="fl-drop" id="pDrop"><i class="bi bi-cloud-arrow-up"></i><strong>Drag &amp; drop or click to upload</strong><span>Up to {{ $limits['project_files'] }} files, {{ $limits['project_files_mb'] }} MB together. Signed-in users can download them.</span><input type="file" class="sr-only" id="pFileInput" multiple accept="{{ collect(\App\Models\ProjectAttachment::EXTENSIONS)->map(fn ($e) => ".{$e}")->implode(',') }}"></label>
-              <span class="help text-danger" id="pFileError" role="alert"></span>
+              <x-file-box id="p" :files="$project->attachments" note="Signed-in users can download them." />
             </div>
             <div class="field"><label class="label" for="pQuestion">Screening question <span class="help">(optional)</span></label><input class="input" id="pQuestion" name="screening_question" value="{{ $project->screening_question }}" maxlength="300" placeholder="e.g. Share a link to a similar project"></div>
           </div>

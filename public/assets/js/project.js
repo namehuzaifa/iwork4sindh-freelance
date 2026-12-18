@@ -27,40 +27,7 @@
   const count = () => { $('#pCount').textContent = $('#pDescription').value.length; };
   $('#pDescription').addEventListener('input', count);
 
-  /* ---------- Attachments: new files are kept here until the form is sent ---------- */
-  const files = new Map(), removed = [];
-  const list = $('#pFiles'), fileError = $('#pFileError');
-  const size = (bytes) => bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  const addFiles = (picked) => {
-    fileError.textContent = '';
-    [...picked].forEach(file => {
-      const total = [...files.values()].reduce((sum, f) => sum + f.size, file.size);
-      const extension = file.name.split('.').pop().toLowerCase();
-      if (!P.extensions.includes(extension)) { fileError.textContent = `“${file.name}” has a type we do not accept. Use PDF, Word, Excel, PowerPoint, text, image or ZIP files.`; return; }
-      if (list.children.length >= P.maxFiles) { fileError.textContent = `You can attach up to ${P.maxFiles} files.`; return; }
-      if (total > P.maxMb * 1048576) { fileError.textContent = `The files are too large. Together they can be up to ${P.maxMb} MB.`; return; }
-      const row = document.createElement('div');
-      row.className = 'fl-file';
-      row.innerHTML = `<i class="bi bi-file-earmark-plus"></i><div class="break-anywhere"><strong>${FL.esc(file.name)}</strong><small>${size(file.size)} · new</small></div><button class="btn btn-ghost btn-sm" type="button" data-remove-file aria-label="Remove ${FL.esc(file.name)}"><i class="bi bi-trash3"></i></button>`;
-      files.set(row, file);
-      list.append(row);
-      dirty = true;
-    });
-  };
-  list.addEventListener('click', (e) => {
-    const row = e.target.closest('[data-remove-file]')?.closest('.fl-file');
-    if (!row) return;
-    if (row.dataset.existing) removed.push(row.dataset.existing);
-    files.delete(row);
-    row.remove();
-    fileError.textContent = '';
-    dirty = true;
-  });
-  $('#pFileInput').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
-  const drop = $('#pDrop');
-  ['dragenter', 'dragover'].forEach(name => drop.addEventListener(name, (e) => { e.preventDefault(); drop.classList.add('is-over'); }));
-  ['dragleave', 'drop'].forEach(name => drop.addEventListener(name, (e) => { e.preventDefault(); drop.classList.remove('is-over'); }));
-  drop.addEventListener('drop', (e) => addFiles(e.dataTransfer.files));
+  const attachments = FL.fileBox($('[data-file-box]', form), () => { dirty = true; });
 
   /* ---------- Checks: the same rules as ProjectRequest, so mistakes show before sending ---------- */
   const problem = (n) => {
@@ -85,7 +52,7 @@
       ['Size', chosen('size')], ['Duration', chosen('duration')], ['Time per week', chosen('commitment')], ['Experience', chosen('experience_level')], ['Who can apply', chosen('talent_scope')],
       ['Budget', isHourly() ? `Hourly: ${money('budget_min')} – ${money('budget_max')}/hr` : `Fixed price: ${money('budget_min')}`],
       ['Description', text.length > 220 ? `${text.slice(0, 220)}…` : text],
-      ['Attachments', [...files.values()].map(f => f.name).join(', ') || 'None'], ['Screening question', value('screening_question') || 'None'],
+      ['Attachments', attachments.names().join(', ') || 'None'], ['Screening question', value('screening_question') || 'None'],
     ];
     $('#pReview').innerHTML = rows.map(([label, content]) => `<dt>${label}</dt><dd class="break-anywhere">${FL.esc(content)}</dd>`).join('');
   };
@@ -117,8 +84,7 @@
   const send = async () => {
     const button = $('#next'), data = new FormData(form);
     skills.values().forEach(name => data.append('skills[]', name));
-    files.forEach(file => data.append('files[]', file, file.name));
-    removed.forEach(id => data.append('remove_files[]', id));
+    attachments.append(data);
     button.disabled = true;
     try {
       const answer = await FL.request(form.dataset.method, form.action, data);

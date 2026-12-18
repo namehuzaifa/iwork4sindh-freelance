@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
         then: fn () => Route::middleware('web')->prefix('admin')->name('admin.')->group(__DIR__.'/../routes/admin.php'),
     )
+    // Live chat: /broadcasting/auth lets a signed-in person listen to their own Pusher channel (routes/channels.php)
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth', 'throttle:120,10,broadcast']])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [EnsureAccountIsActive::class, SecurityHeaders::class]);
         $middleware->authenticateSessions(); // a changed password logs out every other browser

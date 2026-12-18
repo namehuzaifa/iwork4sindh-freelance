@@ -53,3 +53,49 @@ fieldset.filter-group { margin: 0; border-width: 0 0 1px; min-width: 0; }
 .fl-page-head > .row { flex-wrap: wrap; }
 .fl-note--warn { background: var(--warning-50); border-color: #F3D9A4; }
 .fl-note--warn i { color: var(--warning-500); }
+.fl-fcard__name { font-size: var(--fs-lg); margin: 0; }
+.fl-fcard__name a { color: var(--gray-900); }
+.fl-fcard__name a:hover { color: var(--primary-500); }
+.fl-parties { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; }
+.fl-parties .fl-mini small:first-child { text-transform: uppercase; letter-spacing: .04em; font-size: 10px; }
+.fl-mini small + small { display: block; }
+@media (max-width: 1024px) { .fl-split__detail { max-height: none; } }
+.text-right { text-align: right; }
+
+/* ---------- Messages ---------- */
+a.fl-conv { color: inherit; text-decoration: none; }
+.fl-conv[hidden] { display: none; }
+.fl-chat__input { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.fl-chat__compose .fl-chat__input textarea { flex: none; width: 100%; display: block; }
+.fl-chat__attached { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; max-width: 100%; padding: 3px 4px 3px 10px; border-radius: var(--r-full); background: var(--primary-50); color: var(--primary-700); font-size: var(--fs-xs); }
+.fl-chat__attached[hidden] { display: none; }
+.fl-chat__attached span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-chat__attached button { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.fl-chat__attached button:hover { background: rgba(0,0,0,.06); }
+.fl-msg__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.fl-msg__bubble { min-width: 0; }
+a.fl-msg__file { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+a.fl-msg__file:hover span { text-decoration: underline; }
+.fl-msg__file small { opacity: .8; font-size: inherit; }
+.fl-system span { overflow-wrap: anywhere; }
+
+/* ---------- Settings ---------- */
+.fl-details > summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; color: var(--primary-500); font-weight: 600; font-size: var(--fs-sm); }
+.fl-details > summary::-webkit-details-marker { display: none; }
+.fl-details > summary i { transition: transform .2s var(--ease); }
+.fl-details[open] > summary i { transform: rotate(180deg); }
+.fl-setting > div { min-width: 0; }
+.fl-setting strong { overflow-wrap: anywhere; }
+/* .fl-setting span would turn the status pills gray and small */
+.fl-setting span.fl-status { font-size: 11px; flex: none; }
+.fl-setting span.fl-status--open { color: var(--green-700); }
+.fl-setting span.fl-status--draft { color: var(--gray-500); }
+
+/* ---------- Header counts ---------- */
+.fl-count[hidden] { display: none; }
+.flh__link .fl-count, .flh__mobile .fl-count { margin-left: 6px; }
+.fl-star-gold { color: #F5A524; }
+.fl-chat__who { min-width: 0; }
+.fl-chat__who strong, .fl-chat__who small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-chat__head .row { flex: none; }
+.card-title + .fl-review { padding-top: 0; }

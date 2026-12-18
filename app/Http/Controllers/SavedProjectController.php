@@ -2,17 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\FreelancerProfile;
 use App\Models\Project;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
+/** "Saved": projects for freelancers, freelancers for clients. */
 class SavedProjectController extends Controller
 {
     public function index(Request $request): View
     {
         if ($request->user()->isClient()) {
-            return view('pages.coming-soon', ['title' => 'Saved talent']); // arrives with "Find Talent"
+            return view('talent.saved', [
+                'profiles' => FreelancerProfile::with(['user', 'skills'])
+                    ->join('saved_freelancers', 'saved_freelancers.freelancer_id', '=', 'freelancer_profiles.user_id')
+                    ->where('saved_freelancers.user_id', $request->user()->id)
+                    ->whereHas('user', fn ($user) => $user->visible())
+                    ->orderByDesc('saved_freelancers.created_at')->orderByDesc('freelancer_profiles.id')
+                    ->select('freelancer_profiles.*')->paginate(12),
+            ]);
         }
 
         return view('projects.saved', [

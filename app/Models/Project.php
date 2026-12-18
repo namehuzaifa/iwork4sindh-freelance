@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 
 class Project extends Model
@@ -23,7 +24,10 @@ class Project extends Model
 
     public const REMOVED = 'removed';
 
-    public const STATUSES = [self::OPEN => 'Open', self::CLOSED => 'Closed', self::REMOVED => 'Removed'];
+    /** A freelancer accepted an offer: the work goes on in the contract. */
+    public const HIRED = 'hired';
+
+    public const STATUSES = [self::OPEN => 'Open', self::HIRED => 'Hired', self::CLOSED => 'Closed', self::REMOVED => 'Removed'];
 
     /** What a project card shows. */
     public const CARD = ['client.clientProfile', 'skills'];
@@ -85,6 +89,32 @@ class Project extends Model
         return $this->belongsToMany(User::class, 'saved_projects');
     }
 
+    public function proposals(): HasMany
+    {
+        return $this->hasMany(Proposal::class);
+    }
+
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(Invitation::class);
+    }
+
+    public function offers(): HasMany
+    {
+        return $this->hasMany(Offer::class);
+    }
+
+    public function contract(): HasOne
+    {
+        return $this->hasOne(Contract::class)->latestOfMany();
+    }
+
+    /** Offers nobody answered can no longer be accepted once the project is closed, removed or filled. */
+    public function closePendingOffers(): void
+    {
+        $this->offers()->where('status', Offer::PENDING)->update(['status' => Offer::CLOSED, 'responded_at' => now()]);
+    }
+
     /** @param array<int, string> $names */
     public function syncSkillNames(array $names): void
     {
@@ -107,6 +137,11 @@ class Project extends Model
     public function isRemoved(): bool
     {
         return $this->status === self::REMOVED;
+    }
+
+    public function isHired(): bool
+    {
+        return $this->status === self::HIRED;
     }
 
     /** Closed projects stay readable for people who have the link. Removed ones are only for their owner. */
