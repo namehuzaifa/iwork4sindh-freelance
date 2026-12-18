@@ -4,16 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Models\User;
+use App\Notifications\EmailChanged;
 use App\Services\OtpService;
+use App\Support\Notify;
 use App\Support\Phone;
 use App\Support\ProfileRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
+use Throwable;
 
 /** Settings: account details, which emails to get, password and two-step verification. */
 class SettingsController extends Controller
@@ -70,7 +74,7 @@ class SettingsController extends Controller
 
         $result = $otp->send($user, 'email', $data['email']);
         // "wait" means the last code is still fresh. It counts only for the same address: the code proves that address.
-        if ($result === 'wait' && $request->session()->get('email_change') !== $data['email']) {
+        if ($result === 'wait' && $user->emailOtp()->value('target') !== $data['email']) {
             $result = 'wait_other';
         }
         if ($result !== 'sent' && $result !== 'wait') {
@@ -91,7 +95,8 @@ class SettingsController extends Controller
             return to_route('settings');
         }
         $request->validateWithBag('emailCode', ['code' => ['required', 'digits:6']], ['code.*' => 'Please enter the 6-digit code.']);
-        $error = match ($otp->verify($user, $request->input('code'), 'email')) {
+        // The code must have gone to this very address, not to another one asked for in a second browser
+        $error = match ($otp->verify($user, $request->input('code'), 'email', $email)) {
             'ok' => null,
             'wrong' => 'That code is not correct. Please check the email and try again.',
             'expired' => 'This code has expired. Please ask for a new one.',
@@ -105,8 +110,15 @@ class SettingsController extends Controller
         }
 
         User::where('email', $email)->whereNull('email_verified_at')->whereKeyNot($user->id)->delete(); // an unfinished sign-up with it
-        $user->forceFill(['email' => $email, 'email_verified_at' => now()])->save();
+        $old = $user->email;
+        // A new remember token logs out "remember me" in other browsers
+        $user->forceFill(['email' => $email, 'email_verified_at' => now(), 'remember_token' => Str::random(60)])->save();
         $request->session()->forget('email_change');
+        try {
+            Notification::route('mail', $old)->notify(new EmailChanged($user->first_name, $email));
+        } catch (Throwable $e) {
+            report($e);
+        }
 
         return to_route('settings')->with('status', "Your email is now {$email}.");
     }
@@ -137,6 +149,7 @@ class SettingsController extends Controller
         ], ['current_password.*' => 'Your current password is not correct.', 'password.confirmed' => 'The new passwords do not match.']);
 
         $user->forceFill(['password' => $data['password']])->save(); // other browsers are logged out (authenticateSessions)
+        Notify::passwordChanged($user, $hadPassword);
 
         return to_route('settings', ['tab' => 'security'])->with('status', $hadPassword
             ? 'Your password was changed. Any other browser where you were logged in has been logged out.'

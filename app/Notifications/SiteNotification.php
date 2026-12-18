@@ -3,15 +3,20 @@
 namespace App\Notifications;
 
 use App\Models\User;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
  * Every notice on the site has this shape: "<strong>Ali Khan</strong> submitted “Design” for your review", a link and an icon.
  * It is also emailed when the person wants emails of its group (see User::EMAIL_GROUPS). Built by App\Support\Notify.
+ * The notice on the site is saved at once; the email waits in the queue when QUEUE_CONNECTION=database (see routes/console.php).
  */
-class SiteNotification extends Notification
+class SiteNotification extends Notification implements ShouldQueue
 {
+    use Queueable;
+
     /**
      * @param  string|null  $group  email group; "account" is always emailed, null never
      * @param  string  $url  a path on this site, e.g. /workspace/4
@@ -26,7 +31,15 @@ class SiteNotification extends Notification
         public readonly string $action,
         public readonly bool $green = false,
         public readonly ?string $key = null,
-    ) {}
+    ) {
+        $this->afterCommit();
+    }
+
+    /** The site notice never waits: the header count and the one-notice-per-chat rule need it at once. */
+    public function viaConnections(): array
+    {
+        return ['database' => 'sync'];
+    }
 
     public function via(User $notifiable): array
     {

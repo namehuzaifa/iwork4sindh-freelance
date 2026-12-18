@@ -19,6 +19,7 @@ class ContractEvent extends Model
         'files' => ['bi-paperclip', false],
         'ended' => ['bi-flag-fill', false],
         'review' => ['bi-star', false],
+        'cancelled' => ['bi-x-octagon', false],
     ];
 
     protected $fillable = ['type', 'data'];
@@ -47,6 +48,7 @@ class ContractEvent extends Model
             'files' => "{$who} shared {$count} ".($count === 1 ? 'file' : 'files'),
             'ended' => "{$who} ended the contract",
             'review' => "{$who} left feedback",
+            'cancelled' => 'The iWork4Sindh team cancelled the contract',
             default => $who,
         };
     }

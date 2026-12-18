@@ -7,6 +7,7 @@ use App\Models\EmailOtp;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -37,6 +38,7 @@ class OtpService
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         EmailOtp::updateOrCreate(['user_id' => $user->id], [
             'purpose' => $purpose,
+            'target' => Str::lower($to),
             'code_hash' => $this->hash($code),
             'attempts' => 0,
             'expires_at' => now()->addMinutes(config('marketplace.otp.expires_minutes')),
@@ -54,11 +56,14 @@ class OtpService
         return 'sent';
     }
 
-    /** @return string ok | wrong | expired | locked */
-    public function verify(User $user, string $code, string $purpose = 'signup'): string
+    /**
+     * @param  string|null  $to  for a new email: the address the code must have been sent to
+     * @return string ok | wrong | expired | locked
+     */
+    public function verify(User $user, string $code, string $purpose = 'signup', ?string $to = null): string
     {
         $otp = $user->emailOtp()->first();
-        if (! $otp || $otp->purpose !== $purpose || $otp->expires_at->isPast()) {
+        if (! $otp || $otp->purpose !== $purpose || $otp->expires_at->isPast() || ($to !== null && $otp->target !== Str::lower($to))) {
             return 'expired';
         }
 

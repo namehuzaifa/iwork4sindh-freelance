@@ -107,10 +107,31 @@ class Notify
             "sent you a message about “{$conversation->project->title}”", self::path('messages.show', $conversation->id), 'Reply', key: $key));
     }
 
+    public static function contractCancelled(Contract $contract, string $reason): void
+    {
+        foreach ([$contract->client, $contract->freelancer] as $party) {
+            self::send($party, new SiteNotification('account', 'bi-x-octagon', null,
+                "The iWork4Sindh team cancelled the contract for “{$contract->title}”. Reason: {$reason}", self::path('contracts.show', $contract->id), 'Open workspace'));
+        }
+    }
+
+    public static function reviewHidden(Review $review, string $reason): void
+    {
+        self::send($review->reviewer, new SiteNotification('account', 'bi-eye-slash', null,
+            "Your review for “{$review->contract->title}” was hidden from profiles by the iWork4Sindh team. Reason: {$reason}", self::path('contracts.show', $review->contract_id), 'Open workspace'));
+    }
+
     public static function projectRemoved(Project $project, string $reason): void
     {
         self::send($project->client, new SiteNotification('account', 'bi-exclamation-triangle', null,
             "Your project “{$project->title}” was removed by the iWork4Sindh team. Reason: {$reason}", self::path('projects.show', $project), 'View project'));
+    }
+
+    /** A security notice: the owner notices a change they did not make. */
+    public static function passwordChanged(User $user, bool $hadPassword): void
+    {
+        self::send($user, new SiteNotification('account', 'bi-shield-lock', null,
+            ($hadPassword ? 'Your password was changed' : 'A password was set on your account').'. If this was not you, contact support right away', self::path('contact'), 'Contact support'));
     }
 
     public static function welcome(User $user): void

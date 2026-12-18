@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\ContactMessage;
+use App\Models\Contract;
 use App\Models\Project;
+use App\Models\Proposal;
+use App\Models\Review;
 use App\Models\Skill;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -32,12 +35,16 @@ class DashboardController extends Controller
             'openProjects' => Project::open()->count(),
             'newProjects' => Project::where('created_at', '>=', today()->subDays(self::DAYS - 1))->count(),
             'allProjects' => Project::count(),
+            'activeContracts' => Contract::where('status', Contract::ACTIVE)->count(),
+            'endedContracts' => Contract::where('status', '!=', Contract::ACTIVE)->count(),
+            'newProposals' => Proposal::where('created_at', '>=', today()->subDays(self::DAYS - 1))->count(),
             'latestProjects' => Project::with('client.clientProfile')->latest('id')->limit(5)->get(),
             'todo' => [
                 ['New messages', ContactMessage::where('status', 'new')->count(), 'bi-envelope', route('admin.messages.index', ['status' => 'new'])],
                 ['Skills to review', Skill::where('is_approved', false)->count(), 'bi-stars', route('admin.skills.index')],
                 ['Emails not verified', User::whereNull('email_verified_at')->count(), 'bi-envelope-exclamation', route('admin.users.index', ['status' => 'unverified'])],
                 ['Suspended accounts', User::where('status', 'suspended')->count(), 'bi-slash-circle', route('admin.users.index', ['status' => 'suspended'])],
+                ['1–2 star reviews in 30 days', Review::visible()->where('rating', '<=', 2)->where('created_at', '>=', today()->subDays(self::DAYS - 1))->count(), 'bi-star-half', route('admin.reviews.index', ['rating' => 'low', 'state' => 'visible'])],
             ],
             'categories' => Category::withCount('freelancers')->orderByDesc('freelancers_count')->orderBy('name')->get(),
             'latestUsers' => User::with(['freelancerProfile', 'clientProfile'])->latest('id')->limit(6)->get(),

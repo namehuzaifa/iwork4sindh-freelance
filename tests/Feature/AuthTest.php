@@ -116,6 +116,24 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_one_account_is_limited_even_from_many_addresses(): void
+    {
+        $user = User::factory()->create();
+        foreach (range(1, 10) as $i) { // each try from another address, the email written in another way
+            $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$i}"])
+                ->post('/login', ['login' => $i % 2 ? " {$user->email}" : ucfirst($user->email), 'password' => "wrong{$i}"])->assertSessionHasErrors('login');
+        }
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99'])
+            ->post('/login', ['login' => strtoupper($user->email), 'password' => 'secret123'])->assertSessionHasErrors('login');
+        $this->assertStringStartsWith('Too many tries.', session('errors')->first('login'));
+        $this->assertGuest();
+
+        // Another account from the same addresses is not affected
+        $other = User::factory()->create();
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99'])
+            ->post('/login', ['login' => $other->email, 'password' => 'secret123'])->assertRedirect('/dashboard');
+    }
+
     public function test_suspended_people_cannot_log_in_and_are_logged_out(): void
     {
         $user = User::factory()->ready()->create();

@@ -42,7 +42,7 @@ class PublicProfileController extends Controller
 
     private function reviews(User $user): Collection
     {
-        return $user->reviewsReceived()->with(['contract', 'reviewer.clientProfile'])->latest()->latest('id')->limit(20)->get();
+        return $user->reviewsReceived()->visible()->with(['contract', 'reviewer.clientProfile'])->latest()->latest('id')->limit(20)->get();
     }
 
     /** The client's open projects, each with a note when the freelancer is already invited or applied. */

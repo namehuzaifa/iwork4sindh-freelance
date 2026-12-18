@@ -16,8 +16,8 @@
   @foreach ([
     ['bi-people', $total, 'All users', number_format($freelancers).' '.Str::plural('freelancer', $freelancers).' · '.number_format($clients).' '.Str::plural('client', $clients)],
     ['bi-person-plus', $recent, 'New users in 30 days', ($difference > 0 ? '+' : '').number_format($difference).' vs previous 30 days'],
-    ['bi-megaphone', $openProjects, 'Open projects', number_format($newProjects).' new in 30 days'],
-    ['bi-collection', $allProjects, 'All projects', null],
+    ['bi-megaphone', $openProjects, 'Open projects', number_format($newProjects).' new in 30 days · '.number_format($allProjects).' in all'],
+    ['bi-kanban', $activeContracts, 'Contracts in progress', number_format($endedContracts).' ended · '.number_format($newProposals).' '.Str::plural('proposal', $newProposals).' in 30 days'],
   ] as [$icon, $value, $label, $note])
     <div class="card kpi"><span class="icon-box"><i class="bi {{ $icon }}"></i></span><div><strong>{{ number_format($value) }}</strong><span>{{ $label }}</span>@if ($note)<span class="adm-delta">{{ $note }}</span>@endif</div></div>
   @endforeach

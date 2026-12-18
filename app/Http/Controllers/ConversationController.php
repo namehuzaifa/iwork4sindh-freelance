@@ -59,6 +59,8 @@ class ConversationController extends Controller
             }
             if ($request->hasFile('file') && ! $conversation->contract) {
                 $v->errors()->add('file', 'Files can be shared once a contract has started.');
+            } elseif ($request->hasFile('file') && ! $conversation->contract->isActive()) {
+                $v->errors()->add('file', 'This contract has ended, so files can no longer be shared.');
             }
         });
         $data = $validator->validate();

@@ -1,8 +1,22 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+/*
+ * Jobs that run on their own. On the server one cron line starts them every minute:
+ *   * * * * * cd /path/to/site && php artisan schedule:run >> /dev/null 2>&1
+ */
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
+
+// Emails waiting in the queue (QUEUE_CONNECTION=database). The cron job sends them, so no worker process is needed.
+Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3 --backoff=60')
+    ->everyMinute()->withoutOverlapping(5)->when(fn () => config('queue.default') === 'database');
+
+// Daily clean-up
+Schedule::command('model:prune')->daily();                       // email codes a day after they expire (EmailOtp)
+Schedule::command('auth:clear-resets')->daily();                 // expired password reset links
+Schedule::command('queue:prune-failed --hours=720')->daily();    // failed emails after 30 days
+Schedule::call(fn () => DB::table('notifications')->whereNotNull('read_at')->where('created_at', '<', now()->subMonths(6))->delete())
+    ->daily()->name('prune-read-notifications');                 // read notices after 6 months
+Schedule::call(fn () => DB::table('cache')->where('expiration', '<', now()->timestamp)->delete())
+    ->daily()->name('prune-expired-cache')->when(fn () => config('cache.default') === 'database');

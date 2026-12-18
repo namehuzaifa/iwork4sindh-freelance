@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminActivity;
+use App\Models\Contract;
 use App\Models\Country;
 use App\Models\FreelancerProfile;
 use App\Models\User;
@@ -33,6 +34,7 @@ class UserController extends Controller
 
         return view('admin.users.show', [
             'user' => $user,
+            'contracts' => Contract::of($user)->selectRaw("count(*) as total, sum(status = 'active') as active")->first(),
             'history' => AdminActivity::with('admin')->whereMorphedTo('subject', $user)->latest('id')->limit(20)->get(),
         ]);
     }

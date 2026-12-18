@@ -33,8 +33,10 @@ class LoginController extends Controller
         $login = Str::lower(trim($data['login']));
         $key = 'login:'.$login.'|'.$request->ip();
         $ipKey = 'login-ip:'.$request->ip();
-        if (RateLimiter::tooManyAttempts($key, 5) || RateLimiter::tooManyAttempts($ipKey, 30)) {
-            $seconds = max(RateLimiter::availableIn($key), RateLimiter::availableIn($ipKey), 1);
+        // Per account too, whatever the address: guessing one password from many addresses stops after 10 tries
+        $accountKey = 'login-account:'.(str_contains($login, '@') ? $login : (Phone::normalize($login, ($data['phone_country'] ?? null) ?: 'PK') ?? $login));
+        if (RateLimiter::tooManyAttempts($key, 5) || RateLimiter::tooManyAttempts($ipKey, 30) || RateLimiter::tooManyAttempts($accountKey, 10)) {
+            $seconds = max(RateLimiter::availableIn($key), RateLimiter::availableIn($ipKey), RateLimiter::availableIn($accountKey), 1);
             throw ValidationException::withMessages(['login' => "Too many tries. Please wait {$seconds} seconds and try again."]);
         }
 
@@ -43,6 +45,7 @@ class LoginController extends Controller
         if ($matches === []) {
             RateLimiter::hit($key, 60);
             RateLimiter::hit($ipKey, 300);
+            RateLimiter::hit($accountKey, 900);
             throw ValidationException::withMessages(['login' => 'The email/phone or password is not correct.']);
         }
         if (count($matches) > 1) {
@@ -51,6 +54,7 @@ class LoginController extends Controller
 
         $user = $matches[0];
         RateLimiter::clear($key);
+        RateLimiter::clear($accountKey);
 
         if ($user->isSuspended()) {
             throw ValidationException::withMessages(['login' => 'Your account has been suspended. Please contact support.']);

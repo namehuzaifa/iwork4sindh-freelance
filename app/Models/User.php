@@ -143,7 +143,7 @@ class User extends Authenticatable
     public function ratingSummary(): array
     {
         return once(function () {
-            $row = $this->reviewsReceived()->selectRaw('avg(rating) as average, count(*) as total')->first();
+            $row = $this->reviewsReceived()->visible()->selectRaw('avg(rating) as average, count(*) as total')->first();
 
             return [round((float) $row->average, 1), (int) $row->total];
         });

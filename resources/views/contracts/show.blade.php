@@ -24,6 +24,10 @@
     @if (session('error'))<x-note icon="bi-exclamation-circle" warn>{{ session('error') }}</x-note>@endif
     @if ($active && $fixed && $total && $done === $total)
       <x-note icon="bi-trophy">All milestones are approved. When you are both happy, end the contract and leave feedback. <button class="btn btn-soft btn-sm mt-2" type="button" data-modal-open="endModal">End contract</button></x-note>
+    @elseif ($contract->cancel_reason)
+      <x-note icon="bi-x-octagon" warn>The iWork4Sindh team cancelled this contract on {{ $contract->ended_at?->format('j M Y') }}. Reason: {{ $contract->cancel_reason }}
+        @unless ($myReview)<br><button class="btn btn-soft btn-sm mt-2" type="button" data-modal-open="reviewModal"><i class="bi bi-star"></i>Leave feedback for {{ $other->display_name }}</button>@endunless
+      </x-note>
     @elseif (! $active)
       <x-note icon="bi-flag">This contract ended on {{ $contract->ended_at?->format('j M Y') }}{{ $contract->endedBy ? ' ('.($contract->endedBy->is($me) ? 'by you' : 'by '.$contract->endedBy->display_name).')' : '' }}. You can still read everything here.
         @unless ($myReview)<button class="btn btn-soft btn-sm mt-2" type="button" data-modal-open="reviewModal"><i class="bi bi-star"></i>Leave feedback for {{ $other->display_name }}</button>@endunless
@@ -152,7 +156,7 @@
         @if ($contract->reviews->isNotEmpty())
           <div class="card"><h2 class="card-title tag-title">Feedback</h2>
             @foreach ($contract->reviews as $review)
-              <div class="fl-review"><div class="fl-review__meta"><x-stars :rating="$review->rating" /><b>{{ $review->rating }}.0</b><span>{{ $review->reviewer->is($me) ? 'Your feedback' : 'From '.$review->reviewer->display_name }}</span></div>@if ($review->comment)<p class="break-anywhere">“{{ $review->comment }}”</p>@endif</div>
+              <div class="fl-review"><div class="fl-review__meta"><x-stars :rating="$review->rating" /><b>{{ $review->rating }}.0</b><span>{{ $review->reviewer->is($me) ? 'Your feedback' : 'From '.$review->reviewer->display_name }}</span>@if ($review->isHidden())<span><i class="bi bi-eye-slash"></i> Hidden from profiles by the iWork4Sindh team</span>@endif</div>@if ($review->comment)<p class="break-anywhere">“{{ $review->comment }}”</p>@endif</div>
             @endforeach
           </div>
         @endif

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\OtpMail;
 use App\Models\Conversation;
 use App\Models\User;
+use App\Notifications\EmailChanged;
 use App\Notifications\SiteNotification;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -46,7 +47,8 @@ class SettingsTest extends TestCase
     public function test_the_email_changes_only_with_a_code_from_the_new_address(): void
     {
         Mail::fake();
-        $user = User::factory()->ready()->create(['email' => 'old@example.com']);
+        Notification::fake();
+        $user = User::factory()->ready()->create(['email' => 'old@example.com', 'remember_token' => 'old-token']);
         User::factory()->create(['email' => 'taken@example.com']);
 
         $this->browser($user)->post('/settings/email', ['email' => 'new@example.com', 'current_password' => 'wrong-pass1'])->assertSessionHasErrorsIn('email', 'current_password');
@@ -67,6 +69,31 @@ class SettingsTest extends TestCase
         $this->post('/settings/email/confirm', ['code' => $code])->assertSessionHas('status', 'Your email is now new@example.com.');
         $this->assertSame('new@example.com', $user->fresh()->email);
         $this->assertNull(session('email_change'));
+
+        // The old address hears of it, and "remember me" in other browsers ends
+        Notification::assertSentOnDemand(EmailChanged::class, fn ($n, $channels, $to) => $to->routes['mail'] === 'old@example.com' && $n->newEmail === 'new@example.com');
+        $this->assertNotSame('old-token', $user->fresh()->remember_token);
+    }
+
+    public function test_a_code_for_one_address_cannot_confirm_another(): void
+    {
+        Mail::fake();
+        $user = User::factory()->ready()->create(['email' => 'old@example.com']);
+
+        // Browser 1 asks for one address, browser 2 a minute later for another
+        $this->browser($user)->post('/settings/email', ['email' => 'first@example.com', 'current_password' => 'secret123'])->assertSessionHas('status');
+        $this->travel(2)->minutes();
+        $this->browser($user)->post('/settings/email', ['email' => 'second@example.com', 'current_password' => 'secret123'])->assertSessionHas('status');
+        $code = $this->codeSentTo('second@example.com', 'email');
+
+        // The code proves second@, so it cannot make first@ the account's email
+        $this->browser($user)->withSession(['email_change' => 'first@example.com'])
+            ->post('/settings/email/confirm', ['code' => $code])->assertSessionHasErrorsIn('emailCode', 'code');
+        $this->assertSame('old@example.com', $user->fresh()->email);
+
+        $this->browser($user)->withSession(['email_change' => 'second@example.com'])
+            ->post('/settings/email/confirm', ['code' => $code])->assertSessionHas('status');
+        $this->assertSame('second@example.com', $user->fresh()->email);
     }
 
     public function test_a_code_only_works_for_what_it_was_sent_for(): void
@@ -93,12 +120,14 @@ class SettingsTest extends TestCase
         $this->put('/settings/password', ['current_password' => 'secret123', 'password' => 'newpass123', 'password_confirmation' => 'newpass123'])
             ->assertRedirect('/settings?tab=security');
         $this->assertTrue(Hash::check('newpass123', $user->fresh()->password));
+        $this->assertStringContainsString('Your password was changed', $user->notifications()->sole()->data['text']);
 
         // A Google-only account sets a password without a current one
         $google = User::factory()->ready()->create(['password' => null, 'google_id' => '123']);
         $this->browser($google)->get('/settings?tab=security')->assertSee('Set a password');
         $this->put('/settings/password', ['password' => 'newpass123', 'password_confirmation' => 'newpass123'])->assertSessionHas('status');
         $this->assertTrue(Hash::check('newpass123', $google->fresh()->password));
+        $this->assertStringContainsString('A password was set on your account', $google->notifications()->sole()->data['text']);
     }
 
     public function test_two_step_login(): void

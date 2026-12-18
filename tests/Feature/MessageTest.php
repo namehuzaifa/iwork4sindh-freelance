@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Events\MessageSent;
+use App\Models\Contract;
 use App\Models\ContractFile;
 use App\Models\Conversation;
 use App\Models\User;
@@ -62,6 +63,14 @@ class MessageTest extends TestCase
         $this->get("/workspace/{$contract->id}?tab=files")->assertSee('mockup.png');
         $this->postJson("/messages/{$chat->id}", ['file' => UploadedFile::fake()->create('setup.exe', 10)])->assertStatus(422);
         $this->browser($contract->client)->get($file->url)->assertOk();
+
+        // Once the contract ends the chat stays open for words, not for files
+        $contract->forceFill(['status' => Contract::COMPLETED, 'ended_at' => now()])->save();
+        $this->browser($contract->freelancer)->get("/messages/{$chat->id}")->assertOk()->assertDontSee('Attach a file');
+        $this->postJson("/messages/{$chat->id}", ['file' => UploadedFile::fake()->create('late.png', 10, 'image/png')])
+            ->assertStatus(422)->assertJsonPath('errors.file.0', 'This contract has ended, so files can no longer be shared.');
+        $this->postJson("/messages/{$chat->id}", ['body' => 'Thank you for the work!'])->assertOk();
+        $this->assertSame(1, ContractFile::count());
     }
 
     public function test_chats_are_private(): void

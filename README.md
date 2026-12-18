@@ -64,16 +64,59 @@ Users and admins are separate: two tables, two logins (`web` and `admin` guards)
 | 8 | Project workspace: milestones, files, activity, ending a contract with feedback | Done |
 | 9 | Messages, live with Pusher | Done |
 | 10 | Notifications (on the site and by email), settings, two-step login, reviews on profiles | Done |
-| 11 | Remaining admin screens, launch | Next |
+| 11 | Admin contracts and reviews, security review, launch preparation | Done. Going live needs the server details |
+
+The admin panel has a screen for each part of the site: users, projects, contracts (a super admin can read a contract's chat to settle a complaint; each read is logged), reviews (hide one with a reason), categories, skills, contact messages, admins and the activity log. Moderators see everything except admins, the activity log, the users export and chats.
 
 The platform does not handle payments: an offer and its contract only record the agreed amount, and "earnings" on the freelancer dashboard are the milestones clients approved.
 
-## Before launch
+## Going live
 
-- `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` set to the real HTTPS address, `SESSION_SECURE_COOKIE=true`
-- Real SMTP settings, and the domain added in Google Cloud console
-- Do not run `DemoSeeder`
+Any host with PHP 8.3+, MySQL 8 and SSH works: a VPS, or shared hosting (cPanel) that allows Composer and a cron job. Point the domain's web root at the `public` folder, never at the project folder.
+
+```sh
+git clone https://github.com/namehuzaifa/iwork4sindh-freelance.git && cd iwork4sindh-freelance
+composer install --no-dev --optimize-autoloader
+cp .env.example .env && php artisan key:generate      # then fill in .env, see below
+php artisan migrate --force
+php artisan db:seed --force                           # categories, skills, countries and cities (not DemoSeeder)
+php artisan storage:link
+php artisan admin:create "Your Name" you@example.com  # prints the admin password once
+php artisan optimize
+php artisan launch:check                              # lists anything still missing
+```
+
+In `.env`:
+
+- `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://your-domain`, `SESSION_SECURE_COOKIE=true`
+- `DB_` lines for the live database
+- `MAIL_MAILER=smtp` with the mail server's host, port, username and password, and `MAIL_FROM_ADDRESS` on your domain
+- `QUEUE_CONNECTION=database`, so pages do not wait for the mail server
+- `GOOGLE_CLIENT_ID`, with the live address added in Google Cloud console under Authorized JavaScript origins
+- The `PUSHER_` keys and `BROADCAST_CONNECTION=pusher` for instant chat (optional)
+- `TRUSTED_PROXIES` only when the site sits behind Cloudflare or a load balancer: its addresses, or `*`. Without it the limits on logins and forms count every visitor as the proxy
+
+One cron job, every minute, sends queued emails and runs the daily clean-up (old email codes, read notices after 6 months):
+
+```
+* * * * * cd /path/to/iwork4sindh-freelance && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Also:
+
+- The web server needs to write to `storage` and `bootstrap/cache`
 - PHP upload limits: `upload_max_filesize` at least 25M and `post_max_size` at least 32M (project, proposal, workspace and chat attachments)
-- Pusher keys for instant chat (see Live chat above)
-- Update the exchange rates (`pkr`) in `config/marketplace.php` now and then. They are only used to compare amounts in different currencies: the budget filter of Find Work, the rate filter and sorting of Find Talent
-- Settle the rights of the hero photo (see `freelance/assets/images/home/CREDITS.txt`)
+- HTTPS certificate (Let's Encrypt is free). On HTTPS the site tells browsers to use it for a year (`Strict-Transport-Security`)
+- Back up the database and `storage/app` every day
+- Never run `DemoSeeder` on the live site: its accounts share a public password
+
+To update the live site later:
+
+```sh
+git pull && composer install --no-dev --optimize-autoloader && php artisan migrate --force && php artisan optimize
+```
+
+Now and then:
+
+- Update the exchange rates (`pkr`) in `config/marketplace.php`. They are only used to compare amounts in different currencies: the budget filter of Find Work, the rate filter and sorting of Find Talent
+- Settle the rights of the hero photo before launch (see `freelance/assets/images/home/CREDITS.txt`)

@@ -60,20 +60,26 @@ class Milestone extends Model
         return Money::format($this->amount, $this->contract->currency);
     }
 
+    /** Left undone because the contract ended before it was approved. */
+    public function isStopped(): bool
+    {
+        return $this->status !== self::APPROVED && ! $this->contract->isActive();
+    }
+
     public function getStatusLabelAttribute(): string
     {
-        return self::STATUSES[$this->status][0] ?? '';
+        return $this->isStopped() ? 'Not finished' : (self::STATUSES[$this->status][0] ?? '');
     }
 
     public function getStatusClassAttribute(): string
     {
-        return self::STATUSES[$this->status][1] ?? 'draft';
+        return $this->isStopped() ? 'draft' : (self::STATUSES[$this->status][1] ?? 'draft');
     }
 
     /** Submitted work reads differently for the two sides. */
     public function labelFor(User $viewer): string
     {
-        if ($this->status === self::SUBMITTED) {
+        if ($this->status === self::SUBMITTED && ! $this->isStopped()) {
             return $viewer->id === $this->contract->client_id ? 'Awaiting your review' : 'Submitted · in review';
         }
 

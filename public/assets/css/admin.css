@@ -135,3 +135,21 @@
 .adm-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 1280px) { .adm-grid--3 { grid-template-columns: minmax(0, 1fr); } }
 .dash__head > .row { flex-wrap: wrap; }
+
+/* ---------- Contracts and reviews ---------- */
+.adm-alert:not(.adm-alert--ok):not(.adm-alert--bad) { background: var(--primary-50); color: var(--primary-700); }
+.adm-file { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--gray-100); font-size: var(--fs-sm); }
+.adm-file:last-child { border-bottom: 0; }
+.adm-file > i { font-size: 1.2rem; color: var(--gray-500); }
+.adm-file a { overflow-wrap: anywhere; }
+.adm-file small { display: block; color: var(--gray-500); }
+.adm-review { padding: 12px 0; border-bottom: 1px solid var(--gray-100); font-size: var(--fs-sm); }
+.adm-review:first-of-type { padding-top: 0; }
+.adm-review:last-child { border-bottom: 0; padding-bottom: 0; }
+.adm-review p { margin-top: 6px; overflow-wrap: anywhere; }
+.adm-chat { padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--gray-200); border-radius: var(--r-md); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.adm-chat--client { background: var(--gray-50); }
+.adm-chat strong { display: flex; justify-content: space-between; gap: 10px; color: var(--gray-900); margin-bottom: 4px; }
+.adm-chat time { font-weight: 400; font-size: var(--fs-xs); color: var(--gray-500); white-space: nowrap; }
+.adm-chat--note { display: flex; gap: 8px; align-items: baseline; border-style: dashed; color: var(--gray-600); }
+.adm-chat--note time { margin-left: auto; }

@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /** The notifications page. Opening a notice marks it read; see App\Support\Notify for what creates them. */
@@ -24,7 +23,7 @@ class NotificationController extends Controller
         $url = (string) ($notification->data['url'] ?? '');
 
         // Only a path on this site: the link is ours, but never send anyone elsewhere from here
-        return redirect(Str::startsWith($url, '/') && ! Str::startsWith($url, '//') ? $url : route('dashboard'));
+        return redirect(preg_match('#^/(?![/\\\\])#', $url) ? $url : route('dashboard')); // not //host or /\host
     }
 
     public function readAll(Request $request): RedirectResponse

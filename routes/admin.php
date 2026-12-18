@@ -7,9 +7,11 @@ use App\Http\Controllers\Admin\ActivityController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ContractController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\ProjectController;
+use App\Http\Controllers\Admin\ReviewController;
 use App\Http\Controllers\Admin\SkillController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +37,15 @@ Route::middleware(['auth:admin', 'admin.active'])->group(function () {
     Route::post('/projects/{project}/remove', [ProjectController::class, 'remove'])->name('projects.remove');
     Route::post('/projects/{project}/restore', [ProjectController::class, 'restore'])->name('projects.restore');
     Route::post('/projects/{project}/feature', [ProjectController::class, 'feature'])->name('projects.feature');
+
+    Route::get('/contracts', [ContractController::class, 'index'])->name('contracts.index');
+    Route::get('/contracts/{contract}', [ContractController::class, 'show'])->name('contracts.show');
+    Route::get('/contracts/{contract}/messages', [ContractController::class, 'messages'])->middleware('admin.active:super')->name('contracts.messages');
+    Route::post('/contracts/{contract}/cancel', [ContractController::class, 'cancel'])->name('contracts.cancel');
+
+    Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
+    Route::post('/reviews/{review}/hide', [ReviewController::class, 'hide'])->name('reviews.hide');
+    Route::post('/reviews/{review}/restore', [ReviewController::class, 'restore'])->name('reviews.restore');
 
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
     Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');

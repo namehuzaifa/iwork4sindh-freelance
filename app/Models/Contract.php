@@ -53,7 +53,7 @@ class Contract extends Model
 
     public function milestones(): HasMany
     {
-        return $this->hasMany(Milestone::class)->orderBy('position');
+        return $this->hasMany(Milestone::class)->orderBy('position')->chaperone(); // each milestone knows its contract without a query
     }
 
     public function files(): HasMany
@@ -102,6 +102,13 @@ class Contract extends Model
         $event = $this->events()->make(['type' => $type, 'data' => $data ?: null]);
         $event->user_id = $user?->id;
         $event->save();
+    }
+
+    /** An admin stops the contract, e.g. after a dispute or abuse. Both sides can still leave feedback. */
+    public function cancel(string $reason): void
+    {
+        $this->forceFill(['status' => self::CANCELLED, 'ended_at' => now(), 'ended_by' => null, 'cancel_reason' => $reason])->save();
+        $this->record('cancelled', null);
     }
 
     /** Either side ends the contract. Feedback is saved separately. */

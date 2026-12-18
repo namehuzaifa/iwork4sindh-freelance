@@ -28,6 +28,7 @@ use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\SavedProjectController;
 use App\Http\Controllers\SavedTalentController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TalentController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +43,8 @@ Route::post('/contact', [ContactController::class, 'store'])->middleware('thrott
 Route::view('/faq', 'pages.faq')->name('faq');
 Route::view('/privacy', 'pages.privacy')->name('privacy');
 Route::view('/terms', 'pages.terms')->name('terms');
+Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
+Route::get('/sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
 Route::get('/locations/{country}/cities', [LocationController::class, 'cities'])->name('locations.cities');
 Route::get('/freelancers/{slug}', [PublicProfileController::class, 'freelancer'])->name('freelancers.show');
 Route::get('/clients/{slug}', [PublicProfileController::class, 'client'])->name('clients.show');
