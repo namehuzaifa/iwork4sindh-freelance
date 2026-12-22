@@ -2,7 +2,10 @@
 
 namespace App\Support;
 
+use App\Models\Admin;
+use App\Models\ContactMessage;
 use App\Models\Contract;
+use App\Models\ContractReport;
 use App\Models\Conversation;
 use App\Models\Invitation;
 use App\Models\Message;
@@ -12,6 +15,7 @@ use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\Review;
 use App\Models\User;
+use App\Notifications\AdminNotification;
 use App\Notifications\SiteNotification;
 use Illuminate\Support\Str;
 use Throwable;
@@ -135,6 +139,26 @@ class Notify
             ($hadPassword ? 'Your password was changed' : 'A password was set on your account').'. If this was not you, contact support right away', self::path('contact'), 'Contact support'));
     }
 
+    /** The person who reported a problem gets the team's answer. Always emailed: it is about their account. */
+    public static function reportResolved(ContractReport $report): void
+    {
+        self::send($report->reporter, new SiteNotification('account', 'bi-shield-check', null,
+            "The iWork4Sindh team answered your report on “{$report->contract->title}”: ".Str::limit((string) $report->admin_note, 200), self::path('contracts.show', $report->contract_id), 'Read the answer', green: true));
+    }
+
+    /** Every active admin: on the bell and by email, so a report is seen quickly. */
+    public static function reportReceived(ContractReport $report): void
+    {
+        self::admins(new AdminNotification('bi-flag', $report->reporter->display_name,
+            "reported {$report->reported->display_name} on “{$report->contract->title}”: {$report->reason_label}", self::path('admin.reports.show', $report->id), 'Open report', email: true));
+    }
+
+    /** On the admin bell only. */
+    public static function contactMessage(ContactMessage $message): void
+    {
+        self::admins(new AdminNotification('bi-envelope', $message->name, "sent a message: “{$message->subject}”", self::path('admin.messages.show', $message->id), 'Read message'));
+    }
+
     public static function welcome(User $user): void
     {
         self::send($user, new SiteNotification(null, 'bi-stars', null, 'Welcome to iWork4Sindh Freelancing!', self::path('guide'), 'How it works', green: true));
@@ -149,6 +173,17 @@ class Notify
             $user->notify($notification);
         } catch (Throwable $e) {
             report($e); // e.g. the mail server is down: the notice is saved, the action goes on
+        }
+    }
+
+    private static function admins(AdminNotification $notification): void
+    {
+        foreach (Admin::where('is_active', true)->get() as $admin) {
+            try {
+                $admin->notify($notification);
+            } catch (Throwable $e) {
+                report($e);
+            }
         }
     }
 

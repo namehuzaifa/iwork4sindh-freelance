@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\ContactMessage;
 use App\Models\Contract;
+use App\Models\ContractReport;
 use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\Review;
@@ -40,6 +41,8 @@ class DashboardController extends Controller
             'newProposals' => Proposal::where('created_at', '>=', today()->subDays(self::DAYS - 1))->count(),
             'latestProjects' => Project::with('client.clientProfile')->latest('id')->limit(5)->get(),
             'todo' => [
+                ['New reports on contracts', ContractReport::where('status', ContractReport::NEW)->count(), 'bi-shield-exclamation', route('admin.reports.index', ['status' => ContractReport::NEW])],
+                ['Reports under review', ContractReport::where('status', ContractReport::REVIEWING)->count(), 'bi-hourglass-split', route('admin.reports.index', ['status' => ContractReport::REVIEWING])],
                 ['New messages', ContactMessage::where('status', 'new')->count(), 'bi-envelope', route('admin.messages.index', ['status' => 'new'])],
                 ['Skills to review', Skill::where('is_approved', false)->count(), 'bi-stars', route('admin.skills.index')],
                 ['Emails not verified', User::whereNull('email_verified_at')->count(), 'bi-envelope-exclamation', route('admin.users.index', ['status' => 'unverified'])],

@@ -15,12 +15,12 @@ class FreelancerProfile extends Model
 
     protected $fillable = [
         'category_id', 'title', 'experience_level', 'overview', 'hourly_rate', 'rate_currency',
-        'availability', 'online_schedule', 'photo_path',
+        'availability', 'away_until', 'online_schedule', 'photo_path',
     ];
 
     protected function casts(): array
     {
-        return ['online_schedule' => 'array', 'hourly_rate' => 'float', 'strength' => 'integer'];
+        return ['online_schedule' => 'array', 'hourly_rate' => 'float', 'strength' => 'integer', 'away_until' => 'date'];
     }
 
     public function user(): BelongsTo
@@ -78,7 +78,25 @@ class FreelancerProfile extends Model
 
     public function getAvailabilityLabelAttribute(): string
     {
+        if ($this->isAway() && $this->away_until?->isFuture()) {
+            return 'Not available until '.$this->away_until->format('j M Y');
+        }
+
         return config("marketplace.availability.{$this->availability}", '');
+    }
+
+    /** "Not available right now": no green dot, and listed after available freelancers. */
+    public function isAway(): bool
+    {
+        return $this->availability === 'unavailable';
+    }
+
+    /** The freelancer's own clock, when they gave their usual online hours: "3:45 PM". */
+    public function getLocalTimeAttribute(): ?string
+    {
+        $zone = $this->online_schedule['timezone'] ?? null;
+
+        return $zone && in_array($zone, timezone_identifiers_list(\DateTimeZone::ALL_WITH_BC), true) ? now($zone)->format('g:i A') : null;
     }
 
     public function getLevelLabelAttribute(): string

@@ -58,7 +58,7 @@ class FreelancerProfileController extends Controller
         $photo = $request->hasFile('photo') ? $this->images->put($request->file('photo'), 'avatars', 512) : null;
 
         DB::transaction(function () use ($user, $data, $photo) {
-            $user->update(['country_code' => $data['country_code'], 'city' => $data['city']]);
+            $user->forceFill(['country_code' => $data['country_code'], 'city' => $data['city'], 'show_online' => $data['show_online'] ?? true])->save();
             $profile = $user->freelancerProfile()->create($this->introColumns($data) + [
                 'overview' => $data['overview'],
                 'photo_path' => $photo,
@@ -88,7 +88,7 @@ class FreelancerProfileController extends Controller
         $data = $request->validate(ProfileRules::category() + ProfileRules::intro(), [], ProfileRules::names());
 
         DB::transaction(function () use ($profile, $data) {
-            $profile->user->update(['country_code' => $data['country_code'], 'city' => $data['city']]);
+            $profile->user->forceFill(['country_code' => $data['country_code'], 'city' => $data['city'], 'show_online' => $data['show_online'] ?? true])->save();
             $profile->update($this->introColumns($data));
         });
 
@@ -142,6 +142,7 @@ class FreelancerProfileController extends Controller
             'hourly_rate' => $data['hourly_rate'],
             'rate_currency' => $data['rate_currency'],
             'availability' => $data['availability'],
+            'away_until' => $data['availability'] === 'unavailable' ? ($data['away_until'] ?? null) : null,
             'online_schedule' => ProfileRules::scheduleFrom($data),
         ];
     }

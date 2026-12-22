@@ -29,6 +29,8 @@ class FreelancerProfileData
             'location' => $user->location,
             'availability' => $profile->availability,
             'availabilityLabel' => $profile->availability_label,
+            'awayUntil' => $profile->away_until?->toDateString(),
+            'showOnline' => $user->show_online,
             'schedule' => $profile->online_schedule,
             'scheduleLabel' => $profile->schedule_label,
             'overview' => $profile->overview,

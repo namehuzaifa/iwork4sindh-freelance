@@ -38,7 +38,7 @@ class ContractController extends Controller
     {
         $contract->load([
             'project', 'client.clientProfile', 'freelancer', 'milestones', 'files.uploader.clientProfile', 'files.milestone',
-            'events.user.clientProfile', 'reviews.reviewer.clientProfile', 'conversation',
+            'events.user.clientProfile', 'reviews.reviewer.clientProfile', 'conversation', 'reports.reporter.clientProfile',
         ]);
 
         return view('admin.contracts.show', [

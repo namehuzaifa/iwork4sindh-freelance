@@ -33,6 +33,27 @@ class ProjectTest extends TestCase
         return $this->get('/find-work?'.$query)->assertOk()->viewData('projects')->pluck('title')->all();
     }
 
+    public function test_the_project_length_can_be_set_in_days(): void
+    {
+        $client = $this->client();
+        $this->actingAs($client)->get('/post-project')->assertSee('Set the number of days yourself');
+        $this->postJson('/projects', $this->form(['duration' => 'custom']))->assertStatus(422)->assertJsonValidationErrorFor('duration_days');
+        $this->postJson('/projects', $this->form(['duration' => 'custom', 'duration_days' => '800']))->assertJsonValidationErrorFor('duration_days');
+        $this->postJson('/projects', $this->form(['duration' => 'custom', 'duration_days' => '45']))->assertOk();
+
+        // The days are shown, and the project is in the matching range of the "Project length" filter
+        $project = $client->projects()->sole();
+        $this->assertSame(['1_to_3_months', 45, '45 days'], [$project->duration, $project->duration_days, $project->duration_label]);
+        $this->get("/projects/{$project->slug}")->assertSee('45 days');
+        $this->assertSame([$project->title], $this->found('duration=1_to_3_months'));
+        $this->assertSame([], $this->found('duration=under_1_month'));
+
+        // Editing shows the days again; choosing a range clears them
+        $this->get("/projects/{$project->slug}/edit")->assertSee('value="45"', false);
+        $this->putJson("/projects/{$project->slug}", $this->form(['duration' => 'under_1_month', 'duration_days' => '45']))->assertOk();
+        $this->assertSame(['under_1_month', null], [$project->fresh()->duration, $project->fresh()->duration_days]);
+    }
+
     public function test_a_client_posts_a_project(): void
     {
         Storage::fake('local');

@@ -193,3 +193,16 @@ fieldset.field > legend { padding: 0; margin-bottom: 6px; }
 .fl-file .btn { flex-shrink: 0; }
 .fl-ms__amt { white-space: nowrap; }
 @media (max-width: 480px) { .fl-file__dl { display: none; } }
+
+/* Post a project: "Other" project length takes a whole row; the days box has its unit on the right */
+.fl-choice__wide { grid-column: 1 / -1; }
+.input-group > .input:first-child { border-radius: var(--r-sm) 0 0 var(--r-sm); }
+.input-group > .input:first-child + .addon { border-left: 0; border-right: 1px solid var(--gray-200); border-radius: 0 var(--r-sm) var(--r-sm) 0; min-width: 0; }
+
+/* Profile status: online (green), offline (grey) or not available (amber) */
+.fl-status-label { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-xs); font-weight: 600; }
+.fl-status-label .fl-online { position: static; display: inline-block; flex: none; width: 9px; height: 9px; border: 0; }
+.fl-status-label--online { color: var(--green-700); }
+.fl-status-label--offline { color: var(--gray-500); }
+.fl-status-label--offline .fl-online { background: var(--gray-300); }
+.fl-status-label--away { color: #8A5A00; }

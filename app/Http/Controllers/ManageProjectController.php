@@ -90,6 +90,10 @@ class ManageProjectController extends Controller
     private function save(ProjectRequest $request, Project $project): void
     {
         $data = $request->validated();
+        // "Other": the days are kept, and the range they fall in, so the "Project length" filter finds the project
+        $custom = $data['duration'] === 'custom';
+        $data['duration_days'] = $custom ? (int) $data['duration_days'] : null;
+        $data['duration'] = $custom ? Project::durationFor($data['duration_days']) : $data['duration'];
         $project->fill(Arr::except($data, ['category', 'skills', 'files', 'remove_files']));
         $project->category_id = Category::where('slug', $data['category'])->value('id');
 

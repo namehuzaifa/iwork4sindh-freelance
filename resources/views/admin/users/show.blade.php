@@ -31,6 +31,7 @@
         <dt>Last online</dt><dd>{{ $user->last_seen_at?->diffForHumans() ?? 'Never' }}</dd>
         <dt>Email updates</dt><dd>{{ $user->marketing_opt_in ? 'Agreed' : 'Not agreed' }}</dd>
         @php [$rating, $reviewCount] = $user->ratingSummary(); @endphp
+        <dt>Reports</dt><dd>@if ($reportsAgainst || $reportsBy)<a href="{{ route('admin.reports.index', ['user' => $user->id]) }}">{{ $reportsAgainst }} against, {{ $reportsBy }} sent</a>@else None @endif</dd>
         <dt>Contracts</dt><dd>@if ($contracts->total)<a href="{{ route('admin.contracts.index', ['user' => $user->id]) }}">{{ number_format($contracts->total) }} in all, {{ number_format($contracts->active) }} in progress</a>@else None @endif</dd>
         <dt>Rating</dt><dd>@if ($reviewCount)<x-stars :rating="$rating" /> {{ number_format($rating, 1) }} from {{ $reviewCount }} {{ Str::plural('review', $reviewCount) }}@else No reviews @endif</dd>
       </dl>

@@ -22,6 +22,9 @@ class User extends Authenticatable
 
     public const CLIENT = 'client';
 
+    /** Seen this recently (and not signed out since): "Online". Open pages tell the server every minute. */
+    public const ONLINE_SECONDS = 120;
+
     /** Emails a person can turn off in Settings. Notifications on the site always appear. */
     public const EMAIL_GROUPS = [
         'messages' => ['Messages', 'When someone sends you a message'],
@@ -45,6 +48,8 @@ class User extends Authenticatable
             'suspended_at' => 'datetime',
             'last_login_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'signed_out_at' => 'datetime',
+            'show_online' => 'boolean',
             'marketing_opt_in' => 'boolean',
             'email_prefs' => 'array',
             'two_factor' => 'boolean',
@@ -180,18 +185,43 @@ class User extends Authenticatable
         return $this->status === 'suspended';
     }
 
+    /**
+     * The green dot: the person has a page of the site open right now (the page tells the server every minute while it is
+     * on screen), has not signed out since, lets others see it, and, for a freelancer, has not set "Not available".
+     */
     public function isOnline(): bool
     {
-        return $this->last_seen_at !== null && $this->last_seen_at->gt(now()->subSeconds(120));
+        return ($this->show_online ?? true)
+            && $this->last_seen_at !== null
+            && $this->last_seen_at->gt(now()->subSeconds(self::ONLINE_SECONDS))
+            && ($this->signed_out_at === null || $this->last_seen_at->gt($this->signed_out_at))
+            && ! $this->isAway();
     }
 
-    /** "Online", "Last seen 5 minutes ago" or "Offline", for the chat. */
+    /** A freelancer who set "Not available right now" in the profile. */
+    public function isAway(): bool
+    {
+        return $this->role === self::FREELANCER && (bool) $this->freelancerProfile?->isAway();
+    }
+
+    /** "Online", "Not available until 5 Jan 2027", "Last seen 5 minutes ago" or "Offline", for the chat. */
     public function presenceLabel(): string
     {
         return match (true) {
+            $this->isAway() => $this->freelancerProfile->availability_label,
             $this->isOnline() => 'Online',
-            $this->last_seen_at !== null => 'Last seen '.$this->last_seen_at->diffForHumans(),
+            ($this->show_online ?? true) && $this->last_seen_at !== null => 'Last seen '.$this->last_seen_at->diffForHumans(),
             default => 'Offline',
+        };
+    }
+
+    /** For profiles: online, away (not available) or offline, with the words to show. */
+    public function presence(): array
+    {
+        return match (true) {
+            $this->isAway() => ['state' => 'away', 'label' => $this->freelancerProfile->availability_label],
+            $this->isOnline() => ['state' => 'online', 'label' => 'Online now'],
+            default => ['state' => 'offline', 'label' => 'Offline'],
         };
     }
 

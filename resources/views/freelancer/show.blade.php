@@ -10,15 +10,17 @@
     @if ($own)<div class="note mb-6"><i class="bi bi-eye"></i><div>This is how clients see your profile. <a href="{{ route('freelancer.profile.edit') }}">Edit profile</a></div></div>@endif
     <div class="card mb-6">
       <div class="fl-profile-head">
-        <div class="fl-profile-head__ava"><x-avatar :user="$user" size="xl" />@if ($user->isOnline())<span class="fl-online" title="Online now" aria-label="Online now"></span>@endif</div>
+        @php $presence = $user->setRelation('freelancerProfile', $profile)->presence(); @endphp
+        <div class="fl-profile-head__ava"><x-avatar :user="$user" size="xl" />@if ($presence['state'] === 'online')<span class="fl-online" title="Online now" aria-label="Online now"></span>@endif</div>
         <div class="fl-profile-head__info">
           <h1>{{ $user->full_name }}</h1>
           <p class="fl-profile-head__title"><span>{{ $profile->title }}</span></p>
           <ul class="fl-meta">
             <li><i class="bi bi-geo-alt"></i><span>{{ $user->location }}</span></li>
-            <li><i class="bi bi-clock"></i><span>{{ $profile->availability_label }}</span></li>
+            @unless ($presence['state'] === 'away')<li><i class="bi bi-clock"></i><span>{{ $profile->availability_label }}</span></li>@endunless
             <li><i class="bi bi-calendar3"></i><span>Member since {{ $user->created_at->format('M Y') }}</span></li>
-            @if ($user->isOnline())<li class="fl-online-label"><span class="fl-online"></span>Online now</li>@endif
+            <li class="fl-status-label fl-status-label--{{ $presence['state'] }}">@if ($presence['state'] === 'away')<i class="bi bi-moon"></i>@else<span class="fl-online"></span>@endif{{ $presence['label'] }}</li>
+            @if ($profile->local_time)<li><i class="bi bi-globe2"></i><span>Local time {{ $profile->local_time }}</span></li>@endif
           </ul>
           @if ($profile->schedule_label)<p class="fl-schedule">Usually online: {{ $profile->schedule_label }}</p>@endif
         </div>

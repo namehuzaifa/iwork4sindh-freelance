@@ -81,9 +81,20 @@ class Contract extends Model
         return $this->belongsTo(User::class, 'ended_by');
     }
 
+    public function reports(): HasMany
+    {
+        return $this->hasMany(ContractReport::class)->latest('id');
+    }
+
     public function isActive(): bool
     {
         return $this->status === self::ACTIVE;
+    }
+
+    /** Problems can be reported while the contract runs and for a while after it ends (e.g. when payment does not come). */
+    public function canBeReported(): bool
+    {
+        return $this->isActive() || ($this->ended_at && $this->ended_at->gt(now()->subDays((int) config('marketplace.report_days'))));
     }
 
     public function isFixed(): bool

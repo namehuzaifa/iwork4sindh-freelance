@@ -1,6 +1,6 @@
 @props(['profile', 'heading' => 'h3'])
 @php
-  $user = $profile->user;
+  $user = $profile->user->setRelation('freelancerProfile', $profile); // the online dot reads the profile's availability
   $me = auth('web')->user();
   $canInvite = ! $me || $me->isClient();
 @endphp

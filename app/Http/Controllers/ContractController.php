@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Contract;
+use App\Models\ContractReport;
 use App\Models\Conversation;
 use App\Models\Review;
 use App\Models\User;
@@ -42,6 +43,8 @@ class ContractController extends Controller
             'other' => $contract->isClient($user) ? $contract->freelancer : $contract->client,
             'conversation' => $conversation,
             'unread' => $conversation->unreadFor($user),
+            'reports' => $contract->reports()->where('user_id', $user->id)->with('files')->get(), // only one's own: the other side never sees a report
+            'reasons' => ContractReport::reasonsFor($user),
             'tab' => array_key_exists($tab, self::TABS) ? $tab : 'ms',
         ]);
     }

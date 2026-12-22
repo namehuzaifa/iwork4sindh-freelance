@@ -10,6 +10,7 @@
       ['Users', 'admin.users.index', 'admin.users.*', 'bi-people', 0, false],
       ['Projects', 'admin.projects.index', 'admin.projects.*', 'bi-megaphone', 0, false],
       ['Contracts', 'admin.contracts.index', 'admin.contracts.*', 'bi-kanban', 0, false],
+      ['Reports', 'admin.reports.index', 'admin.reports.*', 'bi-shield-exclamation', \App\Models\ContractReport::where('status', 'new')->count(), false],
       ['Reviews', 'admin.reviews.index', 'admin.reviews.*', 'bi-star', 0, false],
       ['Categories', 'admin.categories.index', 'admin.categories.*', 'bi-tags', 0, false],
       ['Skills', 'admin.skills.index', 'admin.skills.*', 'bi-stars', \App\Models\Skill::where('is_approved', false)->count(), false],
@@ -35,6 +36,8 @@
     <header class="adm__top">
       <button class="btn btn-ghost btn-icon adm__burger" type="button" id="admBurger" aria-label="Open menu" aria-expanded="false" aria-controls="admSide"><i class="bi bi-list"></i></button>
       <form class="adm__search" action="{{ route('admin.users.index') }}" role="search"><i class="bi bi-search"></i><label class="sr-only" for="admSearch">Search users</label><input id="admSearch" name="q" type="search" placeholder="Find a user by name, email or phone" value="{{ request()->routeIs('admin.users.index') ? request('q') : '' }}"></form>
+      @php $unreadNotices = $me->unreadNotifications()->count(); @endphp
+      <a class="flh__icon" href="{{ route('admin.notifications') }}" aria-label="Notifications{{ $unreadNotices ? " ({$unreadNotices} new)" : '' }}"><i class="bi bi-bell"></i>@if ($unreadNotices)<span class="fl-dot"></span>@endif</a>
       <div class="fl-menu-wrap">
         <button class="adm__me" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="admMenu" data-dd><span class="initials">{{ \App\Models\User::initialsOf($me->name) }}</span><span class="adm__who"><strong>{{ $me->name }}</strong><small>{{ $me->role_label }}</small></span><i class="bi bi-chevron-down"></i></button>
         <div class="fl-menu" id="admMenu" hidden>

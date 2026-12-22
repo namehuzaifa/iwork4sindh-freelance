@@ -26,10 +26,11 @@ class EnsureAccountIsActive
                 : redirect()->route('login')->withErrors(['login' => 'Your account has been suspended. Please contact support.']);
         }
 
+        // "Online": a query, so updated_at stays the time the account last changed
         if (! $user->last_seen_at || $user->last_seen_at->lt(now()->subMinute())) {
-            $user->timestamps = false;
-            $user->forceFill(['last_seen_at' => now()])->saveQuietly();
-            $user->timestamps = true;
+            $user::whereKey($user->id)->update(['last_seen_at' => now()]);
+            $user->last_seen_at = now();
+            $user->syncOriginalAttribute('last_seen_at');
         }
 
         return $next($request);

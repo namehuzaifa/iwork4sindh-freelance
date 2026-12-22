@@ -153,3 +153,7 @@
 .adm-chat time { font-weight: 400; font-size: var(--fs-xs); color: var(--gray-500); white-space: nowrap; }
 .adm-chat--note { display: flex; gap: 8px; align-items: baseline; border-style: dashed; color: var(--gray-600); }
 .adm-chat--note time { margin-left: auto; }
+
+/* A short list of steps, e.g. on a report */
+.adm-steps { margin: 0; padding-left: 1.2em; list-style: disc; color: var(--gray-700); }
+.adm-steps li + li { margin-top: 6px; }

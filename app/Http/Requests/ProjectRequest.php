@@ -14,6 +14,9 @@ use Illuminate\Validation\Rule;
 /** Posting and editing a project. Who may do it is checked by the routes and the controller. */
 class ProjectRequest extends FormRequest
 {
+    /** The longest project length a client can type under "Other": two years. */
+    public const MAX_DAYS = 730;
+
     protected function prepareForValidation(): void
     {
         $this->merge(['title' => Str::squish((string) $this->string('title'))]);
@@ -36,7 +39,8 @@ class ProjectRequest extends FormRequest
             'skills' => ['required', 'array', 'min:1', "max:{$limits['project_skills']}"],
             'skills.*' => ['required', 'string', 'max:60', 'distinct:ignore_case'],
             'size' => $oneOf('project_sizes'),
-            'duration' => $oneOf('durations'),
+            'duration' => ['required', Rule::in([...array_keys(config('marketplace.durations')), 'custom'])], // custom: "Other", in days
+            'duration_days' => ['nullable', 'required_if:duration,custom', 'integer', 'min:1', 'max:'.self::MAX_DAYS],
             'experience_level' => $oneOf('levels'),
             'commitment' => $oneOf('commitments'),
             'talent_scope' => $oneOf('talent_scopes'),
@@ -63,6 +67,7 @@ class ProjectRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'duration_days.*' => 'Please enter the number of days, from 1 to '.self::MAX_DAYS.'.',
             'budget_min.*' => 'Please enter your budget.',
             'budget_max.required_if' => 'Please enter your budget.',
             'budget_max.gte' => 'The “From” rate should be lower than “To”.',

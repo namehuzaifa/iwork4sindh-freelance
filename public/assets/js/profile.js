@@ -61,12 +61,17 @@
         <div class="field"><label class="label" for="rAmount">Hourly rate${required}</label><div class="input-group"><select class="select" id="rCurrency" aria-label="Currency">${options(Object.keys(APP.currencies).map(c => [c, c]), profile.rate?.cur || 'PKR')}</select><input class="input" id="rAmount" type="number" min="1" step="any" inputmode="decimal" placeholder="2000" value="${esc(profile.rate?.amt)}"></div><span class="help" id="rHint"></span></div>
         <div class="field"><label class="label" for="rAvailability">Availability</label><select class="select" id="rAvailability">${options(Object.entries(P.availabilityOptions), profile.availability || 'part_time')}</select></div>
       </div>
+      <div class="field mt-4" id="rAwayBox"${profile.availability === 'unavailable' ? '' : ' hidden'}><label class="label" for="rAway">Available again on <span class="help">(optional)</span></label><input class="input" type="date" id="rAway" min="${tomorrow()}" value="${esc(profile.awayUntil || '')}" style="max-width:240px">
+        <span class="help">Clients see “Not available” on your profile and no green dot. On this date your availability changes to “As needed — open to offers” by itself.</span></div>
+      <label class="check mt-4"><input type="checkbox" id="rShowOnline"${profile.showOnline === false ? '' : ' checked'}> Show clients the green “Online” dot while I am using the website</label>
       <div class="field mt-6"><span class="label">Typical online hours (optional)</span><p class="help">Choose when you’re usually available online. The green dot only shows while you’re using the website.</p>
         <div class="fl-schedule__days">${[[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']].map(([value, label]) => `<label class="check"><input type="checkbox" data-day value="${value}"${days.includes(value) ? ' checked' : ''}>${label}</label>`).join('')}</div>
         <div class="form-grid mt-4"><div class="field"><label class="label" for="rStart">Usually online from</label><input class="input" type="time" id="rStart" value="${esc(schedule.start)}"></div><div class="field"><label class="label" for="rEnd">Usually online until</label><input class="input" type="time" id="rEnd" value="${esc(schedule.end)}"></div></div>
         <span class="help">Times are in your time zone: ${esc(timeZone)}.</span></div>`;
   };
+  const tomorrow = () => { const d = new Date(Date.now() + 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const wireRate = () => {
+    $('#rAvailability').addEventListener('change', () => { $('#rAwayBox').hidden = $('#rAvailability').value !== 'unavailable'; });
     const hint = () => { const v = Number($('#rAmount').value); $('#rHint').textContent = v > 0 ? `Shown to clients as ${FL.money(v, $('#rCurrency').value)}/hr` : ''; };
     $('#rAmount').addEventListener('input', hint);
     $('#rCurrency').addEventListener('change', hint);
@@ -76,6 +81,8 @@
     hourly_rate: $('#rAmount').value,
     rate_currency: $('#rCurrency').value,
     availability: $('#rAvailability').value,
+    away_until: $('#rAvailability').value === 'unavailable' ? $('#rAway').value : '',
+    show_online: $('#rShowOnline').checked ? 1 : 0,
     schedule: { days: $$('[data-day]:checked').map(d => d.value), start: $('#rStart').value, end: $('#rEnd').value, timezone: timeZone },
   });
   const rateError = () => {
@@ -181,7 +188,7 @@
     /* Which step a server message belongs to */
     const stepOf = (name) => {
       const key = name.split('.')[0];
-      const found = [['title', 'category', 'experience_level'], ['skills'], ['experiences'], ['educations'], ['languages'], ['hourly_rate', 'rate_currency', 'availability', 'schedule']].findIndex(keys => keys.includes(key));
+      const found = [['title', 'category', 'experience_level'], ['skills'], ['experiences'], ['educations'], ['languages'], ['hourly_rate', 'rate_currency', 'availability', 'away_until', 'show_online', 'schedule']].findIndex(keys => keys.includes(key));
       return found < 0 ? last : found + 1;
     };
 

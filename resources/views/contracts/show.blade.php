@@ -20,6 +20,10 @@
   $myReview = $contract->reviewBy($me);
   $chatDeletes = $conversation->purged_at ? null : $conversation->deletesOn();
   $theirReview = $contract->reviewBy($other);
+  // A report goes to the iWork4Sindh team only; one open report per person at a time
+  $openReport = $reports->first(fn ($r) => $r->isOpen());
+  $answered = $openReport ? null : $reports->first(fn ($r) => $r->handled_at?->gt(now()->subDays(30)));
+  $canReport = $contract->canBeReported() && ! $openReport;
   if ($errors->files->any()) { $tab = 'files'; }
 @endphp
 @section('content')
@@ -40,6 +44,21 @@
         @if ($chatDeletes)<br><b>The chat is closed. Its messages and the files shared in it will be deleted on {{ $chatDeletes->format('j M Y') }}.</b> Milestones and the files sent with them stay.@endif
         @unless ($myReview)<button class="btn btn-soft btn-sm mt-2" type="button" data-modal-open="reviewModal"><i class="bi bi-star"></i>Leave feedback for {{ $other->display_name }}</button>@endunless
       </x-note>
+    @endif
+
+    @if ($openReport)
+      <x-callout tone="info" icon="bi-shield-exclamation" :title="'You reported a problem to the iWork4Sindh team · '.$openReport->status_label"
+        :meta="$openReport->reason_label.' · sent '.$openReport->created_at->format('j M Y, g:i A').' · '.$openReport->files->count().' '.Str::plural('file', $openReport->files->count()).' of proof'">
+        <p class="help mb-0">Our team is looking into it and will answer you here and by email. {{ $other->display_name }} is not told about your report.</p>
+        @include('contracts._files', ['files' => $openReport->files])
+      </x-callout>
+    @elseif ($answered)
+      <x-callout tone="good" icon="bi-shield-check" title="The iWork4Sindh team answered your report" :meta="$answered->reason_label.' · answered '.$answered->handled_at->format('j M Y')">
+        <div class="fl-callout__body pre-line">{{ $answered->admin_note }}</div>
+        @if ($canReport)
+          <x-slot:actions><button class="btn btn-outline btn-sm" type="button" data-modal-open="reportModal"><i class="bi bi-exclamation-octagon"></i>Report another problem</button></x-slot:actions>
+        @endif
+      </x-callout>
     @endif
 
     @if ($active && $fixed && $changing)
@@ -84,6 +103,7 @@
         <div class="row">
           <a class="btn btn-outline btn-sm" href="{{ route('messages.show', $conversation->id) }}"><i class="bi bi-chat-dots"></i>Message @if ($unread)<span class="fl-count" aria-label="{{ $unread }} unread">{{ $unread }}</span>@endif</a>
           @if ($active)<button class="btn btn-ghost btn-sm" type="button" data-modal-open="endModal"><i class="bi bi-flag"></i>End contract</button>@endif
+          @if ($canReport)<button class="btn btn-ghost btn-sm" type="button" data-modal-open="reportModal"><i class="bi bi-exclamation-octagon"></i>Report a problem</button>@endif
         </div>
       </div>
       <div class="mt-6">
@@ -196,7 +216,9 @@
             @endforeach
           </div>
         @endif
-        <div class="card"><h2 class="card-title tag-title">Need help?</h2><p class="help">Our support team can help resolve any issue between client and freelancer.</p><a class="btn btn-outline btn-sm btn-block" href="{{ route('contact') }}"><i class="bi bi-life-preserver"></i>Contact support</a></div>
+        <div class="card"><h2 class="card-title tag-title">Need help?</h2><p class="help">Our support team can help resolve any issue between client and freelancer.</p>
+          @if ($canReport)<button class="btn btn-outline btn-sm btn-block mb-2" type="button" data-modal-open="reportModal"><i class="bi bi-exclamation-octagon"></i>Report a problem</button>@endif
+          <a class="btn btn-ghost btn-sm btn-block" href="{{ route('contact') }}"><i class="bi bi-life-preserver"></i>Contact support</a></div>
       </aside>
     </div>
   </div>
@@ -228,6 +250,33 @@
       <div class="field"><label class="label" for="chNote">What needs to change <span class="req">*</span></label><textarea class="textarea" id="chNote" name="note" rows="5" maxlength="2000" required placeholder="Be specific: what to change, where, and how it should look…" data-editor>{{ old('note') }}</textarea></div>
       @error('note', 'changes')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
       <button class="btn btn-primary btn-block" type="submit">Send request</button>
+    </form>
+  </div></div>
+@endif
+
+@if ($canReport)
+  <div class="modal" id="reportModal" @unless ($errors->report->any()) hidden @endunless role="dialog" aria-modal="true" aria-labelledby="rpTitle"><div class="modal__box">
+    <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
+    <h2 id="rpTitle">Report a problem</h2>
+    <p class="text-muted">Tell the iWork4Sindh team what went wrong on this contract. Only our team sees your report and your proof. {{ $other->display_name }} is not told.</p>
+    <form class="form-stack" method="post" action="{{ route('contracts.report', $contract->id) }}" enctype="multipart/form-data" data-once>
+      @csrf
+      <fieldset class="field"><legend class="label">What is the problem? <span class="req">*</span></legend>
+        <div class="fl-reasons">
+          @foreach ($reasons as $code => $text)
+            <label class="check"><input type="radio" name="reason" value="{{ $code }}" required @checked(old('reason') === $code)> {{ $text }}</label>
+          @endforeach
+        </div>
+        @error('reason', 'report')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
+      </fieldset>
+      <div class="field"><label class="label" for="rpDetails">What happened? <span class="req">*</span></label><textarea class="textarea" id="rpDetails" name="details" rows="5" maxlength="3000" required placeholder="What was agreed, what happened and when, and any amounts involved…" data-editor>{{ old('details') }}</textarea>
+        @error('details', 'report')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror</div>
+      <div class="field"><span class="label">Proof <span class="req">*</span></span>
+        <x-file-drop id="rpFiles" title="Attach proof" />
+        <span class="help">For example screenshots of the chat or of what was agreed, a payment slip, or the work you received. Only our team can open these files.</span>
+        @error('files', 'report')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
+        @error('files.*', 'report')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror</div>
+      <button class="btn btn-primary btn-block" type="submit"><i class="bi bi-send"></i>Send report</button>
     </form>
   </div></div>
 @endif

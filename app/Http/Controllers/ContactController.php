@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ContactMessage;
+use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -19,7 +20,7 @@ class ContactController extends Controller
 
         // "website" is a hidden field that only bots fill in. They get the same answer, but nothing is saved.
         if (! $request->filled('website')) {
-            ContactMessage::create($data + ['user_id' => $request->user()?->id, 'ip_address' => $request->ip()]);
+            Notify::contactMessage(ContactMessage::create($data + ['user_id' => $request->user()?->id, 'ip_address' => $request->ip()]));
         }
 
         return redirect()->route('contact')->with('status', 'Thank you! Your message has been sent.');

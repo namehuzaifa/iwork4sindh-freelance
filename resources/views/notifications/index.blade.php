@@ -6,7 +6,7 @@
   <div class="container narrow">
     @if (session('status'))<x-note class="mb-6">{{ session('status') }}</x-note>@endif
     <div class="fl-page-head">
-      <div><h1>Notifications</h1><p>Updates on your projects, proposals, contracts and messages.</p></div>
+      <div><h1>Notifications</h1><p>Updates on your projects, proposals, contracts and messages. Notifications are deleted after {{ config('marketplace.notifications_keep_days') }} days.</p></div>
       @if ($hasUnread)
         <form method="POST" action="{{ route('notifications.read') }}">@csrf
           <button class="btn btn-outline btn-sm" type="submit"><i class="bi bi-check2-all"></i>Mark all as read</button>

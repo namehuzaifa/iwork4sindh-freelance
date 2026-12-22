@@ -73,6 +73,12 @@ return [
     // After a contract ends its chat closes; this many days later its messages and the files shared in it are deleted
     'chat_keep_days' => 30,
 
+    // A contract can be reported to the iWork4Sindh team while it runs and this many days after it ends
+    'report_days' => 30,
+
+    // Notifications (on the site, for users and admins) are deleted this many days after they were sent, read or not
+    'notifications_keep_days' => 10,
+
     'otp' => ['expires_minutes' => 10, 'max_attempts' => 5, 'resend_seconds' => 30, 'max_per_hour' => 6],
 
     'contact' => [

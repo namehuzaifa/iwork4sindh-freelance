@@ -29,6 +29,9 @@ class ProfileRules
             'hourly_rate' => ['required', 'numeric', 'min:1', 'max:10000000'],
             'rate_currency' => ['required', Rule::in(array_keys(config('marketplace.currencies')))],
             'availability' => ['required', Rule::in(array_keys(config('marketplace.availability')))],
+            // "Not available right now" may say when the freelancer is back; that day the profile is available again
+            'away_until' => ['nullable', 'date', 'after:today', 'before:+1 year'],
+            'show_online' => ['nullable', 'boolean'],
             // Online hours are optional, but a half-filled schedule means nothing.
             'schedule' => ['nullable', 'array', self::schedule()],
             'schedule.days' => ['nullable', 'array', 'max:7'],
@@ -159,6 +162,7 @@ class ProfileRules
             'educations.*.school' => 'school', 'educations.*.year' => 'year',
             'languages.*.name' => 'language', 'languages.*.level' => 'proficiency',
             'skills.*' => 'skill', 'started_on' => 'start month', 'ended_on' => 'end month', 'issued_on' => 'issue date',
+            'away_until' => 'date you are available again', 'show_online' => 'online status',
         ];
     }
 }

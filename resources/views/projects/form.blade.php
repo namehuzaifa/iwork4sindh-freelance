@@ -10,6 +10,7 @@
       ]],
       'duration' => ['How long will it take?', 'durations', 'fl-choice--2', [
           'under_1_month' => ['bi-hourglass', ''], '1_to_3_months' => ['bi-calendar3', ''], '3_to_6_months' => ['bi-calendar-range', ''], 'over_6_months' => ['bi-calendar-check', ''],
+          'custom' => ['bi-pencil-square', 'Set the number of days yourself', 'Other'],
       ]],
       'commitment' => ['How much time per week?', 'commitments', 'fl-choice--2', [
           'part_time' => ['bi-clock', 'Part-time or occasional work'], 'full_time' => ['bi-clock-fill', 'Close to full-time work'],
@@ -57,10 +58,22 @@
           <div class="form-stack">
             @foreach ($choices as $name => [$label, $list, $class, $options])
               <div class="field" role="radiogroup" aria-labelledby="lbl-{{ $name }}"><span class="label" id="lbl-{{ $name }}">{{ $label }}</span><div class="fl-choice {{ $class }}">
-                @foreach ($options as $value => [$icon, $hint])
-                  <label><input type="radio" name="{{ $name }}" value="{{ $value }}" @checked($project->$name === $value)><span class="fl-choice__box"><i class="bi {{ $icon }}"></i><strong>{{ config("marketplace.{$list}.{$value}") }}</strong>@if ($hint)<span>{{ $hint }}</span>@endif</span></label>
+                @foreach ($options as $value => $option)
+                  @php
+                    [$icon, $hint] = $option;
+                    $own = $option[2] ?? null; // a label of its own, for "Other"
+                    // "Other" days: the project keeps its range in "duration" too, so only "custom" is ticked then
+                    $on = $name === 'duration' ? ($project->duration_days ? $value === 'custom' : $project->duration === $value) : $project->$name === $value;
+                  @endphp
+                  <label @class(['fl-choice__wide' => $value === 'custom'])><input type="radio" name="{{ $name }}" value="{{ $value }}" @checked($on)><span class="fl-choice__box"><i class="bi {{ $icon }}"></i><strong>{{ $own ?? config("marketplace.{$list}.{$value}") }}</strong>@if ($hint)<span>{{ $hint }}</span>@endif</span></label>
                 @endforeach
-              </div></div>
+              </div>
+              @if ($name === 'duration')
+                <div class="field mt-3" id="pDaysBox" @unless ($project->duration_days) hidden @endunless><label class="label" for="pDays">Number of days <span class="req">*</span></label>
+                  <div class="input-group" style="max-width:260px"><input class="input" id="pDays" name="duration_days" type="number" min="1" max="{{ \App\Http\Requests\ProjectRequest::MAX_DAYS }}" step="1" inputmode="numeric" value="{{ $project->duration_days }}" placeholder="e.g. 15"><span class="addon">days</span></div>
+                  <span class="help">From 1 to {{ \App\Http\Requests\ProjectRequest::MAX_DAYS }} days.</span></div>
+              @endif
+              </div>
             @endforeach
           </div>
         </div>

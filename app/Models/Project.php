@@ -34,7 +34,7 @@ class Project extends Model
 
     protected $fillable = [
         'category_id', 'title', 'description', 'budget_type', 'currency', 'budget_min', 'budget_max',
-        'size', 'duration', 'experience_level', 'commitment', 'talent_scope', 'screening_question',
+        'size', 'duration', 'duration_days', 'experience_level', 'commitment', 'talent_scope', 'screening_question',
     ];
 
     protected $attributes = ['status' => self::OPEN, 'is_featured' => false];
@@ -179,7 +179,22 @@ class Project extends Model
 
     public function getDurationLabelAttribute(): string
     {
+        if ($this->duration_days) {
+            return $this->duration_days === 1 ? '1 day' : "{$this->duration_days} days";
+        }
+
         return config("marketplace.durations.{$this->duration}", '');
+    }
+
+    /** The range a length in days falls in, for the "Project length" filter. */
+    public static function durationFor(int $days): string
+    {
+        return match (true) {
+            $days <= 30 => 'under_1_month',
+            $days <= 90 => '1_to_3_months',
+            $days <= 180 => '3_to_6_months',
+            default => 'over_6_months',
+        };
     }
 
     public function getLevelLabelAttribute(): string

@@ -17,7 +17,7 @@ Schedule::command('model:prune')->daily();                       // email codes 
 Schedule::command('auth:clear-resets')->daily();                 // expired password reset links
 Schedule::command('chats:purge')->daily();                       // chats of contracts that ended 30 days ago (PurgeEndedChats)
 Schedule::command('queue:prune-failed --hours=720')->daily();    // failed emails after 30 days
-Schedule::call(fn () => DB::table('notifications')->whereNotNull('read_at')->where('created_at', '<', now()->subMonths(6))->delete())
-    ->daily()->name('prune-read-notifications');                 // read notices after 6 months
+Schedule::command('freelancers:available-again')->dailyAt('00:05'); // "Not available until" a date that has come
+Schedule::command('notifications:prune')->daily();               // all notices, of users and admins, after 10 days (PruneNotifications)
 Schedule::call(fn () => DB::table('cache')->where('expiration', '<', now()->timestamp)->delete())
     ->daily()->name('prune-expired-cache')->when(fn () => config('cache.default') === 'database');

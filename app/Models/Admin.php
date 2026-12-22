@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 
 class Admin extends Authenticatable
 {
+    use Notifiable;
+
     public const ROLES = ['super_admin' => 'Super admin', 'moderator' => 'Moderator'];
 
     protected $fillable = ['name', 'email', 'password', 'role', 'is_active'];

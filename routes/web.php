@@ -9,6 +9,7 @@ use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ContractController;
 use App\Http\Controllers\ContractFileController;
+use App\Http\Controllers\ContractReportController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
@@ -54,6 +55,7 @@ Route::get('/projects/{project:slug}', [ProjectController::class, 'show'])->name
 Route::get('/project-files/{attachment}', [ProjectController::class, 'file'])->name('projects.file');
 Route::get('/proposal-files/{attachment}', [ProposalController::class, 'file'])->name('proposals.file');
 Route::get('/workspace-files/{id}', [ContractFileController::class, 'download'])->name('contracts.file');
+Route::get('/report-files/{id}', [ContractReportController::class, 'download'])->name('reports.file');
 Route::get('/find-talent', [TalentController::class, 'index'])->name('find-talent');
 
 /* ---------- Sign up, log in ----------
@@ -151,6 +153,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/workspace/{id}/files', [ContractFileController::class, 'store'])->middleware('throttle:30,60,contract-files')->name('contracts.files.store');
     Route::post('/workspace/{id}/end', [ContractController::class, 'end'])->name('contracts.end');
     Route::post('/workspace/{id}/review', [ContractController::class, 'review'])->name('contracts.review');
+    Route::post('/workspace/{id}/report', [ContractReportController::class, 'store'])->middleware('throttle:10,60,contract-report')->name('contracts.report');
 
     Route::get('/messages', [ConversationController::class, 'index'])->name('messages');
     Route::get('/messages/{id}', [ConversationController::class, 'show'])->name('messages.show');

@@ -77,6 +77,11 @@
   </div>
 
   <aside class="stack">
+    <div class="card"><h2 class="card-title tag-title">Reports ({{ $contract->reports->count() }})</h2>
+      @if ($contract->reports->isEmpty())<p class="text-muted mb-0">Nobody has reported a problem on this contract.</p>@else
+        <ul class="adm-log">@foreach ($contract->reports as $report)<li><a href="{{ route('admin.reports.show', $report) }}">#{{ $report->id }} {{ $report->reason_label }}</a> by {{ $report->reporter->display_name }}<small>{{ $report->status_label }} · {{ $report->created_at->format('j M Y') }}</small></li>@endforeach</ul>
+      @endif
+    </div>
     <div class="card"><h2 class="card-title tag-title">Activity</h2>
       <ul class="adm-log">@foreach ($contract->events as $event)<li>{{ $event->text }}<small>{{ $event->created_at->format('j M Y, g:i a') }}</small></li>@endforeach</ul>
     </div>
