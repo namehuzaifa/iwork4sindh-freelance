@@ -79,7 +79,7 @@ class ContractController extends Controller
         }
 
         $contract->refresh()->load(['client.clientProfile', 'freelancer', 'conversation']);
-        $contract->conversation?->note("The iWork4Sindh team cancelled this contract. Reason: {$reason}");
+        $contract->conversation?->note('The iWork4Sindh team cancelled this contract. Reason: '.rtrim($reason, '. ').'. This chat is now closed. You can read it until '.now()->addDays((int) config('marketplace.chat_keep_days'))->format('j M Y').', then its messages and the files shared in it are deleted.');
         AdminActivity::record('contract.cancelled', "Cancelled contract #{$contract->id} “{$contract->title}”. Reason: {$reason}", $contract);
         Notify::contractCancelled($contract, $reason);
 

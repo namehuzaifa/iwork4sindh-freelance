@@ -14,17 +14,30 @@
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
     @if (session('error'))<x-note icon="bi-exclamation-circle" warn>{{ session('error') }}</x-note>@endif
     <div class="fl-page-head"><div><h1 class="break-anywhere">{{ $offer->title }}</h1><p>{{ $isClient ? "Your offer to {$f->full_name}" : "Offer from {$client->display_name}" }} · sent {{ $offer->created_at->diffForHumans() }} · <span class="fl-status fl-status--{{ $offer->status_class }}">{{ $offer->status_label }}</span></p></div>
-      <div class="row"><a class="btn btn-outline btn-sm" href="{{ route('projects.show', $project) }}"><i class="bi bi-eye"></i>View project</a></div>
+      <div class="row">
+        @if ($conversation)<a class="btn btn-primary btn-sm" href="{{ route('messages.show', $conversation->id) }}"><i class="bi bi-chat-dots"></i>Message {{ $isClient ? $f->first_name : $client->display_name }}</a>@endif
+        <a class="btn btn-outline btn-sm" href="{{ route('projects.show', $project) }}"><i class="bi bi-eye"></i>View project</a>
+      </div>
     </div>
 
     @if ($offer->status === \App\Models\Offer::ACCEPTED && $offer->contract)
       <x-note icon="bi-check2-circle">{{ $isClient ? "{$f->first_name} accepted this offer" : 'You accepted this offer' }} {{ $offer->responded_at?->diffForHumans() }}. <a href="{{ route('contracts.show', $offer->contract) }}">Open the contract</a></x-note>
     @elseif ($offer->status === \App\Models\Offer::DECLINED)
-      <x-note icon="bi-x-circle" warn>{{ $isClient ? "{$f->first_name} declined this offer" : 'You declined this offer' }} {{ $offer->responded_at?->diffForHumans() }}.@if ($offer->decline_reason) Reason: “{{ $offer->decline_reason }}”@endif</x-note>
+      <x-callout tone="bad" icon="bi-x-circle" :title="$isClient ? $f->full_name.' declined this offer' : 'You declined this offer'" :meta="'Declined '.$offer->responded_at?->format('j M Y, g:i A').' · '.$offer->responded_at?->diffForHumans()">
+        <div class="fl-callout__body"><strong>Reason:</strong> {{ $offer->decline_reason ?: 'No reason given.' }}</div>
+        @if ($canRevise)
+          <x-slot:actions>
+            <a class="btn btn-primary btn-sm" href="{{ route('offers.create', [$offer->proposal_id, 'from' => $offer->id]) }}"><i class="bi bi-pencil-square"></i>Edit &amp; send again</a>
+            @if ($conversation)<a class="btn btn-outline btn-sm" href="{{ route('messages.show', $conversation->id) }}"><i class="bi bi-chat-dots"></i>Ask {{ $f->first_name }} about it</a>@endif
+          </x-slot:actions>
+        @elseif (! $isClient)
+          <p class="help mt-4 mb-0">The client can see your reason and may send you a new offer.</p>
+        @endif
+      </x-callout>
     @elseif ($offer->status === \App\Models\Offer::CLOSED)
       <x-note icon="bi-lock" warn>This offer can no longer be accepted: the project was closed or another freelancer was hired.</x-note>
     @elseif ($offer->status === \App\Models\Offer::WITHDRAWN)
-      <x-note icon="bi-arrow-counterclockwise" warn>{{ $isClient ? 'You withdrew this offer.' : 'The client withdrew this offer.' }}</x-note>
+      <x-note icon="bi-arrow-counterclockwise" warn>{{ $isClient ? 'You withdrew this offer.' : 'The client withdrew this offer.' }}@if ($canRevise) <a href="{{ route('offers.create', [$offer->proposal_id, 'from' => $offer->id]) }}">Edit and send it again</a>@endif</x-note>
     @endif
 
     <div class="card form-section">
@@ -38,7 +51,7 @@
       @include('offers._terms', ['terms' => $offer, 'milestones' => $offer->milestones ?? []])
       @if ($offer->message)
         <h3 class="mt-6" style="font-size:var(--fs-md)">Message</h3>
-        <div class="note"><i class="bi bi-chat-left-text"></i><div class="pre-line break-anywhere">{{ $offer->message }}</div></div>
+        <div class="note"><i class="bi bi-chat-left-text"></i><x-rich :value="$offer->message" /></div>
       @endif
       <div class="note mt-6"><i class="bi bi-info-circle"></i><div>iWork4Sindh does not process payments. The agreed amount is recorded on the contract for both sides.</div></div>
     </div>
@@ -56,13 +69,22 @@
   </div>
 </section>
 @if ($offer->isPending() && ! $isClient)
-  <div class="modal" id="declineModal" hidden role="dialog" aria-modal="true" aria-labelledby="dcTitle">
+  <div class="modal" id="declineModal" @unless ($errors->decline->any()) hidden @endunless role="dialog" aria-modal="true" aria-labelledby="dcTitle">
     <div class="modal__box">
       <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
-      <h2 id="dcTitle">Decline this offer?</h2><p class="text-muted">The client can see your reason and send you a new offer.</p>
+      <h2 id="dcTitle">Decline this offer?</h2><p class="text-muted">The client sees your reason and can send you a better offer.</p>
       <form method="post" action="{{ route('offers.decline', $offer->id) }}" data-once>
         @csrf
-        <div class="field"><label class="label" for="dcReason">Reason <span class="help">(optional)</span></label><textarea class="textarea" id="dcReason" name="reason" rows="3" maxlength="300" placeholder="e.g. The timeline is too short for me"></textarea></div>
+        <fieldset class="field"><legend class="label">Why are you declining? <span class="req">*</span></legend>
+          <div class="fl-reasons">
+            @foreach (\App\Models\Offer::DECLINE_REASONS as $code => $text)
+              <label class="check"><input type="radio" name="reason_code" value="{{ $code }}" required @checked(old('reason_code') === $code)> {{ $text }}</label>
+            @endforeach
+          </div>
+          @error('reason_code', 'decline')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
+        </fieldset>
+        <div class="field"><label class="label" for="dcReason">Tell the client more <span class="help">(optional, needed for “Another reason”)</span></label><textarea class="textarea" id="dcReason" name="reason" rows="3" maxlength="250" placeholder="e.g. I can do it for Rs 60,000 in three weeks">{{ old('reason') }}</textarea>
+          @error('reason', 'decline')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror</div>
         <div class="form-actions"><button class="btn btn-ghost" type="button" data-modal-close>Cancel</button><button class="btn btn-primary" type="submit">Decline offer</button></div>
       </form>
     </div>

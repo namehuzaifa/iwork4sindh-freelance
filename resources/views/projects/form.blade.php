@@ -83,7 +83,7 @@
 
         <div class="fl-step-panel" data-step="5" {{ $hidden }}><h2>Describe your project</h2><p>What you need, what you already have, and what success looks like.</p>
           <div class="form-stack">
-            <div class="field"><label class="label" for="pDescription">Description <span class="req">*</span></label><textarea class="textarea" id="pDescription" name="description" rows="8" maxlength="5000" placeholder="We need… Deliverables are…">{{ $project->description }}</textarea><div class="char-count"><span id="pCount">0</span> / 5000 (min. 50)</div></div>
+            <div class="field"><label class="label" for="pDescription">Description <span class="req">*</span></label><textarea class="textarea" id="pDescription" name="description" rows="8" maxlength="5000" placeholder="We need… Deliverables are…" data-editor>{{ $project->description }}</textarea><span class="help">At least 50 characters. Use headings and lists to make it easy to read.</span></div>
             <div class="field"><span class="label">Attachments <span class="help">(optional)</span></span>
               <x-file-box id="p" :files="$project->attachments" note="Signed-in users can download them." />
             </div>

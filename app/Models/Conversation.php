@@ -7,10 +7,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The chat between the client and the freelancer of a project. It opens when the freelancer accepts an offer.
+ * The chat between the client and a freelancer about a project. It opens when the client sends the freelancer an offer,
+ * stays open while they are deciding (the project is open and the proposal active) and while their contract runs,
+ * and closes for writing when the contract ends: both can still read it until its messages and the files shared in it are
+ * deleted, config('marketplace.chat_keep_days') days later (purge()). A new contract on another project opens a new chat.
  * Each side remembers the last message it has seen; later messages from the other side are unread.
  */
 class Conversation extends Model
@@ -19,7 +23,7 @@ class Conversation extends Model
 
     protected function casts(): array
     {
-        return ['last_message_at' => 'datetime', 'client_read_id' => 'integer', 'freelancer_read_id' => 'integer'];
+        return ['last_message_at' => 'datetime', 'purged_at' => 'datetime', 'client_read_id' => 'integer', 'freelancer_read_id' => 'integer'];
     }
 
     public function project(): BelongsTo
@@ -58,7 +62,7 @@ class Conversation extends Model
         $query->where($user->isClient() ? 'client_id' : 'freelancer_id', $user->id);
     }
 
-    /** The chat of a contract, opened with a note the first time. */
+    /** The chat of a contract, opened with a note the first time. The chat of the offer becomes the contract's. */
     public static function forContract(Contract $contract): self
     {
         $conversation = static::firstOrCreate(
@@ -67,9 +71,75 @@ class Conversation extends Model
         );
         if ($conversation->wasRecentlyCreated) {
             $conversation->note('The freelancer accepted the client’s offer. You can now discuss this project here.');
+        } elseif ($conversation->contract_id !== $contract->id) {
+            $conversation->forceFill(['contract_id' => $contract->id])->save();
+            $conversation->note('The freelancer accepted the offer. The contract has started.');
         }
 
+        return $conversation->setRelation('contract', $contract);
+    }
+
+    /** The chat about an offer: opened when the client sends it, so both can talk about the terms. */
+    public static function forOffer(Offer $offer, User $client): self
+    {
+        $conversation = static::firstOrCreate(
+            ['project_id' => $offer->project_id, 'freelancer_id' => $offer->freelancer_id],
+            ['client_id' => $client->id],
+        );
+        $conversation->note($conversation->wasRecentlyCreated
+            ? "{$client->display_name} sent an offer: “{$offer->title}”. You can talk about it here."
+            : "{$client->display_name} sent a new offer: “{$offer->title}”.");
+
         return $conversation;
+    }
+
+    /** Messages can be sent: the contract runs, or there is no contract yet and the freelancer is still being considered. */
+    public function isOpen(): bool
+    {
+        if ($this->contract_id) {
+            return (bool) $this->contract?->isActive();
+        }
+
+        return $this->project?->isOpen()
+            && Proposal::where('project_id', $this->project_id)->where('user_id', $this->freelancer_id)->where('status', Proposal::ACTIVE)->exists();
+    }
+
+    /** When the messages of an ended contract's chat will be deleted; null while it runs or when there is no contract. */
+    public function deletesOn(): ?Carbon
+    {
+        $contract = $this->contract;
+
+        return $contract && ! $contract->isActive() && $contract->ended_at
+            ? $contract->ended_at->copy()->addDays((int) config('marketplace.chat_keep_days'))
+            : null;
+    }
+
+    /** Why nobody can write here any more, and when the messages go: for the place where the message box was. */
+    public function closedText(): string
+    {
+        $contract = $this->contract;
+        if (! $contract) {
+            return 'This project is no longer open for this freelancer, so the chat is closed. You can still read it.';
+        }
+        $ended = ($contract->status === Contract::CANCELLED ? 'The iWork4Sindh team cancelled this contract' : 'This contract ended')
+            .' on '.$contract->ended_at?->format('j M Y').', so the chat is closed.';
+        if ($this->purged_at) {
+            return "{$ended} Its messages and files were deleted on {$this->purged_at->format('j M Y')}.";
+        }
+        $on = $this->deletesOn();
+
+        return $on ? "{$ended} Its messages and the files shared in it will be deleted on {$on->format('j M Y')}. Save anything you need before then." : $ended;
+    }
+
+    /** Deletes the messages and the files shared in the chat, and leaves a note saying so. The conversation stays. */
+    public function purge(): void
+    {
+        DB::transaction(function () {
+            ContractFile::whereIn('message_id', $this->messages()->select('id'))->get()->each->delete(); // deletes the stored files too
+            $this->messages()->delete();
+            $this->forceFill(['purged_at' => now(), 'client_read_id' => 0, 'freelancer_read_id' => 0])->save();
+            $this->note('The messages and files of this chat were deleted '.config('marketplace.chat_keep_days').' days after the contract ended.');
+        });
     }
 
     public function otherParty(User $user): User

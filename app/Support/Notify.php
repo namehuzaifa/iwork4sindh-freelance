@@ -13,6 +13,7 @@ use App\Models\Proposal;
 use App\Models\Review;
 use App\Models\User;
 use App\Notifications\SiteNotification;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -56,7 +57,7 @@ class Notify
     public static function offerDeclined(Offer $offer): void
     {
         self::send($offer->project->client, new SiteNotification('offers', 'bi-x-circle', $offer->freelancer->full_name,
-            "declined your offer for “{$offer->title}”", self::path('offers.show', $offer->id), 'View offer'));
+            "declined your offer for “{$offer->title}”".($offer->decline_reason ? '. Reason: '.Str::limit($offer->decline_reason, 160) : ''), self::path('offers.show', $offer->id), 'View offer'));
     }
 
     public static function milestoneSubmitted(Milestone $milestone): void
@@ -77,7 +78,7 @@ class Notify
     {
         $contract = $milestone->contract;
         self::send($contract->freelancer, new SiteNotification('contracts', 'bi-arrow-repeat', $contract->client->display_name,
-            "asked for changes to “{$milestone->title}”", self::path('contracts.show', $contract->id), 'See the changes'));
+            "asked for changes to “{$milestone->title}”: “".RichText::excerpt($milestone->change_note, 140).'”', self::path('contracts.show', $contract->id), 'See the changes'));
     }
 
     public static function contractEnded(Contract $contract, User $by): void

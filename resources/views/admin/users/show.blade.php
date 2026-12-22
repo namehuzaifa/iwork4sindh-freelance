@@ -49,7 +49,7 @@
           <dt>Education</dt><dd>@forelse ($freelancer->educations as $item)<div>{{ implode(' · ', array_filter([$item->degree, $item->school, $item->year])) }}</div>@empty — @endforelse</dd>
           <dt>Certificates</dt><dd>@forelse ($freelancer->certifications as $item)<div>{{ $item->name }} @if ($item->file_path)<a href="{{ route('certificates.show', $item) }}" target="_blank" rel="noopener">Open file</a>@endif</div>@empty — @endforelse</dd>
           <dt>Portfolio</dt><dd>{{ $freelancer->portfolioItems->pluck('title')->implode(', ') ?: '—' }}</dd>
-          <dt>Overview</dt><dd class="pre-line">{{ $freelancer->overview }}</dd>
+          <dt>Overview</dt><dd><x-rich :value="$freelancer->overview" /></dd>
         </dl>
       </div>
     @elseif ($client)
@@ -62,7 +62,7 @@
           <dt>Size</dt><dd>{{ $client->company_size ?: '—' }}</dd>
           <dt>Website</dt><dd>@if ($client->website)<a href="{{ $client->website }}" target="_blank" rel="noopener noreferrer nofollow">{{ $client->website }}</a>@else — @endif</dd>
           <dt>Contact person</dt><dd>{{ implode(', ', array_filter([$client->contact_name, $client->contact_role])) ?: '—' }}</dd>
-          <dt>About</dt><dd class="pre-line">{{ $client->about ?: '—' }}</dd>
+          <dt>About</dt><dd>@if ($client->about)<x-rich :value="$client->about" />@else—@endif</dd>
         </dl>
       </div>
     @endif

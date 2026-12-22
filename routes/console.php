@@ -15,6 +15,7 @@ Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3 --backof
 // Daily clean-up
 Schedule::command('model:prune')->daily();                       // email codes a day after they expire (EmailOtp)
 Schedule::command('auth:clear-resets')->daily();                 // expired password reset links
+Schedule::command('chats:purge')->daily();                       // chats of contracts that ended 30 days ago (PurgeEndedChats)
 Schedule::command('queue:prune-failed --hours=720')->daily();    // failed emails after 30 days
 Schedule::call(fn () => DB::table('notifications')->whereNotNull('read_at')->where('created_at', '<', now()->subMonths(6))->delete())
     ->daily()->name('prune-read-notifications');                 // read notices after 6 months

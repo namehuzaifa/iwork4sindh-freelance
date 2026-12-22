@@ -52,7 +52,7 @@
             <div class="row" style="gap:var(--s-5);align-items:center"><span class="fl-avatar fl-avatar--ini fl-avatar--xl" id="photoPreview">{{ $user->initials }}</span><label class="btn btn-outline btn-sm"><i class="bi bi-camera"></i>Choose photo<input type="file" class="sr-only" id="photoInput" accept="image/*"></label></div>
             <p class="help mb-0" id="photoNote" aria-live="polite">A clear photo of your face helps clients trust you.</p>
             <div class="form-grid" id="wLocation"></div>
-            <div class="field"><label class="label" for="wOverview">Overview <span class="req">*</span></label><textarea class="textarea" id="wOverview" rows="6" maxlength="5000" placeholder="Tell clients what you do best, your experience and how you work… (min. 100 characters)"></textarea><div class="char-count"><span id="overviewCount">0</span> / 5000</div></div>
+            <div class="field"><label class="label" for="wOverview">Overview <span class="req">*</span></label><textarea class="textarea" id="wOverview" rows="6" maxlength="5000" placeholder="Tell clients what you do best, your experience and how you work… (min. 100 characters)" data-editor></textarea><span class="help">At least 100 characters. Do not add your phone number or email.</span></div>
           </div>
         </div>
 

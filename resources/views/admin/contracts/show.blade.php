@@ -29,7 +29,7 @@
         <dt>Dates</dt><dd>{{ $contract->start_date->format('j M Y') }} to {{ $contract->end_date?->format('j M Y') ?? 'open' }}</dd>
         @if ($contract->ended_at)<dt>Ended</dt><dd>{{ $contract->ended_at->format('j M Y, g:i a') }}{{ $contract->endedBy ? ' by '.$contract->endedBy->display_name : '' }}</dd>@endif
         @if ($total)<dt>Progress</dt><dd>{{ $done }} of {{ $total }} milestones approved · {{ Money::format($approved, $contract->currency) }} of {{ $contract->amount_label }}</dd>@endif
-        <dt>Scope</dt><dd class="pre-line">{{ $contract->scope }}</dd>
+        <dt>Scope</dt><dd><x-rich :value="$contract->scope" /></dd>
       </dl>
     </div>
 
@@ -42,8 +42,8 @@
               <tr>
                 <td>{{ $m->position }}</td>
                 <td style="min-width:220px"><strong>{{ $m->title }}</strong>
-                  @if ($m->submission_note)<div class="help pre-line">Submitted: {{ $m->submission_note }}</div>@endif
-                  @if ($m->change_note)<div class="help pre-line">Changes asked: {{ $m->change_note }}</div>@endif</td>
+                  @if ($m->submission_note)<div class="help">Submitted: {{ \App\Support\RichText::excerpt($m->submission_note, 300) }}</div>@endif
+                  @if ($m->change_note)<div class="help">Changes asked: {{ \App\Support\RichText::excerpt($m->change_note, 300) }}</div>@endif</td>
                 <td class="nowrap">{{ Money::format($m->amount, $contract->currency) }}</td>
                 <td class="nowrap">{{ $m->due_on?->format('j M Y') ?? '—' }}</td>
                 <td class="nowrap"><span class="fl-status fl-status--{{ $m->status_class }}">{{ $m->status_label }}</span></td>

@@ -28,7 +28,7 @@ class Milestone extends Model
         self::PENDING => ['Not started', 'draft'],
         self::ACTIVE => ['In progress', 'progress'],
         self::SUBMITTED => ['Waiting for review', 'review'],
-        self::CHANGES => ['Changes requested', 'review'],
+        self::CHANGES => ['Changes requested', 'changes'],
         self::APPROVED => ['Approved', 'done'],
     ];
 
@@ -47,6 +47,28 @@ class Milestone extends Model
     public function files(): HasMany
     {
         return $this->hasMany(ContractFile::class)->orderBy('id');
+    }
+
+    /** Submissions, change requests and the approval, oldest first. */
+    public function updates(): HasMany
+    {
+        return $this->hasMany(MilestoneUpdate::class)->orderBy('id');
+    }
+
+    /** The newest step of the given type, from the loaded history. */
+    public function lastUpdate(string $type): ?MilestoneUpdate
+    {
+        return $this->updates->where('type', $type)->last();
+    }
+
+    /** Records a step, e.g. the freelancer's submission with its note. */
+    public function record(string $type, User $by, ?string $note = null): MilestoneUpdate
+    {
+        $update = $this->updates()->make(['type' => $type, 'note' => $note]);
+        $update->user_id = $by->id;
+        $update->save();
+
+        return $update;
     }
 
     /** The freelancer can send work for it. */

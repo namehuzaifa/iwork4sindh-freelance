@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', $project->title)
-@section('description', Str::limit($project->description, 155))
+@section('description', \App\Support\RichText::excerpt($project->description, 155))
 @php
   $me = auth()->user();
   $canApply = $me?->isFreelancer() && $project->acceptsFreelancersFrom($me->country_code);
@@ -17,7 +17,7 @@
     <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="{{ route('home') }}">Freelancing</a><i class="bi bi-chevron-right"></i><a href="{{ route('find-work') }}">Find Work</a><i class="bi bi-chevron-right"></i><span aria-current="page">Project details</span></nav>
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
     @if (session('error'))<x-note icon="bi-exclamation-circle" warn>{{ session('error') }}</x-note>@endif
-    @if ($invitation && $project->isOpen())<x-note icon="bi-envelope-paper"><strong>{{ $client->display_name }} invited you to send a proposal.</strong>@if ($invitation->message) “{{ Str::limit($invitation->message, 200) }}”@endif</x-note>@endif
+    @if ($invitation && $project->isOpen())<x-note icon="bi-envelope-paper"><strong>{{ $client->display_name }} invited you to send a proposal.</strong>@if ($invitation->message) “{{ \App\Support\RichText::excerpt($invitation->message, 200) }}”@endif</x-note>@endif
     @if ($project->isRemoved())<x-note icon="bi-exclamation-triangle" warn><strong>Only you can see this project.</strong> Our team removed it. Reason: {{ $project->removed_reason }} <a href="{{ route('contact') }}">Contact us</a> if you think this is a mistake.</x-note>@endif
     <div class="fl-layout fl-layout--right">
       <article class="card card--flush">
@@ -36,7 +36,7 @@
             <div class="fl-fact"><i class="bi {{ $icon }}"></i><div><strong>{{ $value }}</strong><span>{{ $label }}</span></div></div>
           @endforeach
         </div></div>
-        <div class="fl-section prose"><h2>About the project</h2><p class="pre-line">{{ $project->description }}</p></div>
+        <div class="fl-section prose"><h2>About the project</h2><x-rich :value="$project->description" /></div>
         @if ($project->skills->isNotEmpty())<div class="fl-section"><h2>Skills and expertise</h2><div class="fl-skills">@foreach ($project->skills as $skill)<a class="chip chip--sm" href="{{ route('find-work', ['q' => $skill->name]) }}">{{ $skill->name }}</a>@endforeach</div></div>@endif
         @if ($project->attachments->isNotEmpty())
           <div class="fl-section"><h2>Attachments</h2><div class="fl-files">

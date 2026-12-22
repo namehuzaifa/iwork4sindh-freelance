@@ -42,7 +42,7 @@ class ContractEvent extends Model
 
         return match ($this->type) {
             'started' => "{$who} accepted the offer. The contract started.",
-            'submitted' => "{$who} submitted “{$title}” for review",
+            'submitted' => "{$who} submitted “{$title}” for review".(($files = (int) ($this->data['count'] ?? 0)) ? " with {$files} ".($files === 1 ? 'file' : 'files') : ''),
             'changes' => "{$who} asked for changes to “{$title}”",
             'approved' => "{$who} approved “{$title}”",
             'files' => "{$who} shared {$count} ".($count === 1 ? 'file' : 'files'),

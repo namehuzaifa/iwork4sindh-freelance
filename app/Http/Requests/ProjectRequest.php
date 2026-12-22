@@ -3,7 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Models\Project;
+use App\Rules\TextLength;
 use App\Support\FileRules;
+use App\Support\RichText;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -15,6 +17,7 @@ class ProjectRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge(['title' => Str::squish((string) $this->string('title'))]);
+        RichText::prepare($this, ['description']);
         if ($this->input('budget_type') !== 'hourly') {
             $this->merge(['budget_max' => null]);
         }
@@ -41,7 +44,7 @@ class ProjectRequest extends FormRequest
             'currency' => $oneOf('currencies'),
             'budget_min' => ['required', 'numeric', 'min:1', 'max:1000000000'],
             'budget_max' => ['nullable', 'required_if:budget_type,hourly', 'numeric', 'gte:budget_min', 'max:1000000000'],
-            'description' => ['required', 'string', 'min:50', 'max:5000'],
+            'description' => ['required', 'string', new TextLength(50, 5000, 'Please write at least 50 characters in the description.')],
             'screening_question' => ['nullable', 'string', 'max:300'],
             'remove_files' => ['nullable', 'array'],
             'remove_files.*' => ['integer'],

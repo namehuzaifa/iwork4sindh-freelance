@@ -28,7 +28,7 @@
           <div class="field"><label class="label" for="cSize">Company size</label><select class="select" id="cSize" name="company_size"><option value="">Select company size</option>@foreach (config('marketplace.company_sizes') as $option)<option @selected(old('company_size', $profile->company_size) === $option)>{{ $option }}</option>@endforeach</select><x-error for="company_size" /></div>
           <x-location id="cCountry" :country="old('country_code', $user->country_code)" :city="old('city', $user->city)" />
           <div class="field"><label class="label" for="cWebsite">Website</label><input class="input" id="cWebsite" name="website" type="url" value="{{ old('website', $profile->website) }}" maxlength="255" placeholder="https://"><x-error for="website" /></div>
-          <div class="field span-2"><label class="label" for="cAbout">About <span class="req">*</span></label><textarea class="textarea" id="cAbout" name="about" rows="5" minlength="30" maxlength="3000" placeholder="Tell freelancers about your organisation and the projects you hire for." required>{{ old('about', $profile->about) }}</textarea><x-error for="about" /></div>
+          <div class="field span-2"><label class="label" for="cAbout">About <span class="req">*</span></label><textarea class="textarea" id="cAbout" name="about" rows="5" maxlength="3000" placeholder="Tell freelancers about your organisation and the projects you hire for." required data-editor>{{ old('about', $profile->about) }}</textarea><x-error for="about" /></div>
         </div>
       </div>
       <div class="card form-section"><div class="form-section__head"><span class="icon-box"><i class="bi bi-person-lines-fill"></i></span><div><h2>Contact person</h2><p>Who freelancers will be working with.</p></div></div>

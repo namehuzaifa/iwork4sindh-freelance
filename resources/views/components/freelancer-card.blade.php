@@ -24,7 +24,7 @@
     <div><strong>{{ $profile->level_label }}</strong><span>Experience</span></div>
   </div>
   @unless ($profile->isAvailable())<p class="help mb-0"><i class="bi bi-moon"></i> Not available right now</p>@endunless
-  <p class="fl-fcard__ov">{{ $profile->overview }}</p>
+  <p class="fl-fcard__ov">{{ \App\Support\RichText::excerpt($profile->overview, 400) }}</p>
   <div class="fl-skills">
     @foreach ($profile->skills->take(4) as $skill)<span class="chip chip--sm">{{ $skill->name }}</span>@endforeach
     @if ($profile->skills->count() > 4)<span class="chip chip--sm chip--more">+{{ $profile->skills->count() - 4 }}</span>@endif

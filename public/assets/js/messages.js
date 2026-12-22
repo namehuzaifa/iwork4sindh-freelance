@@ -1,11 +1,12 @@
-/* Messages page: draws the chat, sends messages and fetches new ones.
-   With Pusher keys the page is told at once when a message arrives; without them it checks every few seconds. */
+/* Messages page: draws the chat, sends messages and fetches new ones, and shows whether the other person is online.
+   With Pusher keys the page is told at once when a message arrives; without them it checks every few seconds.
+   A chat whose contract has ended has no message box (Conversation::isOpen); it can still be read. */
 (() => {
   const C = window.CHAT;
   if (!C) return;
   const $ = (id) => document.getElementById(id);
-  const box = $('msgs'), form = $('compose'), input = $('msgIn'), fileIn = $('msgFile'), chip = $('msgFileName');
-  const sendBtn = form.querySelector('[type=submit]');
+  const box = $('msgs');
+  let form = $('compose');
   const otherAvatar = $('otherAvatar').innerHTML.trim();
   const seen = new Set();
   let last = 0, lastDay = null;
@@ -52,10 +53,12 @@
       a.querySelector('[data-time]').textContent = item.time;
       a.querySelector('[data-snippet]').textContent = item.snippet;
       a.classList.toggle('is-unread', unread > 0);
-      const dot = a.querySelector('.fl-conv__unread');
-      if (unread && !dot) a.insertAdjacentHTML('beforeend', `<span class="fl-conv__unread"><span class="sr-only">${unread} unread</span></span>`);
-      else if (unread) dot.firstElementChild.textContent = `${unread} unread`;
-      else if (dot) dot.remove();
+      const dot = a.querySelector('[data-online]');
+      if (dot) dot.hidden = !item.online;
+      const badge = a.querySelector('.fl-conv__unread');
+      if (unread && !badge) a.insertAdjacentHTML('beforeend', `<span class="fl-conv__unread"><span class="sr-only">${unread} unread</span></span>`);
+      else if (unread) badge.firstElementChild.textContent = `${unread} unread`;
+      else if (badge) badge.remove();
       nav.insertBefore(a, none); // moving each one to the end puts them in the server's order
     });
     document.querySelectorAll('[data-msg-count]').forEach((badge) => {
@@ -65,6 +68,24 @@
     filter();
   };
   search.addEventListener('input', filter);
+
+  /* The other person's online status, and the message box going away when the contract ends */
+  const presence = (p) => {
+    const label = $('presence'), dot = document.querySelector('[data-online-head]');
+    if (!p || !label) return;
+    label.textContent = p.label;
+    label.classList.toggle('is-online', p.online);
+    if (dot) dot.hidden = !p.online;
+  };
+  const close = (text, deletes) => {
+    if (!form) return;
+    form.remove();
+    form = null;
+    const bar = $('chatClosed');
+    bar.querySelector('[data-closed-text]').textContent = text;
+    bar.classList.toggle('is-warn', !!deletes);
+    bar.hidden = false;
+  };
 
   /* ---------- Fetching new messages ---------- */
   // On a phone the list and the chat are separate screens: messages count as read only while the chat is on screen.
@@ -81,6 +102,8 @@
         add(json.messages);
         json.messages.forEach((m) => { last = Math.max(last, m.id); });
         drawList(json.list);
+        presence(json.presence);
+        if (json.open === false) close(json.closed, json.deletes);
       }
     } catch (e) {
       // offline for a moment: the next check catches up
@@ -93,7 +116,7 @@
   let timer;
   const schedule = () => {
     clearTimeout(timer);
-    timer = setTimeout(async () => { if (!document.hidden) await check(); schedule(); }, C.pusher ? 30000 : 5000);
+    timer = setTimeout(async () => { if (!document.hidden) await check(); schedule(); }, C.pusher ? 20000 : 5000); // with Pusher: for the online status
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 
@@ -110,6 +133,8 @@
   }
 
   /* ---------- Writing ---------- */
+  if (form) {
+  const input = $('msgIn'), fileIn = $('msgFile'), chip = $('msgFileName'), sendBtn = form.querySelector('[type=submit]');
   const autosize = () => { input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight, 140)}px`; };
   input.addEventListener('input', autosize);
   input.addEventListener('keydown', (e) => {
@@ -152,12 +177,14 @@
       box.scrollTop = box.scrollHeight;
     } catch (error) {
       FL.toast(error.message, 'error');
+      check(); // the chat may have closed meanwhile
     } finally {
       sending = false;
       sendBtn.disabled = false;
       input.focus();
     }
   });
+  }
 
   /* ---------- Start ---------- */
   add(C.messages, true);

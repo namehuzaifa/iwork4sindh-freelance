@@ -15,7 +15,6 @@
   };
   $('#bid').addEventListener('input', calc);
   $('#bidCur').addEventListener('change', calc);
-  $('#cover').addEventListener('input', () => { $('#cc').textContent = $('#cover').value.length; });
   form.addEventListener('input', () => { dirty = true; error.textContent = ''; });
   const attachments = FL.fileBox($('[data-file-box]', form), () => { dirty = true; });
   calc();
@@ -25,8 +24,8 @@
     if (!(Number($('#bid').value) > 0)) return 'Please enter your bid.';
     if (!$('#dur').value) return 'Please choose how long the work will take.';
     if (!$('#start').value) return 'Please choose when you can start.';
-    if ($('#cover').value.trim().length < 50) return 'Please write at least 50 characters in your cover letter.';
-    if ($('#answer') && !$('#answer').value.trim()) return 'Please answer the client’s question.';
+    if (FL.text($('#cover')).length < 50) return 'Please write at least 50 characters in your cover letter.';
+    if ($('#answer') && !FL.text($('#answer'))) return 'Please answer the client’s question.';
     return '';
   };
 

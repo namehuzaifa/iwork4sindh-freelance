@@ -30,6 +30,7 @@
   @endphp
   <script>window.APP = @json($app);</script>
   <script src="{{ asset_v('js/app.js') }}"></script>
+  <script src="{{ asset_v('js/editor.js') }}"></script>
   @stack('scripts')
 </body>
 </html>

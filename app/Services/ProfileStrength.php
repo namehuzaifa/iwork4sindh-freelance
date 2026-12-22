@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\FreelancerProfile;
+use App\Support\RichText;
 
 class ProfileStrength
 {
@@ -14,7 +15,7 @@ class ProfileStrength
         $done = [
             'photo' => (bool) $profile->photo_path,
             'title' => $profile->title && $profile->hourly_rate > 0 && $profile->user->city && $profile->user->country_code,
-            'overview' => mb_strlen(trim($profile->overview)) >= 100,
+            'overview' => RichText::length($profile->overview) >= 100,
             'skills' => $profile->skills->count() >= 5,
             'portfolio' => $profile->portfolioItems->count() >= 3,
             'employment' => $profile->experiences->isNotEmpty(),

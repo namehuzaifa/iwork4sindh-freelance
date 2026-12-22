@@ -70,6 +70,9 @@ return [
         'experiences' => 20, 'educations' => 10, 'certifications' => 20, 'languages' => 15,
     ],
 
+    // After a contract ends its chat closes; this many days later its messages and the files shared in it are deleted
+    'chat_keep_days' => 30,
+
     'otp' => ['expires_minutes' => 10, 'max_attempts' => 5, 'resend_seconds' => 30, 'max_per_hour' => 6],
 
     'contact' => [

@@ -8,6 +8,7 @@ use App\Models\Experience;
 use App\Models\FreelancerProfile;
 use App\Models\Language;
 use App\Models\PortfolioItem;
+use App\Support\RichText;
 
 /** The profile as the "Edit profile" page's script needs it. */
 class FreelancerProfileData
@@ -31,6 +32,7 @@ class FreelancerProfileData
             'schedule' => $profile->online_schedule,
             'scheduleLabel' => $profile->schedule_label,
             'overview' => $profile->overview,
+            'overviewHtml' => (string) RichText::html($profile->overview),
             'category' => $profile->category?->slug,
             'level' => $profile->experience_level,
             'skills' => $profile->skills->pluck('name')->all(),

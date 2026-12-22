@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\OfferRequest;
+use App\Models\Conversation;
 use App\Models\Offer;
 use App\Models\Project;
 use App\Models\Proposal;
@@ -12,6 +13,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /** A client sends an offer for a proposal; the freelancer accepts it (a contract starts) or declines it. */
@@ -24,7 +27,14 @@ class OfferController extends Controller
             return redirect()->route('projects.proposals', ['project' => $proposal->project, 'proposal' => $proposal->id])->with('error', $problem);
         }
 
-        return view('offers.create', ['proposal' => $proposal->load('freelancer.freelancerProfile'), 'project' => $proposal->project]);
+        // "Edit and send again": the form starts with the terms of an offer the freelancer declined or the client withdrew
+        $from = $request->integer('from') ? $proposal->offers()->whereKey($request->integer('from'))->first() : null;
+
+        return view('offers.create', [
+            'proposal' => $proposal->load('freelancer.freelancerProfile'),
+            'project' => $proposal->project,
+            'from' => $from?->canBeRevised() ? $from : null,
+        ]);
     }
 
     public function store(OfferRequest $request, int $proposal): JsonResponse
@@ -43,6 +53,7 @@ class OfferController extends Controller
         $offer->proposal()->associate($proposal);
         $offer->freelancer_id = $proposal->user_id;
         $offer->save();
+        Conversation::forOffer($offer, $request->user());
         Notify::offerReceived($offer->setRelation('freelancer', $proposal->freelancer)->setRelation('project', $proposal->project->setRelation('client', $request->user())));
 
         $request->session()->flash('status', "Offer sent. The contract with {$proposal->freelancer->full_name} starts when they accept it.");
@@ -54,17 +65,30 @@ class OfferController extends Controller
     public function show(Request $request, int $id): View
     {
         $user = $request->user();
-        $offer = Offer::with(['project.client.clientProfile', 'freelancer.freelancerProfile', 'proposal', 'contract'])
+        $offer = Offer::with(['project.client.clientProfile', 'freelancer.freelancerProfile', 'proposal.latestOffer', 'contract'])
             ->where(fn ($q) => $q->where('freelancer_id', $user->id)->orWhereHas('project', fn ($p) => $p->where('user_id', $user->id)))
             ->findOrFail($id);
+        $conversation = Conversation::where('project_id', $offer->project_id)->where('freelancer_id', $offer->freelancer_id)->first();
+        if (! $conversation && $offer->isPending()) {
+            $conversation = Conversation::forOffer($offer, $offer->project->client); // offers sent before the chat opened with them
+        }
+        $isClient = $offer->project->user_id === $user->id;
 
-        return view('offers.show', ['offer' => $offer, 'isClient' => $offer->project->user_id === $user->id]);
+        return view('offers.show', [
+            'offer' => $offer,
+            'isClient' => $isClient,
+            'conversation' => $conversation,
+            // only the newest offer for a proposal can be sent again, and only while the project is hiring
+            'canRevise' => $isClient && $offer->canBeRevised() && $offer->proposal?->latestOffer?->is($offer) && ! $this->cannotOffer($offer->proposal->setRelation('project', $offer->project)),
+        ]);
     }
 
     public function withdraw(Request $request, int $id): RedirectResponse
     {
         $offer = Offer::where('status', Offer::PENDING)->whereHas('project', fn ($q) => $q->where('user_id', $request->user()->id))->findOrFail($id);
         $offer->forceFill(['status' => Offer::WITHDRAWN, 'responded_at' => now()])->save();
+        Conversation::where('project_id', $offer->project_id)->where('freelancer_id', $offer->freelancer_id)->first()
+            ?->note("{$request->user()->display_name} withdrew the offer “{$offer->title}”.");
         Notify::offerWithdrawn($offer->setRelation('project', $offer->project->setRelation('client', $request->user())));
 
         return back()->with('status', 'The offer was withdrawn. You can send a new one.');
@@ -97,10 +121,22 @@ class OfferController extends Controller
 
     public function decline(Request $request, int $id): RedirectResponse
     {
-        $offer = $request->user()->offers()->where('status', Offer::PENDING)->findOrFail($id);
-        $data = $request->validate(['reason' => ['nullable', 'string', 'max:300']]);
-        $offer->forceFill(['status' => Offer::DECLINED, 'decline_reason' => $data['reason'] ?? null, 'responded_at' => now()])->save();
-        Notify::offerDeclined($offer->setRelation('freelancer', $request->user()));
+        $user = $request->user();
+        $offer = $user->offers()->where('status', Offer::PENDING)->findOrFail($id);
+        $data = $request->validateWithBag('decline', [
+            'reason_code' => ['required', Rule::in(array_keys(Offer::DECLINE_REASONS))],
+            'reason' => ['nullable', 'required_if:reason_code,other', 'string', 'max:250'],
+        ], [
+            'reason_code.*' => 'Please choose why you are declining, so the client can send a better offer.',
+            'reason.required_if' => 'Please tell the client your reason.',
+            'reason.max' => 'Please keep the reason under 250 characters.',
+        ]);
+        $details = Str::squish($data['reason'] ?? '');
+        $reason = $data['reason_code'] === 'other' ? $details : Offer::DECLINE_REASONS[$data['reason_code']].($details !== '' ? ": {$details}" : '');
+        $offer->forceFill(['status' => Offer::DECLINED, 'decline_reason' => Str::limit($reason, 297), 'responded_at' => now()])->save();
+        Conversation::where('project_id', $offer->project_id)->where('freelancer_id', $offer->freelancer_id)->first()
+            ?->note("{$user->full_name} declined the offer “{$offer->title}”. Reason: {$offer->decline_reason}");
+        Notify::offerDeclined($offer->setRelation('freelancer', $user));
 
         return redirect()->route('proposals', ['tab' => 'offers'])->with('status', 'You declined the offer. The client can send you a new one.');
     }

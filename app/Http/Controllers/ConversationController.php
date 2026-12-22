@@ -7,6 +7,7 @@ use App\Models\Contract;
 use App\Models\ContractFile;
 use App\Models\Conversation;
 use App\Models\Message;
+use App\Models\Offer;
 use App\Models\User;
 use App\Support\Notify;
 use Illuminate\Http\JsonResponse;
@@ -14,12 +15,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
 /**
- * Messages between a client and a freelancer, one conversation per contract. The page asks for new messages every
- * few seconds; with Pusher keys it is told at once instead (App\Events\MessageSent).
+ * Messages between a client and a freelancer, one conversation per project: it opens with the client's offer and closes
+ * for writing when their contract ends (Conversation::isOpen). The page asks for new messages and the other person's
+ * online status every few seconds; with Pusher keys it is told about new messages at once (App\Events\MessageSent).
  */
 class ConversationController extends Controller
 {
@@ -43,6 +46,9 @@ class ConversationController extends Controller
     {
         $user = $request->user();
         $conversation = Conversation::of($user)->with(['contract', 'project', 'client.clientProfile', 'freelancer'])->findOrFail($id);
+        if (! $conversation->isOpen()) {
+            throw ValidationException::withMessages(['body' => $conversation->closedText()]);
+        }
         $limits = config('marketplace.limits');
         $validator = Validator::make($request->all(), [
             'body' => ['nullable', 'string', 'max:5000'],
@@ -88,15 +94,21 @@ class ConversationController extends Controller
     public function updates(Request $request, int $id): JsonResponse
     {
         $user = $request->user();
-        $conversation = Conversation::of($user)->findOrFail($id);
+        $conversation = Conversation::of($user)->with(['contract', 'project', 'client', 'freelancer'])->findOrFail($id);
         $messages = $conversation->messages()->with('file')->where('id', '>', (int) $request->query('after'))->limit(100)->get();
         if ($request->boolean('read', true)) {
             $this->markRead($user, $conversation);
         }
 
+        $open = $conversation->isOpen();
+
         return response()->json([
             'messages' => $messages->map(fn (Message $m) => $m->toChat($user))->values(),
             'list' => $this->conversations($user)->map(fn (Conversation $c) => $this->item($c, $user))->values(),
+            'open' => $open,
+            'closed' => $open ? null : $conversation->closedText(),
+            'deletes' => ! $open && ! $conversation->purged_at && $conversation->deletesOn(),
+            'presence' => $this->presence($conversation->otherParty($user)),
         ]);
     }
 
@@ -113,8 +125,15 @@ class ConversationController extends Controller
             ? ['key' => config('broadcasting.connections.pusher.key'), 'cluster' => config('broadcasting.connections.pusher.options.cluster')]
             : null;
 
+        $open = $current?->isOpen() ?? false;
+
         return view('messages.index', [
             'me' => $user,
+            'open' => $open,
+            'closedText' => $current && ! $open ? $current->closedText() : null,
+            'presence' => $current ? $this->presence($current->otherParty($user)) : null,
+            'offer' => $current && ! $current->contract_id
+                ? Offer::where('project_id', $current->project_id)->where('freelancer_id', $current->freelancer_id)->latest('id')->first() : null,
             'list' => $conversations->map(fn (Conversation $c) => $this->item($c, $user) + ['other' => $c->otherParty($user)]),
             'current' => $current,
             'other' => $current?->otherParty($user),
@@ -146,7 +165,14 @@ class ConversationController extends Controller
             'snippet' => $last ? ($last->body ?? ($last->file ? '📎 '.$last->file->name : '')) : '',
             'time' => $last ? ($last->created_at->isToday() ? $last->created_at->format('g:i A') : $last->created_at->format('j M')) : '',
             'unread' => $conversation->unreadFor($user),
+            'online' => $other->isOnline(),
         ];
+    }
+
+    /** @return array{online: bool, label: string} */
+    private function presence(User $other): array
+    {
+        return ['online' => $other->isOnline(), 'label' => $other->presenceLabel()];
     }
 
     private function markRead(User $user, Conversation $conversation): void

@@ -6,6 +6,8 @@ use App\Events\MessageSent;
 use App\Models\Contract;
 use App\Models\ContractFile;
 use App\Models\Conversation;
+use App\Models\Offer;
+use App\Models\Proposal;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
@@ -64,13 +66,70 @@ class MessageTest extends TestCase
         $this->postJson("/messages/{$chat->id}", ['file' => UploadedFile::fake()->create('setup.exe', 10)])->assertStatus(422);
         $this->browser($contract->client)->get($file->url)->assertOk();
 
-        // Once the contract ends the chat stays open for words, not for files
+        // Once the contract ends the chat is closed: it can be read, but nobody can write or send files
         $contract->forceFill(['status' => Contract::COMPLETED, 'ended_at' => now()])->save();
-        $this->browser($contract->freelancer)->get("/messages/{$chat->id}")->assertOk()->assertDontSee('Attach a file');
+        $this->browser($contract->freelancer)->get("/messages/{$chat->id}")->assertOk()
+            ->assertDontSee('id="compose"', false)->assertSee('will be deleted on '.now()->addDays(30)->format('j M Y'));
         $this->postJson("/messages/{$chat->id}", ['file' => UploadedFile::fake()->create('late.png', 10, 'image/png')])
-            ->assertStatus(422)->assertJsonPath('errors.file.0', 'This contract has ended, so files can no longer be shared.');
-        $this->postJson("/messages/{$chat->id}", ['body' => 'Thank you for the work!'])->assertOk();
+            ->assertStatus(422)->assertJsonPath('errors.body.0', fn ($m) => str_contains($m, 'so the chat is closed'));
+        $this->postJson("/messages/{$chat->id}", ['body' => 'Thank you for the work!'])->assertStatus(422);
+        $this->getJson("/messages/{$chat->id}/updates")->assertOk()->assertJsonPath('open', false);
         $this->assertSame(1, ContractFile::count());
+    }
+
+    public function test_the_chat_opens_with_the_offer_and_closes_with_the_contract(): void
+    {
+        Storage::fake('local');
+        $proposal = Proposal::factory()->create();
+        [$client, $freelancer] = [$proposal->project->client, $proposal->freelancer];
+        $this->browser($client)->postJson("/proposals/{$proposal->id}/offer", [
+            'title' => 'Shop website', 'budget_type' => 'fixed', 'currency' => 'PKR', 'amount' => '20000',
+            'start_date' => today()->toDateString(), 'end_date' => '', 'scope' => 'Build the shop with a checkout page.',
+            'message' => 'Welcome', 'agree' => '1', 'milestones' => [['title' => 'Everything', 'amount' => '20000', 'due_on' => '']],
+        ])->assertOk();
+        $offer = Offer::sole();
+
+        // Both can talk about the offer before it is accepted, but files wait for the contract
+        $chat = Conversation::sole();
+        $this->assertNull($chat->contract_id);
+        $this->get("/offers/{$offer->id}")->assertSee(route('messages.show', $chat->id), false);
+        $this->browser($freelancer)->postJson("/messages/{$chat->id}", ['body' => 'Can we start next week?'])->assertOk();
+        $this->postJson("/messages/{$chat->id}", ['file' => UploadedFile::fake()->create('cv.pdf', 10, 'application/pdf')])
+            ->assertStatus(422)->assertJsonPath('errors.file.0', 'Files can be shared once a contract has started.');
+
+        // The other person's online status
+        $client->forceFill(['last_seen_at' => now()])->save();
+        $this->getJson("/messages/{$chat->id}/updates")->assertJsonPath('presence.online', true)->assertJsonPath('presence.label', 'Online')->assertJsonPath('open', true);
+        $client->forceFill(['last_seen_at' => now()->subMinutes(10)])->save();
+        $this->getJson("/messages/{$chat->id}/updates")->assertJsonPath('presence.online', false)->assertJsonPath('presence.label', 'Last seen 10 minutes ago');
+
+        // Accepting the offer keeps the same chat and lets files through
+        $this->post("/offers/{$offer->id}/accept");
+        $contract = Contract::sole();
+        $this->assertSame([1, $contract->id], [Conversation::count(), $chat->fresh()->contract_id]);
+        $this->postJson("/messages/{$chat->id}", ['file' => UploadedFile::fake()->create('logo.png', 10, 'image/png')])->assertOk();
+        $file = ContractFile::sole();
+
+        // After the contract ends nobody can write, and the chat says when it will be deleted
+        $contract->forceFill(['status' => Contract::COMPLETED, 'ended_at' => now()])->save();
+        $this->browser($client)->get("/messages/{$chat->id}")->assertSee('messages deleted in 30 days')->assertDontSee('id="compose"', false);
+        $this->postJson("/messages/{$chat->id}", ['body' => 'One more thing'])->assertStatus(422);
+        $this->getJson("/messages/{$chat->id}/updates")->assertJsonPath('open', false)->assertJsonPath('deletes', true);
+
+        // Not yet: the messages stay for 30 days
+        $this->travel(29)->days();
+        $this->artisan('chats:purge')->assertSuccessful();
+        $this->assertNull($chat->fresh()->purged_at);
+
+        $this->travel(2)->days();
+        $this->artisan('chats:purge')->assertSuccessful();
+        $chat->refresh();
+        $this->assertNotNull($chat->purged_at);
+        $this->assertSame([null], $chat->messages()->pluck('user_id')->unique()->values()->all(), 'Only the note saying so is left');
+        $this->assertSame(0, ContractFile::count());
+        Storage::disk('local')->assertMissing($file->path);
+        $this->get("/messages/{$chat->id}")->assertOk()->assertSee('were deleted on');
+        $this->getJson("/messages/{$chat->id}/updates")->assertJsonPath('deletes', false);
     }
 
     public function test_chats_are_private(): void

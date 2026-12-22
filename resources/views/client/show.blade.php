@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', $user->display_name)
-@section('description', Str::limit($profile->about, 155))
+@section('description', \App\Support\RichText::excerpt($profile->about, 155))
 @section('content')
 <section class="fl-wrap">
   <div class="container">
@@ -13,7 +13,7 @@
     </div></div>
     <div class="fl-layout fl-layout--right">
       <div class="stack">
-        <div class="card prose"><h2>About</h2><p class="pre-line">{{ $profile->about }}</p></div>
+        <div class="card prose"><h2>About</h2><x-rich :value="$profile->about" /></div>
         @if ($projects->isEmpty())
           <div class="card"><h2 class="card-title">Open projects</h2><x-empty icon="bi-megaphone" title="No open projects" text="Projects from this client will appear here." /></div>
         @else

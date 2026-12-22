@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', "{$user->full_name} — {$profile->title}")
-@section('description', Str::limit($profile->overview, 155))
+@section('description', \App\Support\RichText::excerpt($profile->overview, 155))
 @php $me = auth('web')->user(); @endphp
 @section('content')
 <section class="fl-wrap">
@@ -44,7 +44,7 @@
     </div>
     <div class="fl-layout fl-layout--right">
       <div class="stack">
-        <div class="card prose"><h2>Overview</h2><p class="pre-line">{{ $profile->overview }}</p></div>
+        <div class="card prose"><h2>Overview</h2><x-rich :value="$profile->overview" /></div>
         <div class="card"><h2 class="card-title">Portfolio</h2>
           @if ($profile->portfolioItems->isEmpty())
             <p class="text-muted mb-0">No portfolio projects added yet.</p>
@@ -61,7 +61,7 @@
                   @if (count($item->image_urls) > 1)
                     <div class="fl-thumbs mt-2">@foreach (array_slice($item->image_urls, 1) as $image)<a href="{{ $image }}" target="_blank" rel="noopener"><img src="{{ $image }}" alt="{{ $item->title }}, picture {{ $loop->iteration + 1 }}" loading="lazy"></a>@endforeach</div>
                   @endif
-                  @if ($item->description)<p class="pre-line">{{ $item->description }}</p>@endif
+                  @if ($item->description)<x-rich class="rich--sm rich--muted" :value="$item->description" />@endif
                   @if ($item->url)<a href="{{ $item->url }}" target="_blank" rel="noopener noreferrer nofollow">View project <i class="bi bi-arrow-up-right"></i></a>@endif
                 </article>
               @endforeach
@@ -120,7 +120,7 @@
               @foreach ($inviteProjects as $project)<option value="{{ $project->id }}" @selected(old('project') == $project->id) @disabled($project->invite_note)>{{ Str::limit($project->title, 70) }}{{ $project->invite_note ? " ({$project->invite_note})" : '' }}</option>@endforeach
             </select>
           </div>
-          <div class="field"><label class="label" for="invMsg">Message <span class="help">(optional)</span></label><textarea class="textarea" id="invMsg" name="message" rows="4" maxlength="1000">{{ old('message', 'Hi! I’d like to invite you to submit a proposal for my project. Your profile looks like a great fit.') }}</textarea></div>
+          <div class="field"><label class="label" for="invMsg">Message <span class="help">(optional)</span></label><textarea class="textarea" id="invMsg" name="message" rows="4" maxlength="1000" data-editor>{{ old('message', 'Hi! I’d like to invite you to submit a proposal for my project. Your profile looks like a great fit.') }}</textarea></div>
           <button class="btn btn-primary btn-block" type="submit" @disabled($inviteProjects->every(fn ($p) => $p->invite_note))><i class="bi bi-send"></i>Send invitation</button>
         </form>
       @endif

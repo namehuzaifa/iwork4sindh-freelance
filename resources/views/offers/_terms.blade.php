@@ -6,7 +6,7 @@
   <div class="fl-fact"><i class="bi bi-flag"></i><div><strong>{{ $terms->end_date?->format('j M Y') ?? 'Not set' }}</strong><span>Expected end</span></div></div>
 </div>
 <h3 class="mt-8" style="font-size:var(--fs-md)">Scope of work</h3>
-<p class="text-muted pre-line break-anywhere">{{ $terms->scope }}</p>
+<x-rich class="rich--muted" :value="$terms->scope" />
 @if ($terms->budget_type === 'fixed' && count($milestones))
   <h3 class="mt-6" style="font-size:var(--fs-md)">Milestones</h3>
   <div class="fl-milestones">

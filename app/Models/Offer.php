@@ -29,6 +29,16 @@ class Offer extends Model
         self::CLOSED => ['No longer available', 'done'],
     ];
 
+    /** Why a freelancer declines: code => what the client reads. */
+    public const DECLINE_REASONS = [
+        'budget' => 'The budget is too low',
+        'timeline' => 'The timeline does not work for me',
+        'scope' => 'The scope is not clear or is too large',
+        'busy' => 'I am not available right now',
+        'fit' => 'This work is not a good fit for me',
+        'other' => 'Another reason',
+    ];
+
     protected $fillable = [
         'title', 'budget_type', 'currency', 'amount', 'weekly_limit', 'start_date', 'end_date', 'scope', 'message', 'milestones',
     ];
@@ -66,6 +76,12 @@ class Offer extends Model
     public function isPending(): bool
     {
         return $this->status === self::PENDING;
+    }
+
+    /** The client can send these terms again with changes: the freelancer said no, or the client took the offer back. */
+    public function canBeRevised(): bool
+    {
+        return in_array($this->status, [self::DECLINED, self::WITHDRAWN], true);
     }
 
     /**

@@ -35,7 +35,9 @@
     $('#addMs').disabled = milestones.length >= O.maxMilestones;
     total();
   };
-  share(); draw();
+  // A changed offer keeps its milestone amounts when they still add up
+  if (!(O.keepAmounts && milestones.reduce((s, m) => s + cents(m.amount), 0) === cents($('#oAmt').value))) share();
+  draw();
 
   $('#oType').addEventListener('change', () => {
     const hourly = isHourly();
@@ -73,7 +75,7 @@
   /* The same rules as OfferRequest, so mistakes show before sending */
   const problem = () => {
     if (!(Number($('#oAmt').value) > 0) || !$('#oStart').value) return 'Please add the amount and start date.';
-    if ($('#oTitle').value.trim().length < 5 || $('#oScope').value.trim().length < 20) return 'Please add a contract title and a scope of at least 20 characters.';
+    if ($('#oTitle').value.trim().length < 5 || FL.text($('#oScope')).length < 20) return 'Please add a contract title and a scope of at least 20 characters.';
     if ($('#oEnd').value && $('#oEnd').value < $('#oStart').value) return 'The end date must be on or after the start date.';
     if (isHourly() && !(Number($('#oWeek').value) >= 1 && Number($('#oWeek').value) <= 80)) return 'Please enter a weekly limit between 1 and 80 hours.';
     if (!isHourly()) {

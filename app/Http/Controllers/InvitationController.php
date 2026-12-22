@@ -6,7 +6,9 @@ use App\Models\Invitation;
 use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\User;
+use App\Rules\TextLength;
 use App\Support\Notify;
+use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -17,9 +19,10 @@ class InvitationController extends Controller
     public function store(Request $request, string $slug): RedirectResponse
     {
         $freelancer = User::visible()->where('role', User::FREELANCER)->where('slug', $slug)->whereHas('freelancerProfile')->firstOrFail();
+        RichText::prepare($request, ['message']);
         $data = $request->validateWithBag('invite', [
             'project' => ['required', 'integer'],
-            'message' => ['nullable', 'string', 'max:1000'],
+            'message' => ['nullable', 'string', new TextLength(0, 1000)],
         ], ['project.required' => 'Choose one of your open projects.']);
         $fail = fn (string $message) => throw ValidationException::withMessages(['project' => $message])->errorBag('invite');
         $name = $freelancer->full_name;

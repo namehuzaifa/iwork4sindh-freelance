@@ -37,7 +37,7 @@
         <dt>Last changed</dt><dd>{{ $project->updated_at->format('j M Y, g:i a') }}</dd>
       </dl>
     </div>
-    <div class="card"><h2 class="card-title">Description</h2><p class="pre-line mb-0">{{ $project->description }}</p></div>
+    <div class="card"><h2 class="card-title">Description</h2><x-rich :value="$project->description" /></div>
   </div>
   <aside class="card"><h2 class="card-title tag-title">Admin history</h2>
     @if ($history->isEmpty())<p class="text-muted mb-0">No admin has changed this project.</p>@else

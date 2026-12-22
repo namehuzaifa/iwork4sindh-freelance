@@ -6,7 +6,7 @@
     @if ($list->isEmpty())
       <div class="fl-page-head"><div><h1>Messages</h1><p>Talk to the people you work with.</p></div></div>
       <div class="card">
-        <x-empty icon="bi-chat-dots" title="No conversations yet" :text="$me->isClient() ? 'A chat opens after the freelancer accepts your offer.' : 'Your chat will appear here after you accept a client’s offer.'">
+        <x-empty icon="bi-chat-dots" title="No conversations yet" :text="$me->isClient() ? 'A chat opens when you send a freelancer an offer.' : 'A chat opens when a client sends you an offer.'">
           <a class="btn btn-outline btn-sm" href="{{ route($me->isClient() ? 'find-talent' : 'find-work') }}">{{ $me->isClient() ? 'Find talent' : 'Find work' }}</a>
         </x-empty>
       </div>
@@ -22,6 +22,7 @@
             'pusher' => $pusher,
             'auth' => url('broadcasting/auth'),
             'read' => $thread,
+            'open' => $open,
         ];
       @endphp
       <h1 class="sr-only">Messages</h1>
@@ -31,7 +32,7 @@
           <nav class="fl-chat__convs" id="convs" aria-label="Conversations">
             @foreach ($list as $item)
               <a class="fl-conv {{ $item['id'] === $current->id ? 'is-active' : '' }} {{ $item['unread'] ? 'is-unread' : '' }}" href="{{ $item['url'] }}" data-id="{{ $item['id'] }}" @if ($item['id'] === $current->id) aria-current="page" @endif>
-                <x-avatar :user="$item['other']" />
+                <span class="fl-conv__ava"><x-avatar :user="$item['other']" /><span class="fl-online" data-online @unless ($item['online']) hidden @endunless title="Online now"></span></span>
                 <div class="fl-conv__body">
                   <div class="fl-conv__top"><strong>{{ $item['name'] }}</strong><time data-time>{{ $item['time'] }}</time></div>
                   <small>{{ $item['project'] }}</small>
@@ -47,11 +48,26 @@
         <div class="fl-chat__main">
           <div class="fl-chat__head">
             <a class="btn btn-ghost btn-sm btn-icon fl-chat__back" href="{{ route('messages') }}" id="back" aria-label="Back to conversations"><i class="bi bi-arrow-left"></i></a>
-            <x-avatar :user="$other" />
-            <div class="fl-chat__who"><strong>{{ $other->display_name }}</strong><small>{{ $other->location }}</small></div>
+            <span class="fl-conv__ava"><x-avatar :user="$other" /><span class="fl-online" data-online-head @unless ($presence['online']) hidden @endunless></span></span>
+            <div class="fl-chat__who"><strong>{{ $other->display_name }}</strong><small><span id="presence" @class(['fl-presence', 'is-online' => $presence['online']])>{{ $presence['label'] }}</span>@if ($other->location) · {{ $other->location }}@endif</small></div>
             <div class="row"><a class="btn btn-outline btn-sm" href="{{ $other->profile_url }}">View profile</a></div>
           </div>
           <div class="fl-chat__msgs" id="msgs" aria-live="polite"></div>
+          @php
+            $deletes = $current->purged_at ? null : $current->deletesOn();
+            $daysLeft = $deletes ? max(0, (int) ceil(now()->diffInDays($deletes, false))) : null;
+          @endphp
+          <div @class(['fl-chat__closed', 'is-warn' => $deletes]) id="chatClosed" @if ($open) hidden @endif role="status">
+            <i class="bi {{ $deletes ? 'bi-clock-history' : 'bi-lock' }}" aria-hidden="true"></i>
+            <div><strong>Chat closed</strong>@if ($deletes) <span class="fl-chat__days">· messages deleted in {{ $daysLeft }} {{ Str::plural('day', $daysLeft) }}</span>@endif
+              <p class="mb-0" data-closed-text>{{ $closedText }}</p>
+              <div class="row mt-2" style="flex-wrap:wrap;gap:4px 16px">
+                @if ($contract)<a class="link-arrow" href="{{ route('contracts.show', [$contract->id, 'tab' => 'files']) }}">Workspace files <i class="bi bi-arrow-right"></i></a>@endif
+                @if ($me->isClient())<a class="link-arrow" href="{{ $other->profile_url }}">Invite {{ $other->first_name }} to a new project <i class="bi bi-arrow-right"></i></a>@endif
+              </div>
+            </div>
+          </div>
+          @if ($open)
           <form class="fl-chat__compose" id="compose">
             @if ($contract?->isActive())
               <label class="btn btn-ghost btn-icon" title="Attach a file" aria-label="Attach a file"><i class="bi bi-paperclip"></i><input type="file" class="sr-only" name="file" id="msgFile" accept="{{ collect(App\Models\ContractFile::EXTENSIONS)->map(fn ($e) => '.'.$e)->implode(',') }}"></label>
@@ -63,6 +79,7 @@
             </div>
             <button class="btn btn-primary btn-icon" type="submit" aria-label="Send"><i class="bi bi-send-fill"></i></button>
           </form>
+          @endif
         </div>
 
         <aside class="fl-chat__side">
@@ -72,6 +89,9 @@
             @if ($contract)
               <div class="mt-4"><span class="fl-status fl-status--{{ $contract->status_class }}">{{ $contract->status_label }}</span></div>
               <a class="link-arrow mt-4" href="{{ route('contracts.show', $contract->id) }}">Open workspace <i class="bi bi-arrow-right"></i></a>
+            @elseif ($offer)
+              <div class="mt-4"><span class="fl-status fl-status--{{ $offer->status_class }}">Offer: {{ $offer->status_label }}</span></div>
+              <a class="link-arrow mt-4" href="{{ route('offers.show', $offer) }}">View offer <i class="bi bi-arrow-right"></i></a>
             @endif
           </div>
           <h3>Safety</h3>

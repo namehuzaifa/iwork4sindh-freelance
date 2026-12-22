@@ -133,7 +133,6 @@
       list('experiences').hidden = e.target.checked;
       $('[data-add-row="experiences"]').hidden = e.target.checked;
     });
-    $('#wOverview').addEventListener('input', (e) => { $('#overviewCount').textContent = e.target.value.length; });
     $('#photoInput').addEventListener('change', async (e) => {
       if (!e.target.files[0]) return;
       try {
@@ -161,7 +160,7 @@
       if (step === 6) return rateError();
       if (step === 7) {
         if (!$('#meCountry').value || !FL.city('meCountry')) return 'Please choose your country and city.';
-        if ($('#wOverview').value.trim().length < 100) return 'Please write at least 100 characters in your overview.';
+        if (FL.text($('#wOverview')).length < 100) return 'Please write at least 100 characters in your overview.';
       }
       return '';
     };
@@ -208,7 +207,7 @@
           ...readRate(),
           country_code: $('#meCountry').value,
           city: FL.city('meCountry'),
-          overview: $('#wOverview').value.trim(),
+          overview: $('#wOverview').value,
           photo,
         });
         finished = true;
@@ -261,7 +260,7 @@
       $('#vSchedule').textContent = `Usually online: ${profile.scheduleLabel}`;
       $('#vSchedule').hidden = !profile.scheduleLabel;
 
-      view('overview').innerHTML = `<p class="text-muted mb-0 pre-line">${esc(profile.overview)}</p>`;
+      view('overview').innerHTML = `<div class="rich rich--muted">${profile.overviewHtml}</div>`; // cleaned by the server (RichText)
       view('skills').innerHTML = `<div class="fl-skills">${profile.skills.map(n => `<span class="chip chip--sm">${esc(n)}</span>`).join('')}</div>`;
       view('portfolio').innerHTML = profile.portfolio.length
         ? `<div class="fl-portfolio">${profile.portfolio.map((p, i) => `<div class="fl-profile-item"><button class="fl-port" type="button" data-edit="portfolio" data-id="${p.id}"><div class="fl-port__img fl-port__img--${'abcd'[i % 4]}">${p.images[0] ? `<img src="${esc(p.images[0])}" alt="">` : '<i class="bi bi-folder2-open"></i>'}</div><span>${esc(p.title)}</span></button>${buttons('portfolio', p, p.title)}</div>`).join('')}</div>`
@@ -290,7 +289,7 @@
       },
       overview: {
         title: 'Overview', url: P.urls.overview,
-        build: () => `<div class="field"><label class="label" for="fOverview">Overview</label><textarea class="textarea" id="fOverview" rows="9" maxlength="5000" data-f="overview">${esc(profile.overview)}</textarea><span class="help">At least 100 characters. Do not add your phone number or email.</span></div>`,
+        build: () => `<div class="field"><label class="label" for="fOverview">Overview</label><textarea class="textarea" id="fOverview" rows="9" maxlength="5000" data-f="overview" data-editor>${esc(profile.overview)}</textarea><span class="help">At least 100 characters. Do not add your phone number or email.</span></div>`,
         read: readBody,
       },
       skills: {
@@ -302,7 +301,7 @@
       portfolio: {
         title: 'Portfolio project', list: 'portfolio',
         build: (item) => `${field('Project title' + required, 'title', item.title, 'maxlength="120"')}
-          <div class="field"><label class="label" for="fDescription">Description</label><textarea class="textarea" id="fDescription" rows="3" maxlength="1000" data-f="description">${esc(item.description)}</textarea></div>
+          <div class="field"><label class="label" for="fDescription">Description</label><textarea class="textarea" id="fDescription" rows="3" maxlength="1000" data-f="description" data-editor>${esc(item.description)}</textarea></div>
           ${field('Link', 'url', item.url, 'type="url" maxlength="500" placeholder="https://"')}
           ${item.images?.length ? `<div class="fl-thumbs">${item.images.map(src => `<img src="${esc(src)}" alt="">`).join('')}</div>` : ''}
           ${fileDrop('fImages', item.images?.length ? 'Replace images' : 'Select images', `Up to ${P.limits.portfolio_images} pictures. The first one is the cover.`, 'image/*', 'multiple')}`,

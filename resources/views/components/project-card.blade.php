@@ -18,7 +18,7 @@
     <li><i class="bi bi-calendar3"></i><span>{{ $project->duration_label }}</span></li>
     <li><i class="bi bi-globe2"></i><span>Talent: {{ $project->talent_label }}</span></li>
   </ul>
-  <p class="fl-pcard__sum">{{ Str::limit($project->description, 300) }}</p>
+  <p class="fl-pcard__sum">{{ \App\Support\RichText::excerpt($project->description, 300) }}</p>
   <div class="fl-skills">@foreach ($project->skills as $skill)<span class="chip chip--sm">{{ $skill->name }}</span>@endforeach</div>
   <div class="fl-pcard__foot">
     <span><i class="bi bi-building"></i>{{ $project->client->display_name }}</span>

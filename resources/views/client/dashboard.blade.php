@@ -11,6 +11,15 @@
       <div class="row"><a class="btn btn-outline" href="{{ $user->profile_url }}"><i class="bi bi-eye"></i>View profile</a><a class="btn btn-primary" href="{{ route('post-project') }}"><i class="bi bi-plus-lg"></i>Post a project</a></div>
     </div>
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
+    @foreach ($declined as $offer)
+      <x-callout tone="bad" icon="bi-x-circle" :title="$offer->freelancer->full_name.' declined your offer for “'.$offer->title.'”'" :meta="$offer->amount_label.' · declined '.$offer->responded_at->diffForHumans()">
+        <div class="fl-callout__body"><strong>Reason:</strong> {{ $offer->decline_reason ?: 'No reason given.' }}</div>
+        <x-slot:actions>
+          <a class="btn btn-primary btn-sm" href="{{ route('offers.create', [$offer->proposal_id, 'from' => $offer->id]) }}"><i class="bi bi-pencil-square"></i>Edit &amp; send again</a>
+          <a class="btn btn-outline btn-sm" href="{{ route('offers.show', $offer) }}">View offer</a>
+        </x-slot:actions>
+      </x-callout>
+    @endforeach
     @if ($welcome)
       <div class="fl-start"><h2>Get started</h2><p>Three steps to your first hire.</p><div class="fl-start__steps">
         <div class="fl-start__step is-done"><div class="row"><span class="fl-start__n"><i class="bi bi-check-lg"></i></span><strong>Set up your profile</strong></div><p>Business details added.</p><a class="link-arrow" href="{{ route('client.profile.edit') }}">Edit <i class="bi bi-arrow-right"></i></a></div>

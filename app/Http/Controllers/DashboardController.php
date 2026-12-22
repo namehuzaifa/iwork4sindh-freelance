@@ -75,9 +75,20 @@ class DashboardController extends Controller
                 ->latest()->latest('id')->paginate(10)->withQueryString(),
             'contracts' => $tab === 'progress' ? $this->activeContracts($user) : collect(),
             'welcome' => $request->boolean('welcome'),
+            'declined' => $this->declinedOffers($user),
             'recommended' => FreelancerProfile::whereHas('user', fn ($q) => $q->visible())
                 ->with('user')->where('availability', '!=', 'unavailable')->orderByDesc('strength')->latest('id')->limit(3)->get(),
         ]);
+    }
+
+    /** Offers freelancers said no to lately, while the client can still change them and send them again. */
+    private function declinedOffers(User $user)
+    {
+        return Offer::where('status', Offer::DECLINED)->where('responded_at', '>=', now()->subDays(30))
+            ->whereHas('project', fn ($q) => $q->where('user_id', $user->id)->where('status', Project::OPEN))
+            ->with(['freelancer', 'proposal.latestOffer'])->latest('responded_at')->limit(10)->get()
+            ->filter(fn (Offer $offer) => $offer->proposal?->isActive() && $offer->proposal->latestOffer?->is($offer))
+            ->take(3)->values();
     }
 
     private function activeContracts(User $user)

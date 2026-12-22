@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Country;
+use App\Rules\TextLength;
 use Closure;
 use Illuminate\Validation\Rule;
 
@@ -68,7 +69,7 @@ class ProfileRules
 
     public static function overview(): array
     {
-        return ['overview' => ['required', 'string', 'min:100', 'max:5000']];
+        return ['overview' => ['required', 'string', new TextLength(100, 5000, 'Please write at least 100 characters in your overview.')]];
     }
 
     public static function category(): array
@@ -93,7 +94,7 @@ class ProfileRules
     {
         return [
             'title' => ['required', 'string', 'max:120'],
-            'description' => ['nullable', 'string', 'max:1000'],
+            'description' => ['nullable', 'string', new TextLength(0, 1000)],
             'url' => ['nullable', 'url:http,https', 'max:500'],
         ];
     }

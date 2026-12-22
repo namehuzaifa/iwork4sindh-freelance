@@ -185,6 +185,16 @@ class User extends Authenticatable
         return $this->last_seen_at !== null && $this->last_seen_at->gt(now()->subSeconds(120));
     }
 
+    /** "Online", "Last seen 5 minutes ago" or "Offline", for the chat. */
+    public function presenceLabel(): string
+    {
+        return match (true) {
+            $this->isOnline() => 'Online',
+            $this->last_seen_at !== null => 'Last seen '.$this->last_seen_at->diffForHumans(),
+            default => 'Offline',
+        };
+    }
+
     /** True once the person has finished the profile step that follows sign-up. */
     public function hasProfile(): bool
     {

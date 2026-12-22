@@ -99,3 +99,97 @@ a.fl-msg__file:hover span { text-decoration: underline; }
 .fl-chat__who strong, .fl-chat__who small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fl-chat__head .row { flex: none; }
 .card-title + .fl-review { padding-top: 0; }
+
+/* ---------- Text editor (js/editor.js) and the formatted text it makes ---------- */
+.rte { border: 1px solid var(--gray-200); border-radius: var(--r-sm); background: var(--white); transition: border-color .15s, box-shadow .15s; }
+.rte.is-focus { border-color: var(--primary-500); box-shadow: var(--ring); }
+.rte__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--gray-100); background: var(--gray-50); border-radius: var(--r-sm) var(--r-sm) 0 0; }
+.rte__btn { width: 34px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--gray-600); font-size: 1.05rem; cursor: pointer; }
+.rte__btn:hover { background: var(--gray-100); color: var(--gray-900); }
+.rte__btn[aria-pressed="true"] { background: var(--primary-50); color: var(--primary-500); }
+.rte__sep { width: 1px; height: 20px; margin: 0 4px; background: var(--gray-200); }
+.rte__area { position: relative; padding: var(--s-3) var(--s-4); font-size: var(--fs-md); color: var(--gray-900); line-height: 1.6; outline: none; overflow-wrap: anywhere; max-height: 60vh; overflow-y: auto; }
+.rte__area.is-empty::before { content: attr(data-placeholder); color: var(--gray-400); position: absolute; pointer-events: none; }
+.rte__area > :first-child { margin-top: 0; }
+.rte__foot { display: flex; justify-content: flex-end; padding: 0 var(--s-3) 6px; }
+.rte__count { font-size: var(--fs-xs); color: var(--gray-500); }
+textarea[aria-invalid="true"] + .rte { border-color: var(--danger-500); }
+.rich { overflow-wrap: anywhere; }
+.rich p, .rte__area p { margin: 0 0 .7em; }
+.rich > :last-child, .rich p:last-child { margin-bottom: 0; }
+.rich h3, .rte__area h3 { font-size: var(--fs-lg); margin: 1em 0 .4em; color: var(--gray-900); }
+.rich h4, .rte__area h4 { font-size: var(--fs-md); margin: .9em 0 .35em; color: var(--gray-900); }
+.rich > h3:first-child, .rich > h4:first-child { margin-top: 0; }
+.rich ul, .rich ol, .rte__area ul, .rte__area ol { margin: 0 0 .7em; padding-left: 1.4em; list-style: revert; }
+.rich li, .rte__area li { padding-left: 0; margin-bottom: .25em; }
+.rich li::before, .prose .rich li::before { content: none; }
+.rich blockquote, .rte__area blockquote { margin: 0 0 .7em; padding: .2em 0 .2em 1em; border-left: 3px solid var(--primary-100); color: var(--gray-600); }
+.rich--muted { color: var(--gray-600); }
+.rich--sm { font-size: var(--fs-sm); }
+
+/* ---------- Callouts: things that need someone's attention (x-callout) ---------- */
+.fl-status--changes { color: #9A4A00; background: #FFF1E0; }
+.fl-callout { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: var(--s-4); padding: var(--s-5); margin-bottom: var(--s-6); border: 1px solid var(--primary-200); border-left: 4px solid var(--primary-500); border-radius: var(--r-md); background: var(--primary-50); }
+.fl-callout__icon { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--white); color: var(--primary-500); font-size: 1.25rem; }
+.fl-callout__title { margin: 0; font-weight: 700; font-size: var(--fs-md); color: var(--gray-900); }
+.fl-callout__meta { margin: 2px 0 0; font-size: var(--fs-xs); color: var(--gray-500); }
+.fl-callout__body { margin-top: var(--s-3); padding: var(--s-3) var(--s-4); background: var(--white); border: 1px solid rgba(15, 23, 42, .08); border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--gray-700); }
+.fl-callout__actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4); }
+.fl-callout__actions form { margin: 0; }
+.fl-callout .fl-files { margin-top: var(--s-3); }
+.fl-callout .fl-file { background: var(--white); }
+.fl-callout--warn { border-color: #F3D9A4; border-left-color: #E08A00; background: #FFF8EC; }
+.fl-callout--warn .fl-callout__icon { color: #C26A00; }
+.fl-callout--bad { border-color: #F3C4C4; border-left-color: var(--danger-500); background: var(--danger-50); }
+.fl-callout--bad .fl-callout__icon { color: var(--danger-500); }
+.fl-callout--good { border-color: #BFE5CC; border-left-color: var(--green-500); background: var(--green-50); }
+.fl-callout--good .fl-callout__icon { color: var(--green-500); }
+@media (max-width: 560px) { .fl-callout { grid-template-columns: 1fr; } .fl-callout__icon { width: 38px; height: 38px; } }
+
+/* ---------- Milestone history in the workspace (contracts/_history) ---------- */
+.fl-ms > .fl-mh-list { grid-column: 2 / -1; }
+.fl-mh-list { display: grid; gap: var(--s-3); }
+.fl-mh { padding: var(--s-3) var(--s-4); border: 1px solid var(--gray-200); border-left: 3px solid var(--primary-500); border-radius: var(--r-sm); background: var(--white); }
+.fl-mh--changes { border-color: #F3D9A4; border-left-color: #E08A00; background: #FFF8EC; }
+.fl-mh--approved { border-left-color: var(--green-500); }
+.fl-mh__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: var(--fs-sm); font-weight: 600; color: var(--gray-900); }
+.fl-mh__head i { color: var(--primary-500); }
+.fl-mh--changes .fl-mh__head i { color: #C26A00; }
+.fl-mh--approved .fl-mh__head i { color: var(--green-500); }
+.fl-mh__head time { margin-left: auto; font-weight: 400; font-size: var(--fs-xs); color: var(--gray-500); }
+.fl-mh .rich { margin-top: 6px; color: var(--gray-700); }
+.fl-mh .fl-files { margin-top: var(--s-3); }
+.fl-mh-more summary { cursor: pointer; font-size: var(--fs-sm); color: var(--primary-500); font-weight: 600; padding: 4px 0; }
+.fl-mh-more[open] summary { margin-bottom: var(--s-3); }
+.fl-mh-more .fl-mh + .fl-mh { margin-top: var(--s-3); }
+.fl-tabbar .count.count--alert { background: #E08A00; color: var(--white); }
+a.fl-file { color: inherit; text-decoration: none; }
+a.fl-file:hover { border-color: var(--primary-200); background: var(--primary-50); }
+@media (max-width: 640px) { .fl-ms > :nth-child(3) { grid-column: 2; } .fl-ms > .fl-mh-list { grid-column: 1 / -1; } }
+.fl-picked { display: grid; gap: var(--s-2); margin-top: var(--s-3); }
+.fl-picked .fl-file { background: var(--green-50); border-color: #BFE5CC; }
+.fl-picked .fl-file i:first-child { color: var(--green-500); }
+.fl-picked.is-error { display: block; color: var(--danger-500); font-size: var(--fs-sm); }
+.fl-drop.has-files { border-color: var(--green-500); background: var(--green-50); }
+fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.field > legend { padding: 0; margin-bottom: 6px; }
+.fl-reasons { display: grid; gap: 2px; padding: 6px 12px; border: 1px solid var(--gray-200); border-radius: var(--r-sm); }
+
+/* ---------- Chat: online status and closed chats ---------- */
+.fl-conv__ava { position: relative; flex: none; display: inline-flex; }
+.fl-conv__ava .fl-online { width: 12px; height: 12px; border-width: 2px; right: -1px; bottom: -1px; }
+.fl-presence { color: var(--gray-500); }
+.fl-presence.is-online { color: var(--green-700); font-weight: 600; }
+.fl-chat__closed { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-4); border-top: 1px solid var(--gray-200); background: var(--gray-50); font-size: var(--fs-sm); color: var(--gray-600); }
+.fl-chat__closed > i { color: var(--gray-500); font-size: 1.1rem; }
+.fl-chat__closed .link-arrow { display: inline-flex; margin-top: 6px; }
+.fl-chat__closed strong { color: var(--gray-900); }
+.fl-chat__closed.is-warn { background: #FFF8EC; border-top: 2px solid #E08A00; color: var(--gray-700); }
+.fl-chat__closed.is-warn > i { color: #C26A00; font-size: 1.3rem; }
+.fl-chat__days { color: #9A4A00; font-weight: 600; }
+
+/* File cards: the name takes the room, the download button keeps its size; on phones the button is just the icon */
+.fl-file > div { flex: 1; min-width: 0; }
+.fl-file .btn { flex-shrink: 0; }
+.fl-ms__amt { white-space: nowrap; }
+@media (max-width: 480px) { .fl-file__dl { display: none; } }

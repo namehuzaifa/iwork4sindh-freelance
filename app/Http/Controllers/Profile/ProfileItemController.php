@@ -10,6 +10,7 @@ use App\Services\FreelancerProfileData;
 use App\Services\ImageStore;
 use App\Services\ProfileStrength;
 use App\Support\ProfileRules;
+use App\Support\RichText;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
@@ -103,6 +104,7 @@ class ProfileItemController extends Controller
     private function portfolio(Request $request, ?PortfolioItem $item): array
     {
         $max = config('marketplace.limits.portfolio_images');
+        RichText::prepare($request, ['description']);
         $data = $request->validate(ProfileRules::portfolio() + [
             'images' => ['nullable', 'array', "max:{$max}"],
             'images.*' => ImageStore::RULES,

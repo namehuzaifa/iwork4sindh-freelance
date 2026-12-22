@@ -9,6 +9,7 @@ use App\Services\FreelancerProfileData;
 use App\Services\ImageStore;
 use App\Services\ProfileStrength;
 use App\Support\ProfileRules;
+use App\Support\RichText;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -42,6 +43,7 @@ class FreelancerProfileController extends Controller
         }
 
         $limits = config('marketplace.limits');
+        RichText::prepare($request, ['overview']);
         $data = $request->validate(
             ['photo' => ['nullable', ...ImageStore::RULES]]
             + ['experiences' => ['nullable', 'array', "max:{$limits['experiences']}"]]
@@ -96,6 +98,7 @@ class FreelancerProfileController extends Controller
     public function updateOverview(Request $request): JsonResponse
     {
         $profile = $this->profile($request);
+        RichText::prepare($request, ['overview']);
         $profile->update($request->validate(ProfileRules::overview()));
 
         return $this->saved($profile);

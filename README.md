@@ -96,7 +96,7 @@ In `.env`:
 - The `PUSHER_` keys and `BROADCAST_CONNECTION=pusher` for instant chat (optional)
 - `TRUSTED_PROXIES` only when the site sits behind Cloudflare or a load balancer: its addresses, or `*`. Without it the limits on logins and forms count every visitor as the proxy
 
-One cron job, every minute, sends queued emails and runs the daily clean-up (old email codes, read notices after 6 months):
+One cron job, every minute, sends queued emails and runs the daily clean-up: old email codes, read notices after 6 months, and the messages and chat files of a contract's chat 30 days after the contract ended (`chats:purge`; both sides see the date in the closed chat, and `chat_keep_days` in `config/marketplace.php` sets the days). Without the cron, emails stay in the queue and old chats are never deleted:
 
 ```
 * * * * * cd /path/to/iwork4sindh-freelance && php artisan schedule:run >> /dev/null 2>&1

@@ -401,17 +401,18 @@ window.FL = window.FL || {};
     });
   });
 
-  /* ---------- File pickers in normal forms: <x-file-drop> shows the chosen names ---------- */
+  /* ---------- File pickers in normal forms: <x-file-drop> lists the chosen files ---------- */
   document.addEventListener('change', (e) => {
     const input = e.target.closest('input[type=file][data-file-names]');
     if (!input) return;
     const out = document.getElementById(input.dataset.fileNames), files = [...input.files];
     const mb = files.reduce((sum, f) => sum + f.size, 0) / 1024 / 1024, { files: max, files_mb: maxMb } = APP.limits;
+    const size = (bytes) => bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    const problem = mb > maxMb ? `Too large: the files can be up to ${maxMb} MB together.` : files.length > max ? `You can attach up to ${max} files.` : '';
     out.hidden = !files.length;
-    out.classList.toggle('text-danger', mb > maxMb || files.length > max);
-    out.textContent = mb > maxMb ? `Too large: the files can be up to ${maxMb} MB together.`
-      : files.length > max ? `You can attach up to ${max} files.`
-        : files.map(f => f.name).join(', ');
+    out.classList.toggle('is-error', !!problem);
+    input.closest('.fl-drop')?.classList.toggle('has-files', files.length > 0 && !problem);
+    out.innerHTML = problem ? FL.esc(problem) : files.map(f => `<div class="fl-file"><i class="bi bi-file-earmark-check"></i><div class="break-anywhere"><strong>${FL.esc(f.name)}</strong><small>${size(f.size)} · will be sent with this form</small></div></div>`).join('');
   });
 
   /* ---------- Fade-in on scroll ---------- */

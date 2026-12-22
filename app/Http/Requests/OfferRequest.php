@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Rules\TextLength;
 use App\Support\Money;
+use App\Support\RichText;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -14,6 +16,7 @@ class OfferRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge(['title' => Str::squish((string) $this->string('title'))]);
+        RichText::prepare($this, ['scope', 'message']);
     }
 
     public function rules(): array
@@ -26,8 +29,8 @@ class OfferRequest extends FormRequest
             'weekly_limit' => ['exclude_unless:budget_type,hourly', 'required', 'integer', 'min:1', 'max:80'],
             'start_date' => ['required', 'date', 'after_or_equal:today', 'before:'.now()->addYear()->toDateString()],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
-            'scope' => ['required', 'string', 'min:20', 'max:5000'],
-            'message' => ['nullable', 'string', 'max:2000'],
+            'scope' => ['required', 'string', new TextLength(20, 5000, 'Please describe the scope of work in at least 20 characters.')],
+            'message' => ['nullable', 'string', new TextLength(0, 2000)],
             'agree' => ['accepted'],
             'milestones' => ['exclude_unless:budget_type,fixed', 'required', 'array', 'min:1', 'max:'.config('marketplace.limits.milestones')],
             'milestones.*.title' => ['exclude_unless:budget_type,fixed', 'required', 'string', 'min:3', 'max:120'],
@@ -60,7 +63,6 @@ class OfferRequest extends FormRequest
             'start_date.before' => 'Choose a start date within the next year.',
             'end_date.after_or_equal' => 'The end date must be on or after the start date.',
             'scope.required' => 'Please describe the scope of work.',
-            'scope.min' => 'Please describe the scope of work in at least 20 characters.',
             'agree.accepted' => 'Please accept the Terms.',
             'milestones.required' => 'Add at least one milestone.',
             'milestones.max' => 'An offer can have up to '.config('marketplace.limits.milestones').' milestones.',

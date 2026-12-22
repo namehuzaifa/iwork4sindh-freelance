@@ -29,7 +29,7 @@ class ContractController extends Controller
     {
         $user = $request->user();
         $contract = Contract::of($user)->with([
-            'project', 'client.clientProfile', 'freelancer.freelancerProfile', 'milestones.files', 'files.uploader.clientProfile',
+            'project', 'client.clientProfile', 'freelancer.freelancerProfile', 'milestones.updates.files', 'milestones.updates.user.clientProfile', 'files.uploader.clientProfile',
             'files.milestone', 'events.user.clientProfile', 'reviews.reviewer.clientProfile', 'offer',
         ])->findOrFail($id);
         $conversation = Conversation::forContract($contract); // contracts from before the chat existed get one now
@@ -64,7 +64,8 @@ class ContractController extends Controller
             return back()->with('error', 'This contract has already ended.');
         }
         $contract->load(['client.clientProfile', 'freelancer', 'conversation']);
-        $contract->conversation?->note("{$user->display_name} ended the contract.");
+        $keep = (int) config('marketplace.chat_keep_days');
+        $contract->conversation?->note("{$user->display_name} ended the contract. This chat is now closed. You can read it until ".now()->addDays($keep)->format('j M Y').', then its messages and the files shared in it are deleted.');
         Notify::contractEnded($contract, $user);
         $this->saveReview($contract, $user, $data);
 

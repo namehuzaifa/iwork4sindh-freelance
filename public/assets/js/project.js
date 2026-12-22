@@ -24,8 +24,6 @@
     $('#pHint').textContent = amount > 0 ? `About ${FL.money(Math.round(amount * P.pkr[currency] / P.pkr[other]), other)}${isHourly() ? '/hr' : ''}` : '';
   };
   form.addEventListener('input', (e) => { dirty = true; error.textContent = ''; if (['budget_type', 'currency', 'budget_min'].includes(e.target.name)) syncBudget(); });
-  const count = () => { $('#pCount').textContent = $('#pDescription').value.length; };
-  $('#pDescription').addEventListener('input', count);
 
   const attachments = FL.fileBox($('[data-file-box]', form), () => { dirty = true; });
 
@@ -39,14 +37,14 @@
       const from = Number(value('budget_min')), to = Number(value('budget_max'));
       if (!(from >= 1) || (isHourly() && !(to >= 1))) return 'Please enter your budget.';
       if (isHourly() && from > to) return 'The “From” rate should be lower than “To”.';
-    } else if (n === 5 && value('description').length < 50) return 'Please write at least 50 characters in the description.';
+    } else if (n === 5 && FL.text($('#pDescription')).length < 50) return 'Please write at least 50 characters in the description.';
     return '';
   };
 
   /* ---------- Steps ---------- */
   const chosen = (name) => $(`[name="${name}"]:checked`, form).closest('label').querySelector('strong').textContent;
   const review = () => {
-    const category = $('#pCategory'), money = (name) => FL.money(value(name), value('currency')), text = value('description');
+    const category = $('#pCategory'), money = (name) => FL.money(value(name), value('currency')), text = FL.text($('#pDescription'));
     const rows = [
       ['Title', value('title')], ['Category', category.options[category.selectedIndex].text], ['Skills', skills.values().join(', ')],
       ['Size', chosen('size')], ['Duration', chosen('duration')], ['Time per week', chosen('commitment')], ['Experience', chosen('experience_level')], ['Who can apply', chosen('talent_scope')],

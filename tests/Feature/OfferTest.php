@@ -102,10 +102,19 @@ class OfferTest extends TestCase
         $this->browser($client)->postJson("/proposals/{$proposal->id}/offer", $this->form());
         $offer = Offer::sole();
 
-        $this->browser($proposal->freelancer)->post("/offers/{$offer->id}/decline", ['reason' => 'Too short a timeline']);
-        $this->assertSame(['declined', 'Too short a timeline'], [$offer->fresh()->status, $offer->fresh()->decline_reason]);
+        // A reason has to be chosen; "Another reason" needs words
+        $this->browser($proposal->freelancer)->post("/offers/{$offer->id}/decline", ['reason' => 'Too short'])->assertSessionHasErrorsIn('decline', 'reason_code');
+        $this->post("/offers/{$offer->id}/decline", ['reason_code' => 'other'])->assertSessionHasErrorsIn('decline', 'reason');
+        $this->assertSame('pending', $offer->fresh()->status);
+        $this->post("/offers/{$offer->id}/decline", ['reason_code' => 'timeline', 'reason' => 'I need four weeks.']);
+        $this->assertSame(['declined', 'The timeline does not work for me: I need four weeks.'], [$offer->fresh()->status, $offer->fresh()->decline_reason]);
         $this->post("/offers/{$offer->id}/accept")->assertSessionHas('error');
-        $this->browser($client)->get("/projects/{$proposal->project->slug}/proposals")->assertSee('Too short a timeline')->assertSee('Accept bid');
+        $this->browser($client)->get("/projects/{$proposal->project->slug}/proposals")->assertSee('Offer declined')->assertSee('I need four weeks.')->assertSee('Edit &amp; send again', false);
+        $this->get('/dashboard')->assertSee('declined your offer')->assertSee('I need four weeks.');
+        $this->get("/offers/{$offer->id}")->assertSee('I need four weeks.')->assertSee("from={$offer->id}", false);
+
+        // "Edit & send again" starts the form with the old terms
+        $this->get("/proposals/{$proposal->id}/offer?from={$offer->id}")->assertOk()->assertSee('I need four weeks.')->assertSee('Send new offer')->assertSee('Edit and send again');
 
         $this->postJson("/proposals/{$proposal->id}/offer", $this->form())->assertOk();
         $second = Offer::latest('id')->first();

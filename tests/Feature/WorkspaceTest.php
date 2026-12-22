@@ -63,9 +63,9 @@ class WorkspaceTest extends TestCase
 
         $this->browser($client)->post("{$url}/{$first->id}/changes", ['note' => 'no'])->assertSessionHasErrorsIn('changes', 'note');
         $this->post("{$url}/{$first->id}/changes", ['note' => 'Please use our logo colours.'])->assertSessionHas('status');
-        $this->assertSame(['changes', 'Please use our logo colours.'], [$first->fresh()->status, $first->fresh()->change_note]);
+        $this->assertSame(['changes', '<p>Please use our logo colours.</p>'], [$first->fresh()->status, $first->fresh()->change_note]);
         $this->post("{$url}/{$first->id}/approve")->assertSessionHas('error', 'Only submitted work can be approved.');
-        $this->browser($freelancer)->get("/workspace/{$contract->id}")->assertSee('Please use our logo colours.');
+        $this->browser($freelancer)->get("/workspace/{$contract->id}")->assertSee('Please use our logo colours.')->assertSee('Submit revised work');
         $this->post("{$url}/{$first->id}/submit", ['note' => 'Updated with the logo colours.'])->assertSessionHas('status');
         $this->browser($client)->post("{$url}/{$first->id}/approve")->assertSessionHas('status', 'Milestone approved. The next milestone has started.');
         $this->assertSame(['approved', 'active'], [$first->fresh()->status, $second->fresh()->status]);
@@ -77,7 +77,9 @@ class WorkspaceTest extends TestCase
             ['started', 'submitted', 'changes', 'submitted', 'approved', 'submitted', 'approved'],
             ContractEvent::where('contract_id', $contract->id)->orderBy('id')->pluck('type')->all(),
         );
-        $this->assertContains('Changes were requested for “Design”.', Message::whereNull('user_id')->pluck('body')->all(), 'The chat gets a note');
+        $this->assertContains('Changes were requested for “Design”: Please use our logo colours.', Message::whereNull('user_id')->pluck('body')->all(), 'The chat gets a note with the request');
+        $this->assertSame(['submitted', 'changes', 'submitted', 'approved'], $first->updates()->orderBy('id')->pluck('type')->all(), 'Each step is kept in the history');
+        $this->assertSame($first->updates()->orderBy('id')->value('id'), ContractFile::sole()->milestone_update_id, 'The file belongs to the first submission');
         $this->assertSame(3, $client->notifications()->count(), 'One for each submission');
         $this->assertSame(3, $freelancer->notifications()->count(), 'Two approvals and the change request');
 

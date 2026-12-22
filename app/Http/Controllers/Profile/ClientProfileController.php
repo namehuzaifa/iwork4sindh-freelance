@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Profile;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClientProfile;
+use App\Rules\TextLength;
 use App\Services\ImageStore;
 use App\Support\ProfileRules;
+use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -23,13 +25,14 @@ class ClientProfileController extends Controller
     public function update(Request $request, ImageStore $images): RedirectResponse
     {
         $user = $request->user();
+        RichText::prepare($request, ['about']);
         $data = $request->validate([
             'account_type' => ['required', 'in:company,individual'],
             'display_name' => ['required', 'string', 'max:120'],
             'industry' => ['nullable', Rule::in(config('marketplace.industries'))],
             'company_size' => ['nullable', Rule::in(config('marketplace.company_sizes'))],
             'website' => ['nullable', 'url:http,https', 'max:255'],
-            'about' => ['required', 'string', 'min:30', 'max:3000'],
+            'about' => ['required', 'string', new TextLength(30, 3000, 'Please write at least 30 characters about your organisation.')],
             'contact_name' => ['nullable', 'string', 'max:120'],
             'contact_role' => ['nullable', 'string', 'max:120'],
             'logo' => ['nullable', ...ImageStore::RULES],
