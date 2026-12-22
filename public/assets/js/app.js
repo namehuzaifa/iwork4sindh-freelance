@@ -146,7 +146,7 @@ window.FL = window.FL || {};
       const listed = names.includes(wanted);
       select.innerHTML = '<option value="">Select city</option>'
         + names.map(n => `<option${n === wanted ? ' selected' : ''}>${FL.esc(n)}</option>`).join('')
-        + '<option value="__other">Other city…</option>';
+        + '<option value="__other" data-keep>Other city…</option>';
       select.disabled = false;
       if ((wanted && !listed) || !names.length) { select.value = '__other'; other.value = wanted; showOther(true); } else showOther(false);
     };
@@ -154,6 +154,8 @@ window.FL = window.FL || {};
     select.addEventListener('change', () => {
       const typing = select.value === '__other';
       showOther(typing);
+      // Searched for a city that is not listed, then chose "Other city…": keep what was typed.
+      if (typing && !other.value && select.dataset.query) other.value = select.dataset.query;
       value.value = typing ? other.value.trim() : select.value;
       if (typing) other.focus();
     });

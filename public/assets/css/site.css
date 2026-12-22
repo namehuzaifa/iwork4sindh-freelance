@@ -206,3 +206,30 @@ fieldset.field > legend { padding: 0; margin-bottom: 6px; }
 .fl-status-label--offline { color: var(--gray-500); }
 .fl-status-label--offline .fl-online { background: var(--gray-300); }
 .fl-status-label--away { color: #8A5A00; }
+
+/* Searchable select lists (js/select.js). The real <select> keeps its own look. */
+.select.is-dd-open { border-color: var(--primary-500); box-shadow: var(--ring); }
+.fl-dd { position: fixed; z-index: 300; display: flex; flex-direction: column; background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--r-md); box-shadow: var(--shadow-lg); overflow: hidden; }
+.fl-dd__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 8px 2px 16px; }
+.fl-dd__close { width: 36px; height: 36px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--gray-600); cursor: pointer; }
+.fl-dd__close:hover { background: var(--gray-50); }
+.fl-dd__search { position: relative; flex: none; padding: 8px; border-bottom: 1px solid var(--gray-100); }
+.fl-dd__search > i { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); color: var(--gray-400); pointer-events: none; }
+.fl-dd__search input { width: 100%; height: 40px; padding: 0 12px 0 36px; font: inherit; font-size: var(--fs-sm); color: var(--gray-900); background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--r-sm); }
+.fl-dd__search input:focus { outline: none; border-color: var(--primary-500); box-shadow: var(--ring); }
+.fl-dd__list { position: relative; flex: 1 1 auto; min-height: 0; margin: 0; padding: 4px; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
+.fl-dd__list:focus { outline: none; }
+.fl-dd__opt { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 8px 12px; border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--gray-900); cursor: pointer; }
+.fl-dd__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fl-dd__text small { color: var(--gray-500); font-size: inherit; }
+.fl-dd__opt.is-active { background: var(--primary-50); }
+.fl-dd__opt.is-selected { font-weight: 600; color: var(--primary-600); }
+.fl-dd__opt > .bi-check2 { flex: none; color: var(--primary-500); }
+.fl-dd__opt[aria-disabled="true"] { color: var(--gray-400); cursor: default; background: none; }
+.fl-dd__group { padding: 10px 12px 4px; font-size: var(--fs-xs); font-weight: 700; color: var(--gray-500); text-transform: uppercase; }
+.fl-dd__empty { margin: 0; padding: 14px 16px; font-size: var(--fs-sm); color: var(--gray-500); }
+.fl-dd mark { padding: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--primary-500); text-underline-offset: 2px; }
+.fl-dd-backdrop { position: fixed; inset: 0; z-index: 299; background: rgba(7, 45, 99, .45); }
+.fl-dd--sheet { left: 12px; right: 12px; }
+.fl-dd--sheet .fl-dd__opt { min-height: 44px; font-size: var(--fs-md); }
+.fl-dd--sheet .fl-dd__search input { height: 44px; font-size: var(--fs-md); }
