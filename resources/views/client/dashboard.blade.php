@@ -11,20 +11,11 @@
       <div class="row"><a class="btn btn-outline" href="{{ $user->profile_url }}"><i class="bi bi-eye"></i>View profile</a><a class="btn btn-primary" href="{{ route('post-project') }}"><i class="bi bi-plus-lg"></i>Post a project</a></div>
     </div>
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
-    @foreach ($declined as $offer)
-      <x-callout tone="bad" icon="bi-x-circle" :title="$offer->freelancer->full_name.' declined your offer for “'.$offer->title.'”'" :meta="$offer->amount_label.' · declined '.$offer->responded_at->diffForHumans()">
-        <div class="fl-callout__body"><strong>Reason:</strong> {{ $offer->decline_reason ?: 'No reason given.' }}</div>
-        <x-slot:actions>
-          <a class="btn btn-primary btn-sm" href="{{ route('offers.create', [$offer->proposal_id, 'from' => $offer->id]) }}"><i class="bi bi-pencil-square"></i>Edit &amp; send again</a>
-          <a class="btn btn-outline btn-sm" href="{{ route('offers.show', $offer) }}">View offer</a>
-        </x-slot:actions>
-      </x-callout>
-    @endforeach
     @if ($welcome)
       <div class="fl-start"><h2>Get started</h2><p>Three steps to your first hire.</p><div class="fl-start__steps">
         <div class="fl-start__step is-done"><div class="row"><span class="fl-start__n"><i class="bi bi-check-lg"></i></span><strong>Set up your profile</strong></div><p>Business details added.</p><a class="link-arrow" href="{{ route('client.profile.edit') }}">Edit <i class="bi bi-arrow-right"></i></a></div>
         <div class="fl-start__step"><div class="row"><span class="fl-start__n">2</span><strong>Post a project</strong></div><p>Describe the work and set a budget in PKR, USD or EUR.</p><a class="btn btn-primary btn-sm" href="{{ route('post-project') }}">Post a project</a></div>
-        <div class="fl-start__step"><div class="row"><span class="fl-start__n">3</span><strong>Choose a freelancer</strong></div><p>Compare proposals and send an offer.</p><a class="btn btn-outline btn-sm" href="{{ route('find-talent') }}">Find talent</a></div>
+        <div class="fl-start__step"><div class="row"><span class="fl-start__n">3</span><strong>Choose a freelancer</strong></div><p>Compare proposals and accept the bid you like.</p><a class="btn btn-outline btn-sm" href="{{ route('find-talent') }}">Find talent</a></div>
       </div></div>
     @endif
     <div class="kpis">
@@ -49,7 +40,7 @@
           @forelse ($contracts as $contract)
             @include('contracts._row')
           @empty
-            <x-empty icon="bi-kanban" title="No projects in progress" text="A project appears here when a freelancer accepts your offer." />
+            <x-empty icon="bi-kanban" title="No projects in progress" text="A project appears here when you accept a freelancer’s bid." />
           @endforelse
         @else
           @forelse ($projects as $project)
@@ -66,7 +57,7 @@
                   <div class="fl-row__nums"><div><strong>{{ $project->proposals_count }}</strong><span>{{ Str::plural('Proposal', $project->proposals_count) }}</span></div><div><strong>{{ $project->shortlisted_count }}</strong><span>Shortlisted</span></div></div>
                   <a class="btn btn-primary btn-sm" href="{{ route('projects.proposals', $project) }}">Review proposals</a>
                   <a class="btn btn-outline btn-sm" href="{{ route('projects.edit', $project) }}">Edit</a>
-                  <form method="post" action="{{ route('projects.close', $project) }}" data-confirm="Close this project? Freelancers will no longer find it, and offers nobody answered can no longer be accepted. You can open it again later.">@csrf<button class="btn btn-ghost btn-sm" type="submit">Close</button></form>
+                  <form method="post" action="{{ route('projects.close', $project) }}" data-confirm="Close this project? Freelancers will no longer find it, and you cannot accept bids while it is closed. You can open it again later.">@csrf<button class="btn btn-ghost btn-sm" type="submit">Close</button></form>
                 @elseif (! $project->isRemoved())
                   @if ($project->proposals_count)<a class="btn btn-ghost btn-sm" href="{{ route('projects.proposals', $project) }}">{{ $project->proposals_count }} {{ Str::plural('proposal', $project->proposals_count) }}</a>@endif
                   <form method="post" action="{{ route('projects.reopen', $project) }}">@csrf<button class="btn btn-outline btn-sm" type="submit">Open again</button></form>

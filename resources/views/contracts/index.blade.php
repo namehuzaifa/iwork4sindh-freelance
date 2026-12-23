@@ -11,7 +11,7 @@
         @forelse ($contracts[$group] ?? [] as $contract)
           @include('contracts._row')
         @empty
-          <x-empty icon="bi-kanban" title="No contracts in progress" :text="$me->isClient() ? 'A contract starts when a freelancer accepts your offer.' : 'A contract starts when you accept a client’s offer.'">
+          <x-empty icon="bi-kanban" title="No contracts in progress" :text="$me->isClient() ? 'A contract starts when you accept a freelancer’s bid.' : 'A contract starts when a client accepts your bid.'">
             <a class="btn btn-outline btn-sm" href="{{ route($me->isClient() ? 'find-talent' : 'find-work') }}">{{ $me->isClient() ? 'Find talent' : 'Find work' }}</a>
           </x-empty>
         @endforelse

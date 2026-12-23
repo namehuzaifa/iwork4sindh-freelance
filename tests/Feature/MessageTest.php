@@ -6,7 +6,6 @@ use App\Events\MessageSent;
 use App\Models\Contract;
 use App\Models\ContractFile;
 use App\Models\Conversation;
-use App\Models\Offer;
 use App\Models\Proposal;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -77,25 +76,26 @@ class MessageTest extends TestCase
         $this->assertSame(1, ContractFile::count());
     }
 
-    public function test_the_chat_opens_with_the_offer_and_closes_with_the_contract(): void
+    public function test_the_chat_opens_when_the_bid_is_accepted_and_closes_with_the_contract(): void
     {
         Storage::fake('local');
         $proposal = Proposal::factory()->create();
         [$client, $freelancer] = [$proposal->project->client, $proposal->freelancer];
-        $this->browser($client)->postJson("/proposals/{$proposal->id}/offer", [
-            'title' => 'Shop website', 'budget_type' => 'fixed', 'currency' => 'PKR', 'amount' => '20000',
-            'start_date' => today()->toDateString(), 'end_date' => '', 'scope' => 'Build the shop with a checkout page.',
-            'message' => 'Welcome', 'agree' => '1', 'milestones' => [['title' => 'Everything', 'amount' => '20000', 'due_on' => '']],
-        ])->assertOk();
-        $offer = Offer::sole();
 
-        // Both can talk about the offer before it is accepted, but files wait for the contract
-        $chat = Conversation::sole();
-        $this->assertNull($chat->contract_id);
-        $this->get("/offers/{$offer->id}")->assertSee(route('messages.show', $chat->id), false);
+        // No chat before the bid is accepted; one left from an older version of the site can only be read
+        $this->browser($client)->get('/messages')->assertSee('A chat opens when you accept a freelancer’s bid.');
+        $chat = Conversation::create(['project_id' => $proposal->project_id, 'freelancer_id' => $freelancer->id, 'client_id' => $client->id]);
+        $chat->send($client, 'Can you start next week?');
+        $this->browser($freelancer)->get("/messages/{$chat->id}")->assertOk()->assertSee('Can you start next week?')
+            ->assertSee('The chat opens when the client accepts the proposal')->assertDontSee('id="compose"', false);
+        $this->postJson("/messages/{$chat->id}", ['body' => 'Yes, on Monday.'])->assertStatus(422);
+        $this->getJson("/messages/{$chat->id}/updates")->assertJsonPath('open', false)->assertJsonPath('deletes', false);
+
+        // Accepting the bid opens the same chat, for files too
+        $this->browser($client)->post("/proposals/{$proposal->id}/accept", ['terms' => $proposal->fresh()->termsKey()]);
+        $contract = Contract::sole();
+        $this->assertSame([1, $contract->id], [Conversation::count(), $chat->fresh()->contract_id]);
         $this->browser($freelancer)->postJson("/messages/{$chat->id}", ['body' => 'Can we start next week?'])->assertOk();
-        $this->postJson("/messages/{$chat->id}", ['file' => UploadedFile::fake()->create('cv.pdf', 10, 'application/pdf')])
-            ->assertStatus(422)->assertJsonPath('errors.file.0', 'Files can be shared once a contract has started.');
 
         // The other person's online status
         $client->forceFill(['last_seen_at' => now()])->save();
@@ -103,10 +103,6 @@ class MessageTest extends TestCase
         $client->forceFill(['last_seen_at' => now()->subMinutes(10)])->save();
         $this->getJson("/messages/{$chat->id}/updates")->assertJsonPath('presence.online', false)->assertJsonPath('presence.label', 'Last seen 10 minutes ago');
 
-        // Accepting the offer keeps the same chat and lets files through
-        $this->post("/offers/{$offer->id}/accept");
-        $contract = Contract::sole();
-        $this->assertSame([1, $contract->id], [Conversation::count(), $chat->fresh()->contract_id]);
         $this->postJson("/messages/{$chat->id}", ['file' => UploadedFile::fake()->create('logo.png', 10, 'image/png')])->assertOk();
         $file = ContractFile::sole();
 

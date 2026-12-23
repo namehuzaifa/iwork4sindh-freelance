@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProposalRequest;
+use App\Models\Conversation;
 use App\Models\Invitation;
 use App\Models\Offer;
 use App\Models\Project;
@@ -17,11 +18,12 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** A freelancer sends, reads and withdraws proposals, and sees offers and invitations in one place. */
+/** A freelancer sends, reads, changes the terms of and withdraws proposals, and sees invitations in one place. */
 class ProposalController extends Controller
 {
     public const TABS = ['offers' => 'Offers', 'invites' => 'Invitations', 'active' => 'Active proposals', 'archived' => 'Archived'];
@@ -41,12 +43,14 @@ class ProposalController extends Controller
         $proposals = $user->proposals()->with(['project' => $client, 'latestOffer.contract'])->latest()->latest('id')->get();
         [$lists['active'], $lists['archived']] = $proposals->partition(fn (Proposal $p) => $p->isActive() && $p->project->isOpen());
 
+        // Clients now accept bids directly; the tab stays only while an offer sent before that waits for an answer
+        $tabs = $lists['offers']->isEmpty() ? array_diff_key(self::TABS, ['offers' => 1]) : self::TABS;
         $tab = $request->query('tab');
-        if (! array_key_exists($tab, self::TABS)) {
-            $tab = collect(['offers', 'invites'])->first(fn ($key) => $lists[$key]->isNotEmpty()) ?? 'active';
+        if (! array_key_exists($tab, $tabs)) {
+            $tab = collect(['offers', 'invites'])->first(fn ($key) => isset($tabs[$key]) && $lists[$key]->isNotEmpty()) ?? 'active';
         }
 
-        return view('proposals.index', ['lists' => $lists, 'tab' => $tab]);
+        return view('proposals.index', ['lists' => $lists, 'tab' => $tab, 'tabs' => $tabs]);
     }
 
     public function create(Request $request, Project $project): View|RedirectResponse
@@ -79,7 +83,7 @@ class ProposalController extends Controller
             abort_if($old && $old->status !== Proposal::WITHDRAWN, 422, 'You already sent a proposal for this project.');
             $old?->load('attachments')->delete(); // a withdrawn proposal makes room for a new one
 
-            $proposal = $user->proposals()->make(Arr::except($data, ['files']));
+            $proposal = $user->proposals()->make(Arr::except($data, ['files', 'payment', 'milestones']) + ['milestones' => ProposalRequest::milestones($data)]);
             $proposal->project()->associate($project)->save();
             $proposal->attachments()->createMany(array_map(
                 fn (UploadedFile $file) => ProposalAttachment::fromUpload($file, 'proposal-files'), $data['files'] ?? []
@@ -100,6 +104,53 @@ class ProposalController extends Controller
         return view('proposals.show', [
             'proposal' => $request->user()->proposals()->with(['project.client.clientProfile', 'attachments', 'latestOffer.contract'])->findOrFail($id),
         ]);
+    }
+
+    /** "Change terms": a new price, milestones or timeline while the client has not hired yet. */
+    public function edit(Request $request, int $id): View|RedirectResponse
+    {
+        $proposal = $request->user()->proposals()->with('project.client.clientProfile')->findOrFail($id);
+        if ($problem = $this->cannotChange($proposal)) {
+            return redirect()->route('proposals.show', $proposal->id)->with('error', $problem);
+        }
+
+        return view('proposals.create', ['project' => $proposal->project, 'proposal' => $proposal, 'invitation' => null]);
+    }
+
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $user = $request->user();
+        $proposal = $user->proposals()->with('project.client')->findOrFail($id);
+        if ($problem = $this->cannotChange($proposal)) {
+            abort(422, $problem);
+        }
+        $project = $proposal->project;
+        $validator = Validator::make($request->all(), ProposalRequest::termsRules($project), ProposalRequest::termsMessages());
+        $validator->after(fn ($v) => ProposalRequest::checkMilestones($v, $request->all(), $project));
+        $data = $validator->validate();
+
+        // Locked, because the client may be accepting the old terms at this moment
+        $changed = DB::transaction(function () use ($proposal, $data) {
+            Proposal::whereKey($proposal->id)->lockForUpdate()->first();
+            if ($problem = $this->cannotChange($proposal->refresh()->load('project.client'))) {
+                abort(422, $problem);
+            }
+            $before = $proposal->termsKey();
+            $proposal->fill(Arr::only($data, ['amount', 'currency', 'duration', 'start_date']) + ['milestones' => ProposalRequest::milestones($data)]);
+
+            return $proposal->termsKey() !== $before && $proposal->save();
+        });
+        if (! $changed) {
+            $request->session()->flash('status', 'Nothing changed: these are already your terms.');
+
+            return response()->json(['redirect' => route('proposals.show', $proposal->id)]);
+        }
+        Conversation::where('project_id', $project->id)->where('freelancer_id', $user->id)->first()
+            ?->note("{$user->full_name} changed the terms of the proposal: {$proposal->amount_label}, {$proposal->duration_label}.");
+        Notify::proposalChanged($proposal->setRelation('freelancer', $user));
+        $request->session()->flash('status', 'Your new terms were sent. The client sees them now and can accept them.');
+
+        return response()->json(['redirect' => route('proposals.show', $proposal->id)]);
     }
 
     public function withdraw(Request $request, int $id): RedirectResponse
@@ -124,7 +175,17 @@ class ProposalController extends Controller
             || ($user && $proposal->project->user_id === $user->id && $proposal->status !== Proposal::WITHDRAWN);
         abort_unless($allowed, 404);
 
-        return $attachment->download();
+        return $attachment->download($request->boolean('view'));
+    }
+
+    private function cannotChange(Proposal $proposal): ?string
+    {
+        return match (true) {
+            ! $proposal->isActive() => 'This proposal can no longer be changed.',
+            ! $proposal->project->isOpen() => 'This project is no longer open.',
+            $proposal->offers()->where('status', Offer::PENDING)->exists() => 'The client sent you an offer for this project. Accept or decline it first.',
+            default => null,
+        };
     }
 
     private function sent(User $user, Project $project): ?Proposal

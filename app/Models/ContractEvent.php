@@ -13,6 +13,7 @@ class ContractEvent extends Model
     /** type => [icon, green?] */
     public const TYPES = [
         'started' => ['bi-flag', true],
+        'hired' => ['bi-flag', true],
         'submitted' => ['bi-upload', false],
         'changes' => ['bi-arrow-repeat', false],
         'approved' => ['bi-check2-circle', true],
@@ -42,6 +43,7 @@ class ContractEvent extends Model
 
         return match ($this->type) {
             'started' => "{$who} accepted the offer. The contract started.",
+            'hired' => "{$who} accepted the proposal. The contract started.",
             'submitted' => "{$who} submitted “{$title}” for review".(($files = (int) ($this->data['count'] ?? 0)) ? " with {$files} ".($files === 1 ? 'file' : 'files') : ''),
             'changes' => "{$who} asked for changes to “{$title}”",
             'approved' => "{$who} approved “{$title}”",

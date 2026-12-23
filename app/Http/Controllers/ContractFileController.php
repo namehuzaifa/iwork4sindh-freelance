@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** The Files tab of a workspace: both sides share files; only they (and admins) can download them. */
+/** The Files tab of a workspace: both sides share files; only they (and admins) can open them. */
 class ContractFileController extends Controller
 {
     public function store(Request $request, int $id): RedirectResponse
@@ -32,7 +32,7 @@ class ContractFileController extends Controller
         $contract->record('files', $user, ['count' => count($files)]);
         $count = count($files) === 1 ? 'The file was' : count($files).' files were';
 
-        return redirect()->route('contracts.show', ['id' => $contract->id, 'tab' => 'files'])->with('status', "{$count} shared. {$contract->otherParty($user)->display_name} can now download ".(count($files) === 1 ? 'it.' : 'them.'));
+        return redirect()->route('contracts.show', ['id' => $contract->id, 'tab' => 'files'])->with('status', "{$count} shared. {$contract->otherParty($user)->display_name} can now open ".(count($files) === 1 ? 'it.' : 'them.'));
     }
 
     public function download(Request $request, int $id): StreamedResponse
@@ -43,6 +43,6 @@ class ContractFileController extends Controller
             || ($user && in_array($user->id, [$file->contract->client_id, $file->contract->freelancer_id], true));
         abort_unless($allowed, 404);
 
-        return $file->download();
+        return $file->download($request->boolean('view'));
     }
 }

@@ -41,7 +41,7 @@
         @if ($project->attachments->isNotEmpty())
           <div class="fl-section"><h2>Attachments</h2><div class="fl-files">
             @foreach ($project->attachments as $file)
-              <div class="fl-file"><i class="bi {{ $file->icon }}"></i><div class="break-anywhere"><strong>{{ $file->name }}</strong><small>{{ $file->size_label }}</small></div><a class="btn btn-outline btn-sm" href="{{ route('projects.file', $file) }}" aria-label="Download {{ $file->name }}"><i class="bi bi-download"></i>{{ $me ? 'Download' : 'Log in to download' }}</a></div>
+              <x-file-card :file="$file" :locked="! $me" />
             @endforeach
           </div></div>
         @endif
@@ -60,7 +60,7 @@
                 <a class="btn btn-outline btn-block" href="{{ route('projects.edit', $project) }}"><i class="bi bi-pencil"></i>Edit project</a>
                 @if ($project->isOpen())
                   <a class="btn btn-ghost btn-block" href="{{ route('find-talent', ['cat' => $project->category->slug]) }}"><i class="bi bi-person-plus"></i>Invite freelancers</a>
-                  <form method="post" action="{{ route('projects.close', $project) }}" data-confirm="Close this project? Freelancers will no longer find it, and offers nobody answered can no longer be accepted. You can open it again later.">@csrf<button class="btn btn-ghost btn-block" type="submit">Close project</button></form>
+                  <form method="post" action="{{ route('projects.close', $project) }}" data-confirm="Close this project? Freelancers will no longer find it, and you cannot accept bids while it is closed. You can open it again later.">@csrf<button class="btn btn-ghost btn-block" type="submit">Close project</button></form>
                 @else
                   <form method="post" action="{{ route('projects.reopen', $project) }}">@csrf<button class="btn btn-outline btn-block" type="submit">Open again</button></form>
                 @endif

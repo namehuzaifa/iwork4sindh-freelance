@@ -62,46 +62,30 @@ class Conversation extends Model
         $query->where($user->isClient() ? 'client_id' : 'freelancer_id', $user->id);
     }
 
-    /** The chat of a contract, opened with a note the first time. The chat of the offer becomes the contract's. */
-    public static function forContract(Contract $contract): self
+    /** The chat of a contract, opened with a note the first time. An earlier chat about the proposal becomes the contract's. */
+    public static function forContract(Contract $contract, ?string $note = null): self
     {
         $conversation = static::firstOrCreate(
             ['project_id' => $contract->project_id, 'freelancer_id' => $contract->freelancer_id],
             ['client_id' => $contract->client_id, 'contract_id' => $contract->id],
         );
         if ($conversation->wasRecentlyCreated) {
-            $conversation->note('The freelancer accepted the client’s offer. You can now discuss this project here.');
+            $conversation->note($note ?? 'The freelancer accepted the client’s offer. You can now discuss this project here.');
         } elseif ($conversation->contract_id !== $contract->id) {
             $conversation->forceFill(['contract_id' => $contract->id])->save();
-            $conversation->note('The freelancer accepted the offer. The contract has started.');
+            $conversation->note($note ?? 'The freelancer accepted the offer. The contract has started.');
         }
 
         return $conversation->setRelation('contract', $contract);
     }
 
-    /** The chat about an offer: opened when the client sends it, so both can talk about the terms. */
-    public static function forOffer(Offer $offer, User $client): self
-    {
-        $conversation = static::firstOrCreate(
-            ['project_id' => $offer->project_id, 'freelancer_id' => $offer->freelancer_id],
-            ['client_id' => $client->id],
-        );
-        $conversation->note($conversation->wasRecentlyCreated
-            ? "{$client->display_name} sent an offer: “{$offer->title}”. You can talk about it here."
-            : "{$client->display_name} sent a new offer: “{$offer->title}”.");
-
-        return $conversation;
-    }
-
-    /** Messages can be sent: the contract runs, or there is no contract yet and the freelancer is still being considered. */
+    /**
+     * Messages can be sent only while a contract runs: the chat opens when the client accepts the proposal and closes
+     * when the contract ends. Chats started before hiring (older versions of the site) can still be read.
+     */
     public function isOpen(): bool
     {
-        if ($this->contract_id) {
-            return (bool) $this->contract?->isActive();
-        }
-
-        return $this->project?->isOpen()
-            && Proposal::where('project_id', $this->project_id)->where('user_id', $this->freelancer_id)->where('status', Proposal::ACTIVE)->exists();
+        return $this->contract_id && (bool) $this->contract?->isActive();
     }
 
     /** When the messages of an ended contract's chat will be deleted; null while it runs or when there is no contract. */
@@ -119,7 +103,7 @@ class Conversation extends Model
     {
         $contract = $this->contract;
         if (! $contract) {
-            return 'This project is no longer open for this freelancer, so the chat is closed. You can still read it.';
+            return 'The chat opens when the client accepts the proposal and the contract starts. You can still read the messages here.';
         }
         $ended = ($contract->status === Contract::CANCELLED ? 'The iWork4Sindh team cancelled this contract' : 'This contract ended')
             .' on '.$contract->ended_at?->format('j M Y').', so the chat is closed.';

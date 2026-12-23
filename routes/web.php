@@ -123,9 +123,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/projects/{project:slug}/proposals', [ProjectProposalController::class, 'index'])->name('projects.proposals');
         Route::post('/proposals/{id}/shortlist', [ProjectProposalController::class, 'shortlist'])->name('proposals.shortlist');
         Route::post('/proposals/{id}/archive', [ProjectProposalController::class, 'archive'])->name('proposals.archive');
-        Route::get('/proposals/{id}/offer', [OfferController::class, 'create'])->name('offers.create');
-        Route::post('/proposals/{id}/offer', [OfferController::class, 'store'])->middleware('throttle:30,60,offer')->name('offers.store');
-        Route::post('/offers/{id}/withdraw', [OfferController::class, 'withdraw'])->name('offers.withdraw');
+        Route::post('/proposals/{id}/accept', [ProjectProposalController::class, 'accept'])->middleware('throttle:30,60,proposal-accept')->name('proposals.accept');
+        Route::post('/offers/{id}/withdraw', [OfferController::class, 'withdraw'])->name('offers.withdraw'); // offers sent before bids were accepted directly
         Route::post('/workspace/{id}/milestones/{milestone}/approve', [MilestoneController::class, 'approve'])->name('milestones.approve');
         Route::post('/workspace/{id}/milestones/{milestone}/changes', [MilestoneController::class, 'changes'])->name('milestones.changes');
     });
@@ -139,6 +138,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/projects/{project:slug}/proposal', [ProposalController::class, 'create'])->name('proposals.create');
         Route::post('/projects/{project:slug}/proposal', [ProposalController::class, 'store'])->middleware('throttle:30,60,proposal')->name('proposals.store');
         Route::get('/proposals/{id}', [ProposalController::class, 'show'])->name('proposals.show');
+        Route::get('/proposals/{id}/edit', [ProposalController::class, 'edit'])->name('proposals.edit');
+        Route::put('/proposals/{id}', [ProposalController::class, 'update'])->middleware('throttle:30,60,proposal-terms')->name('proposals.update');
         Route::post('/proposals/{id}/withdraw', [ProposalController::class, 'withdraw'])->name('proposals.withdraw');
         Route::post('/invitations/{id}/decline', [InvitationController::class, 'decline'])->name('invitations.decline');
         Route::post('/offers/{id}/accept', [OfferController::class, 'accept'])->name('offers.accept');
@@ -146,7 +147,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/workspace/{id}/milestones/{milestone}/submit', [MilestoneController::class, 'submit'])->middleware('throttle:30,60,milestone-submit')->name('milestones.submit');
     });
 
-    // Both sides of an offer or a contract
+    // Both sides of an offer or a contract (offers: those sent before bids were accepted directly)
     Route::get('/offers/{id}', [OfferController::class, 'show'])->name('offers.show');
     Route::get('/workspace', [ContractController::class, 'index'])->name('workspace');
     Route::get('/workspace/{id}', [ContractController::class, 'show'])->name('contracts.show');

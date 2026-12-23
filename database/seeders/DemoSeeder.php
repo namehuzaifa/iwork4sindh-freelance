@@ -9,7 +9,6 @@ use App\Models\Country;
 use App\Models\Invitation;
 use App\Models\Message;
 use App\Models\Milestone;
-use App\Models\Offer;
 use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\User;
@@ -100,7 +99,7 @@ class DemoSeeder extends Seeder
         }
     }
 
-    /** Proposals, invitations, one offer waiting for ali and one contract under way, so the hiring screens have something in them. */
+    /** Proposals, invitations and one contract under way, so the hiring screens have something in them. */
     private function hiring(): void
     {
         $user = fn (string $id) => User::where('email', "{$id}@demo.test")->first();
@@ -108,6 +107,10 @@ class DemoSeeder extends Seeder
         $letter = 'Assalam o Alaikum! I have done very similar work before and can share examples. I will send progress every few days, '
             .'ask questions early and keep the scope clear, so there are no surprises at the end.';
 
+        $milestones = [ // title, amount, days from today; the others are paid once, at the end
+            'ali' => [['Design and product pages', 40000, 14], ['Cart, checkout and the Sindhi/English switch', 50000, 35], ['Launch and handover', 25000, 45]],
+            'sana' => [['Shoot the Ajrak collection', 16000, 5], ['Shoot the Rilli collection and edit all photos', 16000, 10]],
+        ];
         $proposals = [
             ['ali', 'Build a bilingual (Sindhi/English) e-commerce website for handicrafts', 115000, 'PKR', '1_to_3_months', ['viewed']],
             ['ayesha', 'Build a bilingual (Sindhi/English) e-commerce website for handicrafts', 130000, 'PKR', '1_to_3_months', ['viewed', 'shortlisted']],
@@ -124,6 +127,8 @@ class DemoSeeder extends Seeder
             }
             $proposal = $freelancer->proposals()->make([
                 'amount' => $amount, 'currency' => $currency, 'duration' => $duration, 'start_date' => today()->addDays(3), 'cover_letter' => $letter,
+                'milestones' => isset($milestones[$who])
+                    ? array_map(fn ($m) => ['title' => $m[0], 'amount' => $m[1], 'due_on' => today()->addDays($m[2])->toDateString()], $milestones[$who]) : null,
             ]);
             $proposal->project()->associate($job);
             $proposal->created_at = now()->subMinutes(30 + $i * 40);
@@ -150,17 +155,9 @@ class DemoSeeder extends Seeder
             $mehran->savedFreelancers()->attach($ayesha->id, ['created_at' => now()]);
         }
 
-        // An offer waiting for ali, and a contract already started with sana.
-        $offer = $this->offer('ali', 'Build a bilingual (Sindhi/English) e-commerce website for handicrafts', [
-            ['Design and product pages', 40000, 14], ['Cart, checkout and the Sindhi/English switch', 50000, 35], ['Launch and handover', 25000, 45],
-        ]);
-        if ($offer) {
-            Notify::offerReceived($offer->load(['project.client.clientProfile', 'freelancer']));
-        }
+        // Mehran accepted sana's bid.
         $title = 'Product photography for Ajrak and Rilli collection';
-        $contract = $this->offer('sana', $title, [
-            ['Shoot the Ajrak collection', 16000, 5], ['Shoot the Rilli collection and edit all photos', 16000, 10],
-        ])?->startContract() ?? Contract::where('title', $title)->whereHas('freelancer', fn ($q) => $q->where('email', 'sana@demo.test'))->first();
+        $contract = $this->hire('sana', $title) ?? Contract::where('title', $title)->whereHas('freelancer', fn ($q) => $q->where('email', 'sana@demo.test'))->first();
         // Also when the contract came from an earlier run of this seeder, before the chat existed
         if ($contract?->isActive() && ! Message::whereNotNull('user_id')->whereHas('conversation', fn ($q) => $q->where('contract_id', $contract->id))->exists()) {
             $this->workspace($contract);
@@ -173,7 +170,7 @@ class DemoSeeder extends Seeder
         $contract->forceFill(['start_date' => today()->subDays(3)])->save();
         $contract->load(['client.clientProfile', 'freelancer', 'milestones']);
         [$client, $freelancer] = [$contract->client, $contract->freelancer];
-        Notify::offerAccepted($contract);
+        Notify::proposalAccepted($contract);
 
         $chat = Conversation::forContract($contract);
         $chat->send($client, 'Assalam o Alaikum Sana, welcome aboard! Our team will bring the Ajrak pieces to your studio tomorrow morning.');
@@ -193,28 +190,18 @@ class DemoSeeder extends Seeder
         Notify::newMessage($message->setRelation('sender', $freelancer), $chat);
     }
 
-    /** @param array<int, array{0: string, 1: int, 2: int}> $milestones title, amount, days from today */
-    private function offer(string $who, string $title, array $milestones): ?Offer
+    /** The client accepts this freelancer's bid, unless that happened before. */
+    private function hire(string $who, string $title): ?Contract
     {
         $proposal = Proposal::whereHas('freelancer', fn ($q) => $q->where('email', "{$who}@demo.test"))
-            ->whereHas('project', fn ($q) => $q->where('title', $title))->with('project')->first();
+            ->whereHas('project', fn ($q) => $q->where('title', $title))->with(['project.client.clientProfile', 'freelancer'])->first();
         if (! $proposal || $proposal->offers()->exists()) {
             return null;
         }
-
-        $offer = $proposal->project->offers()->make([
-            'title' => $proposal->project->title, 'budget_type' => 'fixed', 'currency' => $proposal->currency,
-            'amount' => array_sum(array_column($milestones, 1)), 'start_date' => today()->addDays(3),
-            'end_date' => today()->addDays(max(array_column($milestones, 2))),
-            'scope' => 'The work described in the project post and in your proposal. We agree on any change in writing before it starts.',
-            'message' => 'Thank you for your proposal. Here are the terms, with the work split into milestones.',
-            'milestones' => array_map(fn ($m) => ['title' => $m[0], 'amount' => $m[1], 'due_on' => today()->addDays($m[2])->toDateString()], $milestones),
-        ]);
-        $offer->proposal()->associate($proposal);
-        $offer->freelancer_id = $proposal->user_id;
+        $offer = $proposal->toOffer();
         $offer->save();
 
-        return $offer;
+        return $offer->setRelation('project', $proposal->project)->setRelation('freelancer', $proposal->freelancer)->startContract($proposal->project->client);
     }
 
     private function account(string $role, string $id, string $first, string $last, string $country, string $city, int $daysAgo): ?User

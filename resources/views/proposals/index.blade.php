@@ -1,12 +1,11 @@
 @extends('layouts.app')
-@section('title', 'Proposals & offers')
-@php $tabs = \App\Http\Controllers\ProposalController::TABS; @endphp
+@section('title', 'Proposals')
 @section('content')
 <section class="fl-wrap">
   <div class="container">
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
     @if (session('error'))<x-note icon="bi-exclamation-circle" warn>{{ session('error') }}</x-note>@endif
-    <div class="fl-page-head"><div><h1>Proposals &amp; offers</h1><p>Offers you’ve received, invitations to apply and proposals you’ve sent.</p></div><a class="btn btn-primary btn-sm" href="{{ route('find-work') }}"><i class="bi bi-search"></i>Find work</a></div>
+    <div class="fl-page-head"><div><h1>Proposals</h1><p>Invitations to apply and proposals you’ve sent. Clients hire you by accepting your bid.</p></div><a class="btn btn-primary btn-sm" href="{{ route('find-work') }}"><i class="bi bi-search"></i>Find work</a></div>
     <div class="card card--flush" data-tabset>
       <div class="fl-tabbar" style="padding-inline:var(--s-6);margin-bottom:0" role="tablist">
         @foreach ($tabs as $key => $label)

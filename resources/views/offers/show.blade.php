@@ -25,19 +25,18 @@
     @elseif ($offer->status === \App\Models\Offer::DECLINED)
       <x-callout tone="bad" icon="bi-x-circle" :title="$isClient ? $f->full_name.' declined this offer' : 'You declined this offer'" :meta="'Declined '.$offer->responded_at?->format('j M Y, g:i A').' · '.$offer->responded_at?->diffForHumans()">
         <div class="fl-callout__body"><strong>Reason:</strong> {{ $offer->decline_reason ?: 'No reason given.' }}</div>
-        @if ($canRevise)
+        @if ($isClient && $offer->proposal?->isActive() && $project->isOpen())
           <x-slot:actions>
-            <a class="btn btn-primary btn-sm" href="{{ route('offers.create', [$offer->proposal_id, 'from' => $offer->id]) }}"><i class="bi bi-pencil-square"></i>Edit &amp; send again</a>
-            @if ($conversation)<a class="btn btn-outline btn-sm" href="{{ route('messages.show', $conversation->id) }}"><i class="bi bi-chat-dots"></i>Ask {{ $f->first_name }} about it</a>@endif
+            <a class="btn btn-primary btn-sm" href="{{ route('projects.proposals', ['project' => $project, 'proposal' => $offer->proposal_id]) }}"><i class="bi bi-file-earmark-text"></i>Review the proposal</a>
           </x-slot:actions>
         @elseif (! $isClient)
-          <p class="help mt-4 mb-0">The client can see your reason and may send you a new offer.</p>
+          <p class="help mt-4 mb-0">The client can see your reason. Your proposal stays with them, and they can still accept it.</p>
         @endif
       </x-callout>
     @elseif ($offer->status === \App\Models\Offer::CLOSED)
       <x-note icon="bi-lock" warn>This offer can no longer be accepted: the project was closed or another freelancer was hired.</x-note>
     @elseif ($offer->status === \App\Models\Offer::WITHDRAWN)
-      <x-note icon="bi-arrow-counterclockwise" warn>{{ $isClient ? 'You withdrew this offer.' : 'The client withdrew this offer.' }}@if ($canRevise) <a href="{{ route('offers.create', [$offer->proposal_id, 'from' => $offer->id]) }}">Edit and send it again</a>@endif</x-note>
+      <x-note icon="bi-arrow-counterclockwise" warn>{{ $isClient ? 'You withdrew this offer.' : 'The client withdrew this offer.' }}@if ($isClient && $offer->proposal?->isActive() && $project->isOpen()) <a href="{{ route('projects.proposals', ['project' => $project, 'proposal' => $offer->proposal_id]) }}">Review the proposal</a>@endif</x-note>
     @endif
 
     <div class="card form-section">
@@ -72,7 +71,7 @@
   <div class="modal" id="declineModal" @unless ($errors->decline->any()) hidden @endunless role="dialog" aria-modal="true" aria-labelledby="dcTitle">
     <div class="modal__box">
       <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
-      <h2 id="dcTitle">Decline this offer?</h2><p class="text-muted">The client sees your reason and can send you a better offer.</p>
+      <h2 id="dcTitle">Decline this offer?</h2><p class="text-muted">The client sees your reason. Your proposal stays with them.</p>
       <form method="post" action="{{ route('offers.decline', $offer->id) }}" data-once>
         @csrf
         <fieldset class="field"><legend class="label">Why are you declining? <span class="req">*</span></legend>

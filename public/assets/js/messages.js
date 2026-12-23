@@ -12,7 +12,8 @@
   let last = 0, lastDay = null;
 
   /* ---------- Drawing ---------- */
-  const fileHtml = (f) => `<a class="fl-msg__file" href="${FL.esc(f.url)}" target="_blank" rel="noopener"><i class="bi ${FL.esc(f.icon)}"></i><span>${FL.esc(f.name)} <small>· ${FL.esc(f.size)}</small></span></a>`;
+  const fileHtml = (f) => `<div class="fl-msg__file"><i class="bi ${FL.esc(f.icon)}"></i><div><span>${FL.esc(f.name)} <small>· ${FL.esc(f.size)}</small></span>
+    <div class="fl-msg__links">${f.view ? `<a href="${FL.esc(f.view)}" target="_blank" rel="noopener" aria-label="View ${FL.esc(f.name)}"><i class="bi bi-eye"></i>View</a>` : ''}<a href="${FL.esc(f.url)}" aria-label="Download ${FL.esc(f.name)}"><i class="bi bi-download"></i>Download</a></div></div></div>`;
   const html = (m) => m.kind === 'note'
     ? `<div class="fl-system"><i class="bi bi-flag-fill"></i><span>${FL.esc(m.body)}</span></div>`
     : `<div class="fl-msg ${m.kind === 'me' ? 'fl-msg--me' : ''}">${m.kind === 'me' ? '' : otherAvatar}<div class="fl-msg__bubble">${m.body ? `<div class="fl-msg__text">${FL.esc(m.body)}</div>` : ''}${m.file ? fileHtml(m.file) : ''}<time>${FL.esc(m.time)}</time></div></div>`;

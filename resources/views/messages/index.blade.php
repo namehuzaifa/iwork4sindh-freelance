@@ -6,7 +6,7 @@
     @if ($list->isEmpty())
       <div class="fl-page-head"><div><h1>Messages</h1><p>Talk to the people you work with.</p></div></div>
       <div class="card">
-        <x-empty icon="bi-chat-dots" title="No conversations yet" :text="$me->isClient() ? 'A chat opens when you send a freelancer an offer.' : 'A chat opens when a client sends you an offer.'">
+        <x-empty icon="bi-chat-dots" title="No conversations yet" :text="$me->isClient() ? 'A chat opens when you accept a freelancer’s bid.' : 'A chat opens when a client accepts your bid.'">
           <a class="btn btn-outline btn-sm" href="{{ route($me->isClient() ? 'find-talent' : 'find-work') }}">{{ $me->isClient() ? 'Find talent' : 'Find work' }}</a>
         </x-empty>
       </div>

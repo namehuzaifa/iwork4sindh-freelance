@@ -111,6 +111,36 @@ class WorkspaceTest extends TestCase
         $this->assertSame(1, ContractFile::count());
     }
 
+    public function test_the_client_views_or_downloads_submitted_files(): void
+    {
+        Storage::fake('local');
+        $contract = self::contract();
+        $this->browser($contract->freelancer)->post("/workspace/{$contract->id}/milestones/{$contract->milestones()->first()->id}/submit", [
+            'note' => 'The design is ready for you to review.',
+            'files' => [
+                UploadedFile::fake()->create('design.png', 40, 'image/png'), UploadedFile::fake()->create('notes.PDF', 40, 'application/pdf'),
+                UploadedFile::fake()->create('source.zip', 40, 'application/zip'), UploadedFile::fake()->createWithContent('page.txt', '<script>alert(1)</script>'),
+            ],
+        ])->assertSessionHasNoErrors();
+        [$png, $pdf, $zip, $txt] = ContractFile::orderBy('id')->get()->all();
+
+        $page = $this->browser($contract->client)->get("/workspace/{$contract->id}")->assertOk();
+        foreach ([$png, $pdf, $txt] as $file) {
+            $page->assertSee("View {$file->name}")->assertSee("Download {$file->name}")->assertSee("/workspace-files/{$file->id}?view=1", false);
+        }
+        $page->assertSee('Download source.zip')->assertDontSee('View source.zip');
+
+        $view = $this->get("/workspace-files/{$png->id}?view=1")->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertStringStartsWith('inline', $view->headers->get('Content-Disposition'));
+        $this->assertStringContainsString('sandbox', $view->headers->get('Content-Security-Policy'));
+        $this->get("/workspace-files/{$pdf->id}?view=1")->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringStartsWith('text/plain', $this->get("/workspace-files/{$txt->id}?view=1")->headers->get('Content-Type'), 'A page inside a text file is shown as text');
+        $this->get("/workspace-files/{$zip->id}?view=1")->assertDownload('source.zip');
+        $this->get("/workspace-files/{$png->id}")->assertDownload('design.png');
+
+        $this->browser(User::factory()->client()->ready()->create())->get("/workspace-files/{$png->id}?view=1")->assertNotFound();
+    }
+
     public function test_ending_a_contract_and_leaving_feedback(): void
     {
         $contract = self::contract();

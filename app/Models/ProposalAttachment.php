@@ -15,4 +15,9 @@ class ProposalAttachment extends Model
     {
         return $this->belongsTo(Proposal::class);
     }
+
+    public function getUrlAttribute(): string
+    {
+        return route('proposals.file', $this->id);
+    }
 }

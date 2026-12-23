@@ -2,13 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Conversation;
 use App\Models\Project;
 use App\Models\Proposal;
+use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
-/** A client reads the proposals for one of their projects, shortlists and archives them. */
+/**
+ * A client reads the proposals for one of their projects, shortlists and archives them, messages a freelancer,
+ * and hires by accepting a bid as it is: the contract starts with the freelancer's own terms.
+ */
 class ProjectProposalController extends Controller
 {
     public const TABS = ['all' => 'All proposals', 'shortlisted' => 'Shortlisted', 'archived' => 'Archived'];
@@ -40,7 +46,42 @@ class ProjectProposalController extends Controller
             ],
             'proposals' => $proposals,
             'current' => $current?->load(['attachments', 'freelancer.freelancerProfile.skills']),
+            'chat' => $current ? Conversation::where('project_id', $project->id)->where('freelancer_id', $current->user_id)->whereNotNull('contract_id')->first() : null,
         ]);
+    }
+
+    /** "Accept bid": the contract starts with the terms the client saw on the page. */
+    public function accept(Request $request, int $id): RedirectResponse
+    {
+        $client = $request->user();
+        $proposal = $this->received($request, $id);
+        $seen = (string) $request->input('terms');
+
+        $result = DB::transaction(function () use ($proposal, $client, $seen) {
+            $project = Project::whereKey($proposal->project_id)->lockForUpdate()->firstOrFail();
+            $proposal = Proposal::received()->with('freelancer')->lockForUpdate()->findOrFail($proposal->id)->setRelation('project', $project);
+            $problem = match (true) {
+                $project->isHired() => 'You already hired a freelancer for this project.',
+                ! $project->isOpen() || ! $project->isVisibleTo(null) => 'This project is closed. Open it again from your dashboard to hire.',
+                ! $proposal->isActive() => 'This proposal is no longer active.',
+                $proposal->termsKey() !== $seen => "{$proposal->freelancer->first_name} has just changed the terms. Please check the new terms, then accept again.",
+                default => null,
+            };
+            if ($problem) {
+                return $problem;
+            }
+            $offer = $proposal->toOffer();
+            $offer->save();
+
+            return $offer->setRelation('project', $project)->setRelation('freelancer', $proposal->freelancer)->startContract($client);
+        });
+
+        if (is_string($result)) {
+            return redirect()->route('projects.proposals', ['project' => $proposal->project, 'proposal' => $proposal->id])->with('error', $result);
+        }
+        Notify::proposalAccepted($result->load(['client', 'freelancer']));
+
+        return redirect()->route('contracts.show', $result)->with('status', "You hired {$result->freelancer->full_name}. The contract has started.");
     }
 
     public function shortlist(Request $request, int $id): RedirectResponse

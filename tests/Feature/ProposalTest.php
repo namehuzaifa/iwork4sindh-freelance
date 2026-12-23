@@ -76,6 +76,32 @@ class ProposalTest extends TestCase
         $this->assertSame(0, Proposal::count());
     }
 
+    public function test_a_bid_can_be_split_into_milestones(): void
+    {
+        $project = Project::factory()->create();
+        $freelancer = User::factory()->ready()->create();
+        $bid = fn (array $milestones, array $changes = []) => $this->form($changes + ['payment' => 'milestones', 'milestones' => $milestones]);
+        $two = [['title' => 'Design', 'amount' => '15000', 'due_on' => today()->addWeek()->toDateString()], ['title' => 'Build and launch', 'amount' => '30000', 'due_on' => '']];
+
+        $this->browser($freelancer);
+        $url = "/projects/{$project->slug}/proposal";
+        $this->postJson($url, $bid([]))->assertStatus(422)->assertJsonValidationErrorFor('milestones');
+        $this->postJson($url, $bid($two, ['amount' => '50000']))->assertStatus(422)->assertJsonPath('errors.milestones.0', fn ($m) => str_contains($m, 'Rs 50,000'));
+        $this->postJson($url, $bid([['title' => '', 'amount' => '45000']]))->assertStatus(422)->assertJsonValidationErrorFor('milestones.0.title');
+        $this->postJson($url, $bid([['title' => 'Design', 'amount' => '45000', 'due_on' => today()->toDateString()]]))->assertStatus(422)->assertJsonValidationErrorFor('milestones.0.due_on');
+        $this->postJson($url, $bid($two))->assertOk();
+        $proposal = $freelancer->proposals()->sole();
+        $this->assertSame(['Design', 'Build and launch'], array_column($proposal->milestones, 'title'));
+        $this->get("/proposals/{$proposal->id}")->assertSee('Build and launch')->assertSee('Rs 30,000');
+
+        // One payment keeps no milestones, and hourly projects have none
+        $other = Project::factory()->create();
+        $this->postJson("/projects/{$other->slug}/proposal", $bid($two, ['payment' => 'once']))->assertOk();
+        $hourly = Project::factory()->hourly(10, 20)->create();
+        $this->postJson("/projects/{$hourly->slug}/proposal", $bid($two, ['amount' => '15', 'currency' => 'USD']))->assertOk();
+        $this->assertSame([null, null], $freelancer->proposals()->where('id', '!=', $proposal->id)->get()->map(fn ($p) => $p->milestones)->all());
+    }
+
     public function test_who_can_apply(): void
     {
         $closed = Project::factory()->create(['status' => 'closed']);

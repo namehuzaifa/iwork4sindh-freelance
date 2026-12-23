@@ -59,14 +59,9 @@ class ConversationController extends Controller
             'file.max' => "A file can be up to {$limits['files_mb']} MB.",
             'file.uploaded' => 'The file could not be uploaded. It may be too large.',
         ]);
-        $validator->after(function ($v) use ($request, $conversation) {
+        $validator->after(function ($v) use ($request) {
             if (blank($request->input('body')) && ! $request->hasFile('file')) {
                 $v->errors()->add('body', 'Write a message or attach a file.');
-            }
-            if ($request->hasFile('file') && ! $conversation->contract) {
-                $v->errors()->add('file', 'Files can be shared once a contract has started.');
-            } elseif ($request->hasFile('file') && ! $conversation->contract->isActive()) {
-                $v->errors()->add('file', 'This contract has ended, so files can no longer be shared.');
             }
         });
         $data = $validator->validate();

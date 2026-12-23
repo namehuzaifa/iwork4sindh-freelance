@@ -70,6 +70,6 @@ class ProjectController extends Controller
             return redirect()->guest(route('login'));
         }
 
-        return $attachment->download();
+        return $attachment->download($request->boolean('view'));
     }
 }

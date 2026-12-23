@@ -38,7 +38,7 @@
           @forelse ($contracts as $contract)
             @include('contracts._row')
           @empty
-            <x-empty icon="bi-kanban" title="No active projects yet" text="When you accept a client’s offer, the project appears here."><a class="btn btn-outline btn-sm" href="{{ route('find-work') }}">Browse projects</a></x-empty>
+            <x-empty icon="bi-kanban" title="No active projects yet" text="When a client accepts your bid, the project appears here."><a class="btn btn-outline btn-sm" href="{{ route('find-work') }}">Browse projects</a></x-empty>
           @endforelse
         </div>
         @if ($matches->isNotEmpty())

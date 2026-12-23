@@ -69,6 +69,6 @@ class ContractReportController extends Controller
         $allowed = (bool) Auth::guard('admin')->user()?->is_active || $request->user()?->id === $file->report->user_id;
         abort_unless($allowed, 404);
 
-        return $file->download();
+        return $file->download($request->boolean('view'));
     }
 }

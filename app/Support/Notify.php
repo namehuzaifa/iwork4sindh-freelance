@@ -40,10 +40,17 @@ class Notify
             "invited you to apply to “{$project->title}”", self::path('proposals', ['tab' => 'invites']), 'View invitation'));
     }
 
-    public static function offerReceived(Offer $offer): void
+    public static function proposalAccepted(Contract $contract): void
     {
-        self::send($offer->freelancer, new SiteNotification('offers', 'bi-envelope-open', $offer->project->client->display_name,
-            "sent you an offer for “{$offer->title}”", self::path('offers.show', $offer->id), 'View offer', green: true));
+        self::send($contract->freelancer, new SiteNotification('offers', 'bi-check2-circle', $contract->client->display_name,
+            "accepted your proposal for “{$contract->title}”. The contract has started", self::path('contracts.show', $contract->id), 'Open workspace', green: true));
+    }
+
+    public static function proposalChanged(Proposal $proposal): void
+    {
+        $project = $proposal->project;
+        self::send($project->client, new SiteNotification('offers', 'bi-pencil-square', $proposal->freelancer->full_name,
+            "changed the terms of their proposal for “{$project->title}”: {$proposal->amount_label}", self::path('projects.proposals', ['project' => $project, 'proposal' => $proposal->id]), 'Review proposal'));
     }
 
     public static function offerWithdrawn(Offer $offer): void

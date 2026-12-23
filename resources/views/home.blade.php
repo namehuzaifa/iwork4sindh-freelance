@@ -148,7 +148,7 @@
               <p>Meet skilled freelancers, compare proposals side by side and keep everything moving in one workspace.</p>
               <ul>
                 <li><i class="bi bi-check2-circle"></i>Post a project and review proposals</li>
-                <li><i class="bi bi-check2-circle"></i>Send offers and agree the terms</li>
+                <li><i class="bi bi-check2-circle"></i>Compare bids and accept the best one</li>
                 <li><i class="bi bi-check2-circle"></i>Manage milestones and project chat</li>
               </ul>
               <a class="btn btn-primary" href="{{ route('signup', ['role' => 'client']) }}">Start hiring <i class="bi bi-arrow-right"></i></a>
@@ -193,7 +193,7 @@
             <div class="hx-steps hx-stagger">
               <div class="hx-step reveal" style="--i:0"><span class="hx-step__n">1</span><strong>Create your account</strong><p>Sign up as a client and tell freelancers about your business.</p></div>
               <div class="hx-step reveal" style="--i:1"><span class="hx-step__n">2</span><strong>Post a project</strong><p>Describe the work, the skills you need, your budget and timeline.</p></div>
-              <div class="hx-step reveal" style="--i:2"><span class="hx-step__n">3</span><strong>Send an offer</strong><p>Compare proposals and send your chosen freelancer an offer to agree the terms.</p></div>
+              <div class="hx-step reveal" style="--i:2"><span class="hx-step__n">3</span><strong>Accept a bid</strong><p>Compare proposals and accept the bid you like. The contract starts on its terms.</p></div>
               <div class="hx-step reveal" style="--i:3"><span class="hx-step__n">4</span><strong>Approve milestones</strong><p>Track the work in the workspace and leave a review at the end.</p></div>
             </div>
             <div class="text-center mt-8"><a class="btn btn-outline" href="{{ route('guide') }}#client">See the client journey <i class="bi bi-arrow-right"></i></a></div>

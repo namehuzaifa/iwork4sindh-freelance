@@ -113,7 +113,7 @@
         <p class="text-muted">You have no open project. Post one first, then invite {{ $user->first_name }} to send a proposal.</p>
         <a class="btn btn-primary btn-block" href="{{ route('post-project') }}"><i class="bi bi-plus-lg"></i>Post a project</a>
       @else
-        <p class="text-muted">{{ $user->first_name }} sees the invitation under “Proposals &amp; offers” and can send you a proposal.</p>
+        <p class="text-muted">{{ $user->first_name }} sees the invitation under “Proposals” and can send you a proposal.</p>
         <form class="form-stack" method="post" action="{{ route('talent.invite', $user->slug) }}" data-once>
           @csrf
           @if ($errors->invite->any())<p class="help text-danger mb-0" role="alert">{{ $errors->invite->first() }}</p>@endif

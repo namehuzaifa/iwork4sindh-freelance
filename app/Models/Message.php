@@ -42,7 +42,7 @@ class Message extends Model
             'body' => $this->body,
             'time' => $day->format('g:i A'),
             'day' => $day->isToday() ? 'Today' : ($day->isYesterday() ? 'Yesterday' : $day->format('j M Y')),
-            'file' => $this->file ? ['name' => $this->file->name, 'size' => $this->file->size_label, 'icon' => $this->file->icon, 'url' => $this->file->url] : null,
+            'file' => $this->file ? ['name' => $this->file->name, 'size' => $this->file->size_label, 'icon' => $this->file->icon, 'url' => $this->file->url, 'view' => $this->file->view_url] : null,
         ];
     }
 }

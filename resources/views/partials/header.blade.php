@@ -7,7 +7,7 @@
           ['Find Work', [
               ['Find work', 'Projects matched to your skills', 'find-work', 'bi-search'],
               ['Saved projects', 'Projects you saved for later', 'saved', 'bi-heart'],
-              ['Proposals & offers', 'Track proposals, invitations and offers', 'proposals', 'bi-file-earmark-text'],
+              ['Proposals', 'Track your proposals and invitations', 'proposals', 'bi-file-earmark-text'],
               ['Your profile', 'Improve your profile to get hired faster', 'freelancer.profile.edit', 'bi-person-vcard'],
           ]],
           ['My Jobs', [
@@ -38,7 +38,7 @@
           ['How it works', 'guide'],
       ],
   };
-  // Messages appear once the person has a chat, i.e. after a first offer was accepted (as in the prototype)
+  // Messages appear once the person has a chat, i.e. after a first bid was accepted (as in the prototype)
   if ($me && (\App\Models\Conversation::of($me)->exists() || \App\Models\Contract::of($me)->exists())) {
       $menu[] = ['Messages', 'messages'];
       $unreadMessages = $me->unreadMessageCount();

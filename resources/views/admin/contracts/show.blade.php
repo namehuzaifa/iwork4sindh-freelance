@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 @section('title', $contract->title)
-@section('subtitle', 'Contract #'.$contract->id.' · offer accepted '.$contract->created_at->format('j M Y, g:i a'))
+@section('subtitle', 'Contract #'.$contract->id.' · started '.$contract->created_at->format('j M Y, g:i a'))
 @section('crumb', 'Contracts')
 @section('crumb-url', route('admin.contracts.index'))
 @use('App\Support\Money')

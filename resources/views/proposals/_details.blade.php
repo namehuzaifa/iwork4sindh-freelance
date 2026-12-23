@@ -6,6 +6,15 @@
   <div class="fl-fact"><i class="bi bi-play-circle"></i><div><strong>{{ $proposal->start_date->isToday() ? 'Today' : $proposal->start_date->format('j M Y') }}</strong><span>Can start</span></div></div>
   <div class="fl-fact"><i class="bi bi-clock-history"></i><div><strong>{{ $proposal->created_at->format('j M Y') }}</strong><span>Submitted</span></div></div>
 </div>
+@if ($project->budget_type === 'fixed')
+  <h3 class="mt-8" style="font-size:var(--fs-md)">Payment</h3>
+  @if ($proposal->milestones)
+    <p class="help mb-4">By milestone: the client approves each step.</p>
+    @include('offers._milestones', ['milestones' => $proposal->milestones, 'currency' => $proposal->currency])
+  @else
+    <p class="text-muted mb-0">One payment of <b class="fl-amount">{{ $proposal->amount_label }}</b> when the project is done.</p>
+  @endif
+@endif
 <h3 class="mt-8" style="font-size:var(--fs-md)">Cover letter</h3>
 <x-rich class="rich--muted" :value="$proposal->cover_letter" />
 @if ($project->screening_question)
@@ -16,7 +25,7 @@
   <h3 class="mt-6" style="font-size:var(--fs-md)">Attachments</h3>
   <div class="fl-files">
     @foreach ($proposal->attachments as $file)
-      <div class="fl-file"><i class="bi {{ $file->icon }}"></i><div class="break-anywhere"><strong>{{ $file->name }}</strong><small>{{ $file->size_label }}</small></div><a class="btn btn-outline btn-sm" href="{{ route('proposals.file', $file) }}" aria-label="Download {{ $file->name }}"><i class="bi bi-download"></i><span class="fl-file__dl">Download</span></a></div>
+      <x-file-card :file="$file" />
     @endforeach
   </div>
 @endif

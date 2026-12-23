@@ -160,6 +160,12 @@ class Project extends Model
     }
 
     /** "Rs 35,000" or "Rs 1,200 – Rs 2,000/hr" */
+    /** The weekly hour limit of an hourly contract, from the time the client asked for when posting. */
+    public function weeklyLimit(): int
+    {
+        return $this->commitment === 'full_time' ? 40 : 30;
+    }
+
     public function getBudgetLabelAttribute(): string
     {
         $from = Money::format($this->budget_min, $this->currency);

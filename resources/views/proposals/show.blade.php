@@ -15,7 +15,7 @@
 @section('content')
 <section class="fl-wrap">
   <div class="container narrow">
-    <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="{{ route('dashboard') }}">Dashboard</a><i class="bi bi-chevron-right"></i><a href="{{ route('proposals') }}">Proposals &amp; offers</a><i class="bi bi-chevron-right"></i><span aria-current="page">Your proposal</span></nav>
+    <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="{{ route('dashboard') }}">Dashboard</a><i class="bi bi-chevron-right"></i><a href="{{ route('proposals') }}">Proposals</a><i class="bi bi-chevron-right"></i><span aria-current="page">Your proposal</span></nav>
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
     @if (session('error'))<x-note icon="bi-exclamation-circle" warn>{{ session('error') }}</x-note>@endif
     <div class="fl-page-head"><div><h1 class="break-anywhere">{{ $project->title }}</h1><p>Your proposal to {{ $project->client->display_name }} · <span class="fl-status fl-status--{{ $tone }}">{{ $label }}</span></p></div>
@@ -23,10 +23,11 @@
         <a class="btn btn-outline btn-sm" href="{{ route('projects.show', $project) }}"><i class="bi bi-eye"></i>View project</a>
         @if ($offer?->isPending())<a class="btn btn-primary btn-sm" href="{{ route('offers.show', $offer) }}">Review offer</a>
         @elseif ($proposal->status === \App\Models\Proposal::HIRED && $offer?->contract)<a class="btn btn-primary btn-sm" href="{{ route('contracts.show', $offer->contract) }}"><i class="bi bi-kanban"></i>Open contract</a>
-        @elseif ($proposal->isActive() && $project->isOpen())<button class="btn btn-ghost btn-sm" type="button" data-modal-open="withdrawModal">Withdraw</button>@endif
+        @elseif ($proposal->isActive() && $project->isOpen())<a class="btn btn-primary btn-sm" href="{{ route('proposals.edit', $proposal->id) }}"><i class="bi bi-pencil-square"></i>Change terms</a><button class="btn btn-ghost btn-sm" type="button" data-modal-open="withdrawModal">Withdraw</button>@endif
       </div>
     </div>
     @if ($proposal->status === \App\Models\Proposal::WITHDRAWN)<x-note icon="bi-archive" warn>You withdrew this proposal {{ $proposal->withdrawn_at->diffForHumans() }} ({{ $proposal->withdraw_reason }}). The client no longer sees it.@if ($project->isOpen()) <a href="{{ route('proposals.create', $project) }}">Send a new proposal</a>@endif</x-note>@endif
+    @if ($proposal->isActive() && $project->isOpen() && ! $offer?->isPending())<x-note icon="bi-info-circle">The client can accept your bid at any time, and the contract starts with these terms. Until then you can <a href="{{ route('proposals.edit', $proposal->id) }}">change your terms</a>.</x-note>@endif
     <div class="card form-section">@include('proposals._details')</div>
   </div>
 </section>

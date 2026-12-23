@@ -11,7 +11,7 @@
     @if (request()->hasAny(['q', 'status', 'user']))<a class="btn btn-ghost btn-sm" href="{{ route('admin.contracts.index') }}">Clear</a>@endif
   </form>
   @if ($contracts->isEmpty())
-    <x-empty icon="bi-kanban" title="No contracts found" text="A contract starts when a freelancer accepts an offer." />
+    <x-empty icon="bi-kanban" title="No contracts found" text="A contract starts when a client accepts a bid." />
   @else
     <p class="adm-count">{{ number_format($contracts->total()) }} {{ Str::plural('contract', $contracts->total()) }}</p>
     <div class="table-wrap"><table class="table">

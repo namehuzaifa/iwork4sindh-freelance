@@ -17,7 +17,7 @@ php artisan serve
 - Website: http://localhost:8000
 - Admin panel: http://localhost:8000/admin
 - Sample accounts, for development only: `php artisan db:seed --class=DemoSeeder` (`ali@demo.test`, `mehran@demo.test` and others, password `password1`).
-  Mehran has proposals to review and a contract with Sana, whose first milestone is waiting for review; Ali has an offer and an invitation to answer
+  Mehran has proposals to review and a contract with Sana, whose first milestone is waiting for review; Ali has a bid with milestones and an invitation to answer
 
 ### Email
 
@@ -60,7 +60,7 @@ Users and admins are separate: two tables, two logins (`web` and `admin` guards)
 | 4 | Projects: post, browse, search, save | Done |
 | 5 | Find talent, saved talent, invites | Done |
 | 6 | Proposals: apply, review, shortlist, withdraw | Done |
-| 7 | Offers and contracts | Done |
+| 7 | Contracts: the client accepts a bid | Done |
 | 8 | Project workspace: milestones, files, activity, ending a contract with feedback | Done |
 | 9 | Messages, live with Pusher | Done |
 | 10 | Notifications (on the site and by email), settings, two-step login, reviews on profiles | Done |
@@ -68,7 +68,7 @@ Users and admins are separate: two tables, two logins (`web` and `admin` guards)
 
 The admin panel has a screen for each part of the site: users, projects, contracts (a super admin can read a contract's chat to settle a complaint; each read is logged), reviews (hide one with a reason), categories, skills, contact messages, admins and the activity log. Moderators see everything except admins, the activity log, the users export and chats.
 
-The platform does not handle payments: an offer and its contract only record the agreed amount, and "earnings" on the freelancer dashboard are the milestones clients approved.
+The platform does not handle payments: a bid and its contract only record the agreed amount, and "earnings" on the freelancer dashboard are the milestones clients approved.
 
 ## Going live
 

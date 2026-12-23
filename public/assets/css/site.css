@@ -74,8 +74,9 @@ a.fl-conv { color: inherit; text-decoration: none; }
 .fl-chat__attached button:hover { background: rgba(0,0,0,.06); }
 .fl-msg__text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .fl-msg__bubble { min-width: 0; }
-a.fl-msg__file { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-a.fl-msg__file:hover span { text-decoration: underline; }
+.fl-msg__file { overflow-wrap: anywhere; }
+.fl-msg__links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }
+.fl-msg__links a { display: inline-flex; align-items: center; gap: 5px; padding: 4px 0; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .fl-msg__file small { opacity: .8; font-size: inherit; }
 .fl-system span { overflow-wrap: anywhere; }
 
@@ -163,8 +164,6 @@ textarea[aria-invalid="true"] + .rte { border-color: var(--danger-500); }
 .fl-mh-more[open] summary { margin-bottom: var(--s-3); }
 .fl-mh-more .fl-mh + .fl-mh { margin-top: var(--s-3); }
 .fl-tabbar .count.count--alert { background: #E08A00; color: var(--white); }
-a.fl-file { color: inherit; text-decoration: none; }
-a.fl-file:hover { border-color: var(--primary-200); background: var(--primary-50); }
 @media (max-width: 640px) { .fl-ms > :nth-child(3) { grid-column: 2; } .fl-ms > .fl-mh-list { grid-column: 1 / -1; } }
 .fl-picked { display: grid; gap: var(--s-2); margin-top: var(--s-3); }
 .fl-picked .fl-file { background: var(--green-50); border-color: #BFE5CC; }
@@ -188,11 +187,18 @@ fieldset.field > legend { padding: 0; margin-bottom: 6px; }
 .fl-chat__closed.is-warn > i { color: #C26A00; font-size: 1.3rem; }
 .fl-chat__days { color: #9A4A00; font-weight: 600; }
 
-/* File cards: the name takes the room, the download button keeps its size; on phones the button is just the icon */
+/* File cards: the name takes the room, View and Download keep their size; on phones they go under the name */
 .fl-file > div { flex: 1; min-width: 0; }
+.fl-file > .fl-file__actions { display: flex; flex: none; gap: var(--s-2); margin-left: auto; }
+.fl-file__actions .btn { margin-left: 0; }
 .fl-file .btn { flex-shrink: 0; }
 .fl-ms__amt { white-space: nowrap; }
-@media (max-width: 480px) { .fl-file__dl { display: none; } }
+@media (max-width: 560px) {
+  .fl-file--card { flex-wrap: wrap; }
+  .fl-file--card > .break-anywhere { flex-basis: calc(100% - 50px); }
+  .fl-file > .fl-file__actions { flex: 1 0 100%; }
+  .fl-file__actions .btn { flex: 1; }
+}
 
 /* Post a project: "Other" project length takes a whole row; the days box has its unit on the right */
 .fl-choice__wide { grid-column: 1 / -1; }
@@ -233,3 +239,14 @@ fieldset.field > legend { padding: 0; margin-bottom: 6px; }
 .fl-dd--sheet { left: 12px; right: 12px; }
 .fl-dd--sheet .fl-dd__opt { min-height: 44px; font-size: var(--fs-md); }
 .fl-dd--sheet .fl-dd__search input { height: 44px; font-size: var(--fs-md); }
+
+/* "Accept bid" dialog: the milestones of the bid */
+.fl-ac-ms { margin: 0; padding-left: 18px; }
+.fl-ac-ms li + li { margin-top: 2px; }
+
+/* Phones: the workspace buttons wrap, a status keeps its own width, and "Accept" stays in view under a long bid */
+.fl-ws-head > .row { flex-wrap: wrap; }
+.fl-ms > .fl-status { justify-self: start; align-self: start; }
+@media (max-width: 560px) {
+  #acceptModal .form-actions { position: sticky; bottom: 0; flex-wrap: wrap-reverse; gap: var(--s-1) var(--s-3); padding: var(--s-3) 0; background: var(--white); }
+}

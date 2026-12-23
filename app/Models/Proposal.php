@@ -23,14 +23,17 @@ class Proposal extends Model
 
     public const HIRED = 'hired';
 
-    protected $fillable = ['amount', 'currency', 'duration', 'start_date', 'cover_letter', 'screening_answer'];
+    /** The one milestone of a fixed-price bid that is paid in one go. */
+    public const ONE_PAYMENT = 'Complete the project';
+
+    protected $fillable = ['amount', 'currency', 'milestones', 'duration', 'start_date', 'cover_letter', 'screening_answer'];
 
     protected $attributes = ['status' => self::ACTIVE];
 
     protected function casts(): array
     {
         return [
-            'amount' => 'float', 'start_date' => 'date', 'withdrawn_at' => 'datetime',
+            'amount' => 'float', 'milestones' => 'array', 'start_date' => 'date', 'withdrawn_at' => 'datetime',
             'viewed_at' => 'datetime', 'shortlisted_at' => 'datetime', 'archived_at' => 'datetime',
         ];
     }
@@ -69,6 +72,45 @@ class Proposal extends Model
     public function isActive(): bool
     {
         return $this->status === self::ACTIVE;
+    }
+
+    /** Fixed price: the freelancer's milestones, or one payment for the whole project. Hourly: none. */
+    public function paymentMilestones(): array
+    {
+        if ($this->project->budget_type !== 'fixed') {
+            return [];
+        }
+
+        return $this->milestones ?: [['title' => self::ONE_PAYMENT, 'amount' => $this->amount, 'due_on' => null]];
+    }
+
+    /** Changes whenever the freelancer changes the price or timeline, so a client never accepts terms they did not see. */
+    public function termsKey(): string
+    {
+        $milestones = array_map(fn ($m) => [(string) $m['title'], round((float) $m['amount'], 2), $m['due_on'] ?? null], $this->milestones ?? []);
+
+        return sha1(json_encode([round((float) $this->amount, 2), $this->currency, $this->duration, $this->start_date?->toDateString(), $milestones]));
+    }
+
+    /**
+     * The bid as the terms of a contract, not saved yet. The client accepts them as they are: the hourly limit is the
+     * weekly time the client chose when posting, and a start date that has passed becomes today.
+     */
+    public function toOffer(): Offer
+    {
+        $project = $this->project;
+        $hourly = $project->budget_type === 'hourly';
+        $offer = $project->offers()->make([
+            'title' => $project->title, 'budget_type' => $project->budget_type, 'currency' => $this->currency, 'amount' => $this->amount,
+            'weekly_limit' => $hourly ? $project->weeklyLimit() : null,
+            'start_date' => $this->start_date->lt(today()) ? today() : $this->start_date,
+            'scope' => $project->description,
+            'milestones' => $hourly ? null : $this->paymentMilestones(),
+        ]);
+        $offer->proposal()->associate($this);
+        $offer->freelancer_id = $this->user_id;
+
+        return $offer;
     }
 
     /** "Rs 30,000" or "$12/hr": a rate for hourly projects. */

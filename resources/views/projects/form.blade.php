@@ -90,7 +90,7 @@
               <div class="field"><label class="label" for="pMin"><span data-min-label>Project budget</span> <span class="req">*</span></label><div class="input-group"><span class="addon" data-currency></span><input class="input" id="pMin" name="budget_min" type="number" min="1" step="any" inputmode="decimal" value="{{ $amount($project->budget_min) }}" placeholder="35000"></div><span class="help" id="pHint"></span></div>
               <div class="field" id="pMaxBox"><label class="label" for="pMax">To (per hour) <span class="req">*</span></label><div class="input-group"><span class="addon" data-currency></span><input class="input" id="pMax" name="budget_max" type="number" min="1" step="any" inputmode="decimal" value="{{ $amount($project->budget_max) }}"></div></div>
             </div>
-            <div class="note"><i class="bi bi-info-circle"></i><div>iWork4Sindh doesn’t process payments. You and the freelancer agree the final amount and currency in the offer.</div></div>
+            <div class="note"><i class="bi bi-info-circle"></i><div>iWork4Sindh doesn’t process payments. The amount and currency are the ones in the bid you accept.</div></div>
           </div>
         </div>
 

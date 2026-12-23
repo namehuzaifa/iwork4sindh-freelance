@@ -164,7 +164,7 @@
           @else
             <div class="fl-files">
               @foreach ($contract->files as $file)
-                <div class="fl-file"><i class="bi {{ $file->icon }}"></i><div class="break-anywhere"><strong>{{ $file->name }}</strong><small>{{ $file->size_label }} · {{ $file->origin_label }} · {{ $file->created_at->format('j M Y') }}</small></div><a class="btn btn-ghost btn-sm" href="{{ $file->url }}" aria-label="Download {{ $file->name }}"><i class="bi bi-download"></i><span class="fl-file__dl">Download</span></a></div>
+                <x-file-card :file="$file" :meta="$file->origin_label.' · '.$file->created_at->format('j M Y')" />
               @endforeach
             </div>
           @endif
@@ -191,7 +191,12 @@
 
         <div data-panel="terms" style="padding:var(--s-6)" @if ($tab !== 'terms') hidden @endif>
           <div class="fl-review-box"><dl>
-            <dt>Contract</dt><dd>#{{ $contract->id }} · offer accepted {{ $contract->created_at->format('j M Y') }}</dd>
+            @php
+              $fromBid = $contract->events->contains('type', 'hired') && $contract->offer?->proposal_id; // the client accepted the bid
+              $termsUrl = ! $fromBid ? route('offers.show', $contract->offer_id)
+                  : ($isClient ? route('projects.proposals', ['project' => $contract->project, 'proposal' => $contract->offer->proposal_id]) : route('proposals.show', $contract->offer->proposal_id));
+            @endphp
+            <dt>Contract</dt><dd>#{{ $contract->id }} · {{ $fromBid ? 'proposal accepted' : 'offer accepted' }} {{ $contract->created_at->format('j M Y') }}</dd>
             <dt>{{ $fixed ? 'Fixed price' : 'Hourly rate' }}</dt><dd>{{ $contract->amount_label }}@unless ($fixed) · up to {{ $contract->weekly_limit }} hours/week @endunless</dd>
             <dt>Currency</dt><dd>{{ $contract->currency }}</dd>
             <dt>Start date</dt><dd>{{ $contract->start_date->format('j M Y') }}</dd>
@@ -200,7 +205,7 @@
             <dt>Scope</dt><dd><x-rich :value="$contract->scope" /></dd>
             <dt>Payments</dt><dd>Arranged between the client and the freelancer. iWork4Sindh does not process payments.</dd>
           </dl></div>
-          <div class="row mt-6"><a class="btn btn-outline btn-sm" href="{{ route('offers.show', $contract->offer_id) }}"><i class="bi bi-file-earmark-text"></i>Original offer</a><a class="btn btn-outline btn-sm" href="{{ route('projects.show', $contract->project) }}"><i class="bi bi-eye"></i>Project post</a></div>
+          <div class="row mt-6"><a class="btn btn-outline btn-sm" href="{{ $termsUrl }}"><i class="bi bi-file-earmark-text"></i>{{ $fromBid ? 'Accepted proposal' : 'Original offer' }}</a><a class="btn btn-outline btn-sm" href="{{ route('projects.show', $contract->project) }}"><i class="bi bi-eye"></i>Project post</a></div>
         </div>
       </div>
 

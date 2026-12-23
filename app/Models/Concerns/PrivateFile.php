@@ -4,11 +4,18 @@ namespace App\Models\Concerns;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** A file a person uploaded: kept on the private disk and only offered as a download. */
+/** A file a person uploaded: kept on the private disk, to download or, for pictures, PDFs and plain text, to view. */
 trait PrivateFile
 {
     public const EXTENSIONS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'jpg', 'jpeg', 'png', 'webp', 'zip'];
+
+    /** What a browser may show, and as what. The type comes from this list, never from the file, so a page or script inside it cannot run. */
+    private const VIEWABLE = [
+        'pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp',
+        'txt' => 'text/plain; charset=utf-8', 'csv' => 'text/plain; charset=utf-8',
+    ];
 
     protected static function bootPrivateFile(): void
     {
@@ -29,12 +36,23 @@ trait PrivateFile
 
     public function getIconAttribute(): string
     {
-        return match (strtolower(pathinfo($this->name, PATHINFO_EXTENSION))) {
+        return match ($this->extension()) {
             'pdf' => 'bi-file-earmark-pdf',
             'zip' => 'bi-file-earmark-zip',
             'jpg', 'jpeg', 'png', 'webp' => 'bi-file-earmark-image',
             default => 'bi-file-earmark-text',
         };
+    }
+
+    /** Opens the file in the browser; null for types that can only be downloaded, such as Word and ZIP. */
+    public function getViewUrlAttribute(): ?string
+    {
+        return isset(self::VIEWABLE[$this->extension()]) && $this->url ? $this->url.'?view=1' : null;
+    }
+
+    private function extension(): string
+    {
+        return strtolower(pathinfo($this->name, PATHINFO_EXTENSION));
     }
 
     /** The columns for a newly uploaded file. */
@@ -47,10 +65,20 @@ trait PrivateFile
         ];
     }
 
-    /** Always a download, never shown in the browser: the file comes from a stranger. */
-    public function download()
+    /** The file comes from a stranger: it is shown only as one of the VIEWABLE types, anything else is downloaded. */
+    public function download(bool $view = false): StreamedResponse
     {
         abort_unless(Storage::disk('local')->exists($this->path), 404);
+        $type = $view ? (self::VIEWABLE[$this->extension()] ?? null) : null;
+        if ($type) {
+            return Storage::disk('local')->response($this->path, $this->name, [
+                'Content-Type' => $type,
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+                // Browsers do not open their PDF viewer in a sandboxed page
+                ...($type === 'application/pdf' ? [] : ['Content-Security-Policy' => "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"]),
+            ]);
+        }
 
         return Storage::disk('local')->download($this->path, $this->name, [
             'Content-Type' => 'application/octet-stream',

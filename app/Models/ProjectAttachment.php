@@ -15,4 +15,9 @@ class ProjectAttachment extends Model
     {
         return $this->belongsTo(Project::class);
     }
+
+    public function getUrlAttribute(): string
+    {
+        return route('projects.file', $this->id);
+    }
 }

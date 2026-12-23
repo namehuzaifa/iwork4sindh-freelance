@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-/** The terms a client proposes to a freelancer. Accepting them starts a contract. */
+/**
+ * The agreed terms behind a contract. Today they are made when a client accepts a bid (Proposal::toOffer).
+ * Offers clients sent before that, with their own terms, can still be accepted or declined by the freelancer.
+ */
 class Offer extends Model
 {
     public const PENDING = 'pending';
@@ -78,17 +81,12 @@ class Offer extends Model
         return $this->status === self::PENDING;
     }
 
-    /** The client can send these terms again with changes: the freelancer said no, or the client took the offer back. */
-    public function canBeRevised(): bool
-    {
-        return in_array($this->status, [self::DECLINED, self::WITHDRAWN], true);
-    }
-
     /**
-     * The freelancer said yes: the contract starts with the offer's terms, the first milestone is under way,
-     * other offers for the project close, the project counts as hired and the chat opens. Run it in a transaction.
+     * The contract starts with these terms: the first milestone is under way, other offers for the project close,
+     * the project counts as hired and the chat opens. $hiredBy is the client who accepted a bid; without it the
+     * freelancer accepted an offer. Run it in a transaction.
      */
-    public function startContract(): Contract
+    public function startContract(?User $hiredBy = null): Contract
     {
         $project = $this->project;
 
@@ -102,8 +100,13 @@ class Offer extends Model
         $project->closePendingOffers(); // offers to other freelancers
         $this->proposal?->forceFill(['status' => Proposal::HIRED])->save();
         $project->forceFill(['status' => Project::HIRED])->save();
-        $contract->record('started', $this->freelancer);
-        Conversation::forContract($contract);
+        if ($hiredBy) {
+            $contract->record('hired', $hiredBy);
+            Conversation::forContract($contract, "{$hiredBy->display_name} accepted {$this->freelancer->full_name}’s proposal. The contract has started.");
+        } else {
+            $contract->record('started', $this->freelancer);
+            Conversation::forContract($contract);
+        }
 
         return $contract;
     }
