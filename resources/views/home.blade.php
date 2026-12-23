@@ -49,10 +49,6 @@
           <div class="hx-stage__frame">
             <img src="{{ asset_v('images/home/hero.jpg') }}" alt="" width="1000" height="1200" fetchpriority="high">
           </div>
-          <div class="hx-float hx-float--a">
-            <span class="icon-box icon-box--green"><i class="bi bi-patch-check"></i></span>
-            <div><strong>Profile ready</strong><small>Karachi, Sindh</small></div>
-          </div>
           <div class="hx-float hx-float--b">
             <span class="icon-box"><i class="bi bi-flag"></i></span>
             <div><strong>Milestone approved</strong><small>Design mockups · 2 of 4</small></div>
