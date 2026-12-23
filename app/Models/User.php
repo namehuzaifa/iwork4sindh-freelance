@@ -103,6 +103,12 @@ class User extends Authenticatable
         return $this->belongsToMany(Project::class, 'saved_projects')->withPivot('created_at');
     }
 
+    /** "Pakistan only" projects are shown to freelancers based in Pakistan. */
+    public function seesPakistanOnly(): bool
+    {
+        return $this->isFreelancer() && $this->country_code === 'PK';
+    }
+
     /** Read once per page: every project card asks for it. */
     public function hasSaved(Project $project): bool
     {

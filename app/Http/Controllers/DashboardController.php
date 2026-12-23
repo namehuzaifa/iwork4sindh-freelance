@@ -40,7 +40,7 @@ class DashboardController extends Controller
             'counts' => [
                 'proposals' => $user->proposals()->where('status', Proposal::ACTIVE)->whereHas('project', fn ($q) => $q->where('status', Project::OPEN))->count(),
                 'offers' => $user->offers()->where('status', Offer::PENDING)->count(),
-                'invites' => $user->invitations()->where('status', Invitation::PENDING)->whereNotIn('project_id', $applied)->whereHas('project', fn ($q) => $q->open())->count(),
+                'invites' => $user->invitations()->where('status', Invitation::PENDING)->whereNotIn('project_id', $applied)->whereHas('project', fn ($q) => $q->open()->shownTo($user))->count(),
                 'contracts' => Contract::of($user)->where('status', Contract::ACTIVE)->count(),
             ],
             'contracts' => $this->activeContracts($user),
@@ -49,7 +49,7 @@ class DashboardController extends Controller
                 ->where('contracts.freelancer_id', $user->id)->where('milestones.status', Milestone::APPROVED)
                 ->groupBy('contracts.currency')->selectRaw('contracts.currency, sum(milestones.amount) as total')
                 ->pluck('total', 'currency')->sortDesc(),
-            'matches' => $search->bestFirst(Project::open()->whereNotIn('id', $applied), $user)->with(Project::CARD)->limit(3)->get(),
+            'matches' => $search->bestFirst(Project::open()->shownTo($user)->whereNotIn('id', $applied), $user)->with(Project::CARD)->limit(3)->get(),
         ]);
     }
 

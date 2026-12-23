@@ -19,7 +19,7 @@
         <x-filter-group title="Budget" note="Fixed price, rupees are approximate"><x-band-filter name="budget" bands="budget_bands" :selected="$filters['budget']" /></x-filter-group>
         <x-filter-group title="Project length"><x-filter-pills name="duration" :options="config('marketplace.durations')" :selected="$filters['duration']" /></x-filter-group>
         <x-filter-group title="Client location"><x-country-filter :counts="$found['country']" :selected="$filters['country']" label="Client country" found="Projects found from" /></x-filter-group>
-        <x-filter-group title="Open to talent from"><x-filter-pills name="talent" :options="config('marketplace.talent_scopes')" :selected="$filters['talent']" /></x-filter-group>
+        @if (auth('web')->user()?->seesPakistanOnly())<x-filter-group title="Open to talent from"><x-filter-pills name="talent" :options="config('marketplace.talent_scopes')" :selected="$filters['talent']" /></x-filter-group>@endif
       </x-filters>
         <div id="results">
           <x-active-filters :active="$active" :clear="route('find-work')" />

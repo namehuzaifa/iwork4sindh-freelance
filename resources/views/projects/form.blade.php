@@ -19,7 +19,7 @@
           'entry' => ['bi-mortarboard', 'New to the field'], 'intermediate' => ['bi-person-check', 'Some experience'], 'expert' => ['bi-trophy', 'Deep expertise'],
       ]],
       'talent_scope' => ['Who can apply?', 'talent_scopes', 'fl-choice--2', [
-          'worldwide' => ['bi-globe2', 'Freelancers from any country'], 'pakistan' => ['bi-geo-alt', 'Freelancers based in Pakistan'],
+          'worldwide' => ['bi-globe2', 'Freelancers from any country'], 'pakistan' => ['bi-geo-alt', 'Only freelancers based in Pakistan see it and can send a bid'],
       ]],
   ];
   $page = [

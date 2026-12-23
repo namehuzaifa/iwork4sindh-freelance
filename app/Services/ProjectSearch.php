@@ -44,13 +44,16 @@ class ProjectSearch
         foreach (self::CHOICES as $key => [, $options]) {
             $filters[$key] = $list($key, $options);
         }
+        if (! $request->user()?->seesPakistanOnly()) {
+            $filters['talent'] = []; // nothing to choose: they only see worldwide projects
+        }
 
         return $filters;
     }
 
-    public function query(array $filters): Builder
+    public function query(array $filters, ?User $viewer = null): Builder
     {
-        $query = Project::open();
+        $query = Project::open()->shownTo($viewer);
 
         // Every word has to appear somewhere: in the title, the description or a skill.
         foreach (array_slice(preg_split('/\s+/u', $filters['q'], -1, PREG_SPLIT_NO_EMPTY), 0, 6) as $word) {
@@ -75,9 +78,9 @@ class ProjectSearch
     }
 
     /** The numbers next to the filters: [category slug => results] ('' for all) and [country code => results]. */
-    public function counts(array $filters, Collection $categories): array
+    public function counts(array $filters, Collection $categories, ?User $viewer = null): array
     {
-        $found = FilterCounts::for($filters, fn (array $filters) => $this->query($filters));
+        $found = FilterCounts::for($filters, fn (array $filters) => $this->query($filters, $viewer));
         $slugs = $categories->mapWithKeys(fn ($category) => [$category->slug => $found['cat'][$category->id] ?? 0]);
 
         return ['cat' => ['' => array_sum($found['cat'])] + $slugs->all(), 'country' => $found['country']];
@@ -100,9 +103,6 @@ class ProjectSearch
     public function bestFirst(Builder $query, ?User $user): Builder
     {
         if ($user?->isFreelancer() && $profile = $user->freelancerProfile) {
-            if ($user->country_code !== 'PK') {
-                $query->orderByRaw("talent_scope = 'pakistan'"); // they cannot apply to these, so they go last
-            }
             $query->withCount(['skills as shared_skills' => fn ($skill) => $skill->whereKey($profile->skills->modelKeys())])
                 ->orderByRaw('shared_skills + if(projects.category_id = ?, 2, 0) + if(projects.duration in (?, ?), 1, 0) desc', [
                     (int) $profile->category_id, ...self::LENGTHS[$profile->project_preference] ?? ['', ''],

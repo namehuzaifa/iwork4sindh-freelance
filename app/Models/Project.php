@@ -27,6 +27,9 @@ class Project extends Model
     /** A freelancer accepted an offer: the work goes on in the contract. */
     public const HIRED = 'hired';
 
+    /** talent_scope: only freelancers based in Pakistan see the project and can send a bid */
+    public const PAKISTAN_ONLY = 'pakistan';
+
     public const STATUSES = [self::OPEN => 'Open', self::HIRED => 'Hired', self::CLOSED => 'Closed', self::REMOVED => 'Removed'];
 
     /** What a project card shows. */
@@ -129,6 +132,15 @@ class Project extends Model
         $query->where('projects.status', self::OPEN)->whereHas('client', fn ($client) => $client->visible());
     }
 
+    /** Leaves out "Pakistan only" projects, unless the viewer is a freelancer in Pakistan or posted the project. */
+    public function scopeShownTo(Builder $query, ?User $viewer): void
+    {
+        if (! $viewer?->seesPakistanOnly()) {
+            $query->where(fn (Builder $q) => $q->where('projects.talent_scope', '!=', self::PAKISTAN_ONLY)
+                ->when($viewer, fn (Builder $q) => $q->orWhere('projects.user_id', $viewer->id)));
+        }
+    }
+
     public function isOpen(): bool
     {
         return $this->status === self::OPEN;
@@ -144,25 +156,32 @@ class Project extends Model
         return $this->status === self::HIRED;
     }
 
+    /** Not removed, and the account of the client is active. */
+    public function isLive(): bool
+    {
+        return ! $this->isRemoved() && ! $this->client->isSuspended() && $this->client->email_verified_at !== null;
+    }
+
     /**
      * Closed projects stay readable for people who have the link. Once someone is hired, only the client and that
-     * freelancer can open the project. Removed ones are only for their owner.
+     * freelancer can open the project. Removed ones are only for their owner. "Pakistan only" projects are for
+     * freelancers in Pakistan, and for someone who sent a bid before the client chose that.
      */
     public function isVisibleTo(?User $user): bool
     {
-        if ($user?->id === $this->user_id) {
-            return true;
-        }
-        if ($this->isHired() && ($user === null || $this->contract?->freelancer_id !== $user->id)) {
-            return false;
-        }
-
-        return ! $this->isRemoved() && ! $this->client->isSuspended() && $this->client->email_verified_at !== null;
+        return match (true) {
+            $user?->id === $this->user_id => true,
+            ! $this->isLive() => false,
+            $this->isHired() => $user !== null && $this->contract?->freelancer_id === $user->id,
+            $this->talent_scope !== self::PAKISTAN_ONLY => true,
+            default => $user !== null && ($user->seesPakistanOnly()
+                || $user->proposals()->where('project_id', $this->id)->where('status', '!=', Proposal::WITHDRAWN)->exists()),
+        };
     }
 
     public function acceptsFreelancersFrom(?string $countryCode): bool
     {
-        return $this->talent_scope !== 'pakistan' || $countryCode === 'PK';
+        return $this->talent_scope !== self::PAKISTAN_ONLY || $countryCode === 'PK';
     }
 
     /** "Rs 35,000" or "Rs 1,200 – Rs 2,000/hr" */

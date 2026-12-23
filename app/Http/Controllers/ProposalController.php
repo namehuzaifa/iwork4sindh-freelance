@@ -39,7 +39,7 @@ class ProposalController extends Controller
         $lists = [
             'offers' => $user->offers()->where('status', Offer::PENDING)->with(['project' => $client])->latest()->latest('id')->get(),
             'invites' => $user->invitations()->where('status', Invitation::PENDING)->whereNotIn('project_id', $applied)
-                ->whereHas('project', fn ($q) => $q->open())->with(['project' => $client])->latest()->latest('id')->get(),
+                ->whereHas('project', fn ($q) => $q->open()->shownTo($user))->with(['project' => $client])->latest()->latest('id')->get(),
         ];
         $proposals = $user->proposals()->with(['project' => $client, 'latestOffer.contract'])->latest()->latest('id')->get();
         [$lists['active'], $lists['archived']] = $proposals->partition(fn (Proposal $p) => $p->isActive() && $p->project->isOpen());
@@ -206,8 +206,8 @@ class ProposalController extends Controller
     private function cannotApply(User $user, Project $project): ?string
     {
         return match (true) {
-            ! $project->isVisibleTo($user), ! $project->isOpen() => 'This project is no longer accepting proposals.',
-            ! $project->acceptsFreelancersFrom($user->country_code) => 'The client is looking for freelancers based in Pakistan.',
+            ! $project->isLive(), ! $project->isOpen() => 'This project is no longer accepting proposals.',
+            ! $project->acceptsFreelancersFrom($user->country_code) => 'This project is only for freelancers based in Pakistan.',
             default => null,
         };
     }

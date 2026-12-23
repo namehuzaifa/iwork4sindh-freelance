@@ -3,7 +3,6 @@
 @section('description', \App\Support\RichText::excerpt($project->description, 155))
 @php
   $me = auth()->user();
-  $canApply = $me?->isFreelancer() && $project->acceptsFreelancersFrom($me->country_code);
   [$statusLabel, $statusClass] = match (true) {
       $project->isRemoved() => ['Removed by our team', 'bad'],
       $project->isOpen() => ['Open for proposals', 'open'],
@@ -59,7 +58,7 @@
                 <a class="btn btn-primary btn-lg btn-block" href="{{ route('projects.proposals', $project) }}"><i class="bi bi-envelope-paper"></i>Review proposals ({{ $proposalCount }})</a>
                 <a class="btn btn-outline btn-block" href="{{ route('projects.edit', $project) }}"><i class="bi bi-pencil"></i>Edit project</a>
                 @if ($project->isOpen())
-                  <a class="btn btn-ghost btn-block" href="{{ route('find-talent', ['cat' => $project->category->slug]) }}"><i class="bi bi-person-plus"></i>Invite freelancers</a>
+                  <a class="btn btn-ghost btn-block" href="{{ route('find-talent', ['cat' => $project->category->slug] + ($project->talent_scope === \App\Models\Project::PAKISTAN_ONLY ? ['country' => 'PK'] : [])) }}"><i class="bi bi-person-plus"></i>Invite freelancers</a>
                   <form method="post" action="{{ route('projects.close', $project) }}" data-confirm="Close this project? Freelancers will no longer find it, and you cannot accept bids while it is closed. You can open it again later.">@csrf<button class="btn btn-ghost btn-block" type="submit">Close project</button></form>
                 @else
                   <form method="post" action="{{ route('projects.reopen', $project) }}">@csrf<button class="btn btn-outline btn-block" type="submit">Open again</button></form>
@@ -75,11 +74,7 @@
               <a class="btn btn-primary btn-lg btn-block" href="{{ route('proposals.create', $project->slug) }}">Log in to apply</a>
               <p class="text-muted text-center mb-0">New here? <a href="{{ route('signup', ['role' => 'freelancer']) }}">Create a free profile</a></p>
             @elseif ($me->isFreelancer())
-              @if ($canApply)
-                <a class="btn btn-primary btn-lg btn-block" href="{{ route('proposals.create', $project->slug) }}">Submit a proposal</a>
-              @else
-                <div class="note"><i class="bi bi-geo-alt"></i><div>The client is looking for freelancers based in Pakistan.</div></div>
-              @endif
+              <a class="btn btn-primary btn-lg btn-block" href="{{ route('proposals.create', $project->slug) }}">Submit a proposal</a>
               @php $saved = $me->hasSaved($project); @endphp
               <button @class(['btn btn-outline btn-block', 'is-on' => $saved]) type="button" data-save="{{ route('projects.save', $project) }}" aria-pressed="{{ $saved ? 'true' : 'false' }}"><i class="bi {{ $saved ? 'bi-heart-fill' : 'bi-heart' }}"></i><span data-save-text>{{ $saved ? 'Saved' : 'Save project' }}</span></button>
             @else

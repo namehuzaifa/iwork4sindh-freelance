@@ -25,7 +25,7 @@ class SavedProjectController extends Controller
         }
 
         return view('projects.saved', [
-            'projects' => $request->user()->savedProjects()
+            'projects' => $request->user()->savedProjects()->shownTo($request->user())
                 ->whereNotIn('projects.status', [Project::REMOVED, Project::HIRED])
                 ->whereHas('client', fn ($client) => $client->visible())
                 ->with(Project::CARD)

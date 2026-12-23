@@ -71,7 +71,7 @@ class PublicProfileController extends Controller
 
         return view('client.show', [
             'user' => $user, 'profile' => $profile, 'own' => $own,
-            'projects' => $user->projects()->open()->with(Project::CARD)->latest()->latest('id')->paginate(10),
+            'projects' => $user->projects()->open()->shownTo($request->user())->with(Project::CARD)->latest()->latest('id')->paginate(10),
             'reviews' => $this->reviews($user),
         ]);
     }

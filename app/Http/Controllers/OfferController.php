@@ -58,7 +58,7 @@ class OfferController extends Controller
             if (! $offer->isPending()) {
                 return 'This offer is no longer available.';
             }
-            if (! $project->isOpen() || ! $project->isVisibleTo(null)) {
+            if (! $project->isOpen() || ! $project->isLive()) {
                 return 'This project is no longer open, so the offer cannot be accepted.';
             }
 

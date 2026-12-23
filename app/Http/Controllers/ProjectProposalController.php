@@ -64,7 +64,7 @@ class ProjectProposalController extends Controller
             $proposal = Proposal::received()->with('freelancer')->lockForUpdate()->findOrFail($proposal->id)->setRelation('project', $project);
             $problem = match (true) {
                 $project->isHired() => 'You already hired a freelancer for this project.',
-                ! $project->isOpen() || ! $project->isVisibleTo(null) => 'This project is closed. Open it again from your dashboard to hire.',
+                ! $project->isOpen() || ! $project->isLive() => 'This project is closed. Open it again from your dashboard to hire.',
                 ! $proposal->isActive() => 'This proposal is no longer active.',
                 $proposal->termsKey() !== $seen => "{$proposal->freelancer->first_name} has just changed the terms. Please check the new terms, then accept again.",
                 default => null,

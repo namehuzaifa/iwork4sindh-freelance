@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Country;
 use App\Models\Project;
+use App\Models\Proposal;
 use App\Models\Skill;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
@@ -70,6 +71,9 @@ class ProjectTest extends TestCase
         $this->assertSame(['PHP', 'Cake Drawing'], $project->skills->pluck('name')->all());
         $this->assertFalse(Skill::firstWhere('name', 'Cake Drawing')->is_approved);
         Storage::disk('local')->assertExists($project->attachments[0]->path);
+
+        $this->assertSame('pakistan', $project->talent_scope);
+        $project->update(['talent_scope' => 'worldwide']);
 
         $this->get('/dashboard')->assertSee('Logo for a bakery')->assertSee('Your project is live');
         $this->browser()->get("/projects/{$project->slug}")->assertOk()
@@ -181,7 +185,7 @@ class ProjectTest extends TestCase
         $uk = User::factory()->client()->ready()->create(['country_code' => 'GB']);
         Project::factory()->skills(['Laravel'])->create(['title' => 'Shop website', 'created_at' => now()->subHours(3)]);
         Project::factory()->hourly(10, 20)->create(['title' => 'Monthly design', 'category_id' => $design->id, 'experience_level' => 'expert', 'created_at' => now()->subHours(2)]);
-        Project::factory()->create(['title' => 'School 100% poster', 'user_id' => $uk->id, 'currency' => 'USD', 'budget_min' => 1200, 'talent_scope' => 'pakistan', 'duration' => 'over_6_months', 'created_at' => now()->subHour()]);
+        Project::factory()->create(['title' => 'School 100% poster', 'user_id' => $uk->id, 'currency' => 'USD', 'budget_min' => 1200, 'duration' => 'over_6_months', 'created_at' => now()->subHour()]);
 
         $this->assertSame(['School 100% poster', 'Monthly design', 'Shop website'], $this->found());
         foreach ([
@@ -194,7 +198,6 @@ class ProjectTest extends TestCase
             'level[]=expert&level[]=intermediate' => ['Monthly design'],
             'duration[]=over_6_months' => ['School 100% poster'],
             'country=GB' => ['School 100% poster'],
-            'talent[]=pakistan' => ['School 100% poster'],
             'type[]=fixed&country=PK' => ['Shop website'],
             'type[]=nonsense&q[]=x&cat[]=y&page=1' => ['School 100% poster', 'Monthly design', 'Shop website'], // ignored
         ] as $query => $titles) {
@@ -233,7 +236,6 @@ class ProjectTest extends TestCase
         $make('Two skills', ['PHP', 'MySQL'], ['created_at' => now()->subDays(3)]);
         $make('My category and a skill', ['PHP'], ['category_id' => Category::firstWhere('slug', 'dev')->id, 'created_at' => now()->subDays(9)]);
         $make('Newest', ['Cooking']);
-        $make('Pakistan only', ['PHP', 'MySQL', 'Laravel'], ['talent_scope' => 'pakistan']);
         Project::firstWhere('title', 'Two skills')->forceFill(['is_featured' => true])->save();
 
         $user = User::factory()->ready()->create(['country_code' => 'GB']);
@@ -242,15 +244,69 @@ class ProjectTest extends TestCase
 
         $this->assertSame('Two skills', $this->found()[0], 'Guests see featured projects first');
         $this->browser($user);
-        $this->assertSame(['My category and a skill', 'Two skills', 'Newest', 'Pakistan only'], $this->found());
+        $this->assertSame(['My category and a skill', 'Two skills', 'Newest'], $this->found());
         $this->assertSame('My category and a skill', last($this->found('sort=recent')));
         $this->get('/dashboard')->assertOk()->assertSee('My category and a skill');
+    }
 
-        $project = Project::firstWhere('title', 'Pakistan only');
-        $this->get("/projects/{$project->slug}")->assertSee('based in Pakistan')->assertDontSee('Submit a proposal');
-        $user->update(['country_code' => 'PK']);
-        $this->browser($user)->get("/projects/{$project->slug}")->assertSee('Submit a proposal');
-        $this->assertSame('Pakistan only', $this->found()[0]);
+    public function test_pakistan_only_projects_are_shown_to_freelancers_in_pakistan(): void
+    {
+        $client = User::factory()->client()->ready()->create();
+        $world = Project::factory()->create(['user_id' => $client->id, 'title' => 'Worldwide work']);
+        $local = Project::factory()->create(['user_id' => $client->id, 'title' => 'Local work', 'talent_scope' => 'pakistan']);
+        [$ali, $tom] = [User::factory()->ready()->create(), User::factory()->ready()->create(['country_code' => 'GB'])];
+        foreach ([$ali, $tom] as $freelancer) {
+            $freelancer->savedProjects()->attach([$world->id, $local->id], ['created_at' => now()]);
+        }
+        $pages = ['/', '/find-work', "/clients/{$client->slug}", "/projects/{$world->slug}"];
+        $own = ['/dashboard', '/saved'];
+
+        // A freelancer in Pakistan sees it everywhere and can filter on it
+        $this->browser($ali);
+        foreach ([...$pages, ...$own] as $page) {
+            $this->get($page)->assertOk()->assertSee('Local work');
+        }
+        $this->get("/projects/{$local->slug}")->assertOk()->assertSee('Submit a proposal');
+        $this->get("/projects/{$local->slug}/proposal")->assertOk();
+        $this->assertSame(['Local work'], $this->found('talent[]=pakistan'));
+        $this->get('/find-work')->assertSee('Open to talent from')->assertViewHas('found', fn ($found) => $found['cat'][''] === 2 && $found['country'] === ['PK' => 2]);
+
+        // Freelancers elsewhere, visitors and other clients do not
+        $other = User::factory()->client()->ready()->create();
+        foreach ([[$tom, [...$pages, ...$own]], [null, $pages], [$other, $pages]] as [$viewer, $addresses]) {
+            $this->browser($viewer);
+            foreach ($addresses as $page) {
+                $this->get($page)->assertOk()->assertDontSee('Local work');
+            }
+            $this->assertSame(['Worldwide work'], $this->found('talent[]=pakistan'));
+            $this->get('/find-work')->assertDontSee('Open to talent from')->assertViewHas('found', fn ($found) => $found['cat'][''] === 1);
+            $this->get("/projects/{$local->slug}")->assertRedirect($viewer ? '/find-work' : '/login')->assertSessionHas('status');
+        }
+        $this->get('/sitemap.xml')->assertSee($world->slug)->assertDontSee($local->slug);
+
+        // Not by a direct address either
+        $this->browser($tom)->get("/projects/{$local->slug}/proposal")->assertRedirect("/projects/{$local->slug}");
+        $this->putJson("/projects/{$local->slug}/save")->assertNotFound();
+
+        // The client who posted it sees it like any other project
+        $this->browser($client);
+        foreach (['/dashboard', '/find-work', "/clients/{$client->slug}", "/projects/{$local->slug}"] as $page) {
+            $this->get($page)->assertOk()->assertSee('Local work');
+        }
+    }
+
+    public function test_a_bid_from_before_the_project_became_pakistan_only_stays_valid(): void
+    {
+        $tom = User::factory()->ready()->create(['country_code' => 'GB']);
+        $project = Project::factory()->create();
+        $proposal = Proposal::factory()->create(['project_id' => $project->id, 'user_id' => $tom->id]);
+        $project->update(['talent_scope' => 'pakistan']);
+
+        $this->browser($tom)->get("/projects/{$project->slug}")->assertOk()->assertSee('View your proposal');
+        $this->get("/proposals/{$proposal->id}")->assertOk();
+        $this->assertSame([], $this->found());
+        $this->browser($project->client)->post("/proposals/{$proposal->id}/accept", self::SIGNED + ['terms' => $proposal->fresh()->termsKey()])->assertSessionHasNoErrors();
+        $this->assertTrue($project->fresh()->isHired());
     }
 
     public function test_saving_projects(): void

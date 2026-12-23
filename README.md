@@ -72,6 +72,8 @@ The admin panel has a screen for each part of the site: users, projects, contrac
 
 Freelancers choose who can see their profile (`visibility`: everyone, signed-in users only, or only the clients they work with or sent a bid to). The introduction video is a YouTube link, not an upload. A portfolio project has its own page and its own editor (`public/assets/js/portfolio.js`): details, preview, thumbnail; the server cuts the thumbnail (`ImageStore::thumbnail()`). Linked accounts are only links the freelancer typed: the site does not check them, and says so.
 
+A "Pakistan only" project (`talent_scope`) is shown only to freelancers whose profile says they are based in Pakistan, and to its client. Every list of projects uses `Project::open()->shownTo($viewer)` and every single project `isVisibleTo($viewer)`. The country is what the freelancer entered: nothing checks it until KYC is built.
+
 A project with a hired freelancer is open only to its client and that freelancer (`Project::isVisibleTo()`). Everyone else is sent to Find Work.
 
 **Undertaking.** The freelancer signs the "Freelancing User Undertaking" with a bid, the client when accepting it; contracts from before it existed ask each side to sign. The text (English, Urdu, Sindhi) is in `config/undertaking.php`. Never edit a version that people have signed: add a new one and set `current`. The form is `<x-undertaking>`, a signature is drawn (saved as the lines of an SVG path) or typed, and the date is the server's. Both sides and admins can open it as one A4 page to print or save as PDF; a signature is never shown to anyone else.

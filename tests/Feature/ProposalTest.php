@@ -112,7 +112,7 @@ class ProposalTest extends TestCase
         $this->get("/projects/{$open->slug}/proposal")->assertRedirect('/login');
         $this->browser($abroad)->get("/projects/{$closed->slug}/proposal")->assertRedirect("/projects/{$closed->slug}");
         $this->postJson("/projects/{$closed->slug}/proposal", $this->form())->assertStatus(422)->assertJsonPath('message', 'This project is no longer accepting proposals.');
-        $this->postJson("/projects/{$local->slug}/proposal", $this->form())->assertStatus(422);
+        $this->postJson("/projects/{$local->slug}/proposal", $this->form())->assertStatus(422)->assertJsonPath('message', 'This project is only for freelancers based in Pakistan.');
         $this->browser($open->client)->get("/projects/{$open->slug}/proposal")->assertRedirect('/dashboard');
         $this->get('/proposals')->assertRedirect('/dashboard');
         $this->assertSame(0, Proposal::count());
