@@ -8,6 +8,7 @@
       'availabilityOptions' => config('marketplace.availability'),
       'languageLevels' => config('marketplace.language_levels'),
       'limits' => config('marketplace.limits'),
+      'degrees' => config('marketplace.degrees'),
   ];
 @endphp
 <script>window.PROFILE = @json($data);</script>

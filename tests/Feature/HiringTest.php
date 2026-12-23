@@ -66,6 +66,20 @@ class HiringTest extends TestCase
 
         // The project is filled: off Find Work, no edits, not reopened
         $this->assertSame([], $this->browser()->get('/find-work')->viewData('projects')->items());
+
+        // Nobody but the client and the hired freelancer sees it any more, also not with the link or in "Saved projects"
+        $url = "/projects/{$project->slug}";
+        $someone = User::factory()->ready()->create();
+        foreach ([$other->freelancer, $someone] as $freelancerNotHired) {
+            $freelancerNotHired->savedProjects()->attach($project->id, ['created_at' => now()]);
+            $this->browser($freelancerNotHired)->get($url)->assertRedirect('/find-work')->assertSessionHas('status', fn ($s) => str_contains($s, 'filled'));
+            $this->get('/saved')->assertOk()->assertDontSee($project->title);
+        }
+        $this->browser($other->freelancer)->get("/proposals/{$other->id}")->assertOk()->assertSee('Project filled')->assertDontSee('View project');
+        $this->browser()->get($url)->assertRedirect('/find-work');
+        $this->get('/')->assertDontSee($project->slug);
+        $this->get($client->profile_url)->assertDontSee($project->slug);
+        $this->browser($freelancer)->get($url)->assertOk();
         $this->browser($client)->get("/projects/{$project->slug}")->assertSee('Open contract');
         $this->get("/projects/{$project->slug}/edit")->assertForbidden();
         $this->post("/projects/{$project->slug}/reopen");

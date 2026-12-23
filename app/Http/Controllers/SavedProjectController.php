@@ -18,7 +18,7 @@ class SavedProjectController extends Controller
                 'profiles' => FreelancerProfile::with(['user', 'skills'])
                     ->join('saved_freelancers', 'saved_freelancers.freelancer_id', '=', 'freelancer_profiles.user_id')
                     ->where('saved_freelancers.user_id', $request->user()->id)
-                    ->whereHas('user', fn ($user) => $user->visible())
+                    ->listed($request->user())->whereHas('user', fn ($user) => $user->visible())
                     ->orderByDesc('saved_freelancers.created_at')->orderByDesc('freelancer_profiles.id')
                     ->select('freelancer_profiles.*')->paginate(12),
             ]);
@@ -26,7 +26,7 @@ class SavedProjectController extends Controller
 
         return view('projects.saved', [
             'projects' => $request->user()->savedProjects()
-                ->where('projects.status', '!=', Project::REMOVED)
+                ->whereNotIn('projects.status', [Project::REMOVED, Project::HIRED])
                 ->whereHas('client', fn ($client) => $client->visible())
                 ->with(Project::CARD)
                 ->orderByPivot('created_at', 'desc')->orderByDesc('projects.id')

@@ -26,7 +26,7 @@ class SitemapController extends Controller
             $urls = $urls->concat(Project::open()->latest('id')->limit(5000)->get(['slug', 'updated_at'])
                 ->map(fn (Project $p) => [route('projects.show', $p->slug), $p->updated_at]));
 
-            $urls = $urls->concat(User::visible()->where('role', User::FREELANCER)->whereHas('freelancerProfile')
+            $urls = $urls->concat(User::visible()->where('role', User::FREELANCER)->whereHas('freelancerProfile', fn ($q) => $q->listed(null))
                 ->latest('id')->limit(5000)->get(['id', 'role', 'slug', 'updated_at'])
                 ->map(fn (User $u) => [$u->profile_url, $u->updated_at]));
 

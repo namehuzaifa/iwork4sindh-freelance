@@ -91,11 +91,22 @@ class RichText
         return new HtmlString(preg_match(self::SAVED, $value) ? (string) self::clean($value) : self::fromPlain(trim($value)));
     }
 
-    /** Cleans these fields of a request before it is validated. */
+    /** Cleans these fields of a request before it is validated. "jobs.*.description" cleans that field in every row of a list. */
     public static function prepare(Request $request, array $fields): void
     {
-        $request->merge(collect($fields)->filter(fn ($field) => $request->has($field))
-            ->mapWithKeys(fn ($field) => [$field => self::clean(is_string($request->input($field)) ? $request->input($field) : null)])->all());
+        $clean = fn ($value) => self::clean(is_string($value) ? $value : null);
+        foreach ($fields as $field) {
+            [$list, $key] = array_pad(explode('.*.', $field, 2), 2, null);
+            if (! $request->has($list)) {
+                continue;
+            }
+            $value = $request->input($list);
+            $request->merge([$list => match (true) {
+                $key === null => $clean($value),
+                is_array($value) => array_map(fn ($row) => is_array($row) && isset($row[$key]) ? [$key => $clean($row[$key])] + $row : $row, $value),
+                default => $value, // not a list: the validator says so
+            }]);
+        }
     }
 
     /** Paragraphs from text without tags: an empty line starts a new paragraph, a line break stays one. */

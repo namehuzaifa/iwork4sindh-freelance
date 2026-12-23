@@ -43,13 +43,16 @@
           <dt>Level</dt><dd>{{ $freelancer->level_label }}</dd>
           <dt>Hourly rate</dt><dd>{{ \App\Support\Money::format($freelancer->hourly_rate, $freelancer->rate_currency) }}/hr</dd>
           <dt>Availability</dt><dd>{{ $freelancer->availability_label }}</dd>
+          <dt>Visibility</dt><dd>{{ $freelancer->visibility_label }}</dd>
           <dt>Profile strength</dt><dd>{{ $freelancer->strength }}%</dd>
           <dt>Skills</dt><dd>@foreach ($freelancer->skills as $skill)<span class="chip chip--sm">{{ $skill->name }}</span> @endforeach</dd>
           <dt>Languages</dt><dd>{{ $freelancer->languages->map(fn ($l) => "{$l->name} ({$l->level})")->implode(', ') ?: '—' }}</dd>
-          <dt>Work history</dt><dd>@forelse ($freelancer->experiences as $item)<div>{{ $item->title }} — {{ $item->company }} <span class="text-muted">{{ $item->summary }}</span></div>@empty — @endforelse</dd>
-          <dt>Education</dt><dd>@forelse ($freelancer->educations as $item)<div>{{ implode(' · ', array_filter([$item->degree, $item->school, $item->year])) }}</div>@empty — @endforelse</dd>
+          <dt>Work history</dt><dd>@forelse ($freelancer->experiences as $item)<div>{{ $item->title }} — {{ $item->company }} <span class="text-muted">{{ $item->summary }}</span>@if ($item->description)<x-rich class="rich--sm rich--muted" :value="$item->description" />@endif</div>@empty — @endforelse</dd>
+          <dt>Education</dt><dd>@forelse ($freelancer->educations as $item)<div>{{ $item->heading }} <span class="text-muted">{{ $item->summary }}</span>@if ($item->description)<x-rich class="rich--sm rich--muted" :value="$item->description" />@endif</div>@empty — @endforelse</dd>
           <dt>Certificates</dt><dd>@forelse ($freelancer->certifications as $item)<div>{{ $item->name }} @if ($item->file_path)<a href="{{ route('certificates.show', $item) }}" target="_blank" rel="noopener">Open file</a>@endif</div>@empty — @endforelse</dd>
-          <dt>Portfolio</dt><dd>{{ $freelancer->portfolioItems->pluck('title')->implode(', ') ?: '—' }}</dd>
+          <dt>Portfolio</dt><dd>@forelse ($freelancer->portfolioItems as $item)<div>@if ($user->isSuspended() || ! $user->email_verified_at){{ $item->title }}@else<a href="{{ route('freelancers.portfolio', [$user->slug, $item->id]) }}" target="_blank" rel="noopener">{{ $item->title }}</a>@endif</div>@empty — @endforelse</dd>
+          <dt>Introduction video</dt><dd>@if ($freelancer->video_id)<a href="{{ \App\Support\YouTube::address($freelancer->video_id) }}" target="_blank" rel="noopener">Open on YouTube</a>@else — @endif</dd>
+          <dt>Linked accounts</dt><dd>@forelse ($freelancer->links ?? [] as $site => $link)<div><a href="{{ $link }}" target="_blank" rel="noopener noreferrer nofollow">{{ config("marketplace.linked_accounts.{$site}.0", $site) }}</a></div>@empty — @endforelse</dd>
           <dt>Overview</dt><dd><x-rich :value="$freelancer->overview" /></dd>
         </dl>
       </div>

@@ -58,6 +58,9 @@ class WorkspaceTest extends TestCase
 
         // The client asks for changes; the freelancer sends the work again; the client approves it
         $this->browser($client)->get("/workspace/{$contract->id}")->assertSee('Request changes')->assertSee('The designs are ready')->assertSee('design.pdf');
+        // The top of the page only points to the milestone: the note and the buttons are there once
+        $page = $this->get("/workspace/{$contract->id}")->assertSee('Review the work')->assertSee("#milestone-{$first->id}")->getContent();
+        $this->assertSame([1, 1], [substr_count($page, 'The designs are ready'), substr_count($page, "milestones/{$first->id}/approve")]);
         $this->browser($freelancer)->post("{$url}/{$first->id}/approve");
         $this->assertSame('submitted', $first->fresh()->status, 'Only the client approves');
 

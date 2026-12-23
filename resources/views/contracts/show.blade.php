@@ -14,8 +14,6 @@
   $inReview = $contract->milestones->firstWhere('status', Milestone::SUBMITTED);
   $changing = $working?->status === Milestone::CHANGES ? $working : null;
   $lastChange = $changing?->lastUpdate(\App\Models\MilestoneUpdate::CHANGES);
-  $lastSent = $inReview?->lastUpdate(\App\Models\MilestoneUpdate::SUBMITTED);
-  $msNumber = fn ($m) => $contract->milestones->search(fn ($x) => $x->is($m)) + 1;
   $waitingOnMe = $active && (($isClient && $inReview) || (! $isClient && $changing));
   $myReview = $contract->reviewBy($me);
   $chatDeletes = $conversation->purged_at ? null : $conversation->deletesOn();
@@ -61,33 +59,14 @@
       </x-callout>
     @endif
 
-    @if ($active && $fixed && $changing)
-      <x-callout tone="warn" icon="bi-arrow-repeat" :title="$isClient ? 'You asked for changes to “'.$changing->title.'”' : $client->display_name.' asked for changes to “'.$changing->title.'”'"
-        :meta="'Milestone '.$msNumber($changing).' of '.$total.($lastChange ? ' · '.$lastChange->created_at->diffForHumans() : '')">
-        @if ($lastChange?->note)<div class="fl-callout__body"><x-rich :value="$lastChange->note" /></div>@endif
-        @if ($isClient)<p class="help mt-4 mb-0">Waiting for {{ $f->first_name }} to send the revised work. You will be told when it arrives.</p>@endif
-        @unless ($isClient)
-          <x-slot:actions>
-            <button class="btn btn-primary btn-sm" type="button" data-modal-open="submitModal"><i class="bi bi-upload"></i>Submit revised work</button>
-            <a class="btn btn-outline btn-sm" href="{{ route('messages.show', $conversation->id) }}"><i class="bi bi-chat-dots"></i>Ask {{ $client->display_name }}</a>
-          </x-slot:actions>
-        @endunless
-      </x-callout>
-    @elseif ($active && $fixed && $inReview)
-      @php $sentFiles = $lastSent?->files ?? collect(); @endphp
-      <x-callout tone="info" icon="bi-inbox" :title="$isClient ? $f->full_name.' submitted “'.$inReview->title.'” for your review' : 'Your work for “'.$inReview->title.'” is with '.$client->display_name.' for review'"
-        :meta="'Milestone '.$msNumber($inReview).' of '.$total.($lastSent ? ' · sent '.$lastSent->created_at->diffForHumans() : '').' · '.($sentFiles->count() ? $sentFiles->count().' '.Str::plural('file', $sentFiles->count()).' attached' : 'no files attached')">
-        @if ($lastSent?->note)<div class="fl-callout__body"><x-rich :value="$lastSent->note" /></div>@endif
-        @include('contracts._files', ['files' => $sentFiles])
-        @if ($isClient)
-          <x-slot:actions>
-            <form method="post" action="{{ route('milestones.approve', [$contract->id, $inReview->id]) }}" data-confirm="Approve “{{ $inReview->title }}”?{{ $msNumber($inReview) < $total ? ' The next milestone starts.' : '' }}" data-once>@csrf<button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check2"></i>Approve</button></form>
-            <button class="btn btn-outline btn-sm" type="button" data-modal-open="changesModal"><i class="bi bi-arrow-repeat"></i>Request changes</button>
-          </x-slot:actions>
-        @else
-          <p class="help mt-4 mb-0">You will be told when {{ $client->display_name }} approves it or asks for changes.</p>
-        @endif
-      </x-callout>
+    {{-- Only a pointer: the work, the notes and the buttons are in the milestone itself, so nothing is shown twice --}}
+    @if ($waitingOnMe)
+      @php $now = $inReview ?? $changing; @endphp
+      <div @class(['fl-todo', 'fl-todo--warn' => (bool) $changing]) role="status">
+        <i class="bi {{ $changing ? 'bi-arrow-repeat' : 'bi-inbox' }}"></i>
+        <p class="break-anywhere">@if ($changing)<b>{{ $client->display_name }}</b> asked for changes to “{{ $now->title }}”.@else<b>{{ $f->full_name }}</b> sent work for “{{ $now->title }}”. It is waiting for your review.@endif</p>
+        <a class="btn btn-primary btn-sm" href="#milestone-{{ $now->id }}" data-tab-show="ms">{{ $changing ? 'See what to change' : 'Review the work' }} <i class="bi bi-arrow-down"></i></a>
+      </div>
     @endif
 
     <div class="card mb-6">
@@ -129,25 +108,19 @@
           @else
             <div class="fl-milestones">
               @foreach ($contract->milestones as $m)
-                <div @class(['fl-ms', 'is-done' => $m->status === Milestone::APPROVED, 'is-active' => in_array($m->status, [Milestone::ACTIVE, Milestone::SUBMITTED, Milestone::CHANGES], true)])>
+                <div id="milestone-{{ $m->id }}" @class(['fl-ms', 'is-done' => $m->status === Milestone::APPROVED, 'is-active' => in_array($m->status, [Milestone::ACTIVE, Milestone::SUBMITTED, Milestone::CHANGES], true)])>
                   <span class="fl-ms__n">@if ($m->status === Milestone::APPROVED)<i class="bi bi-check-lg" aria-label="Approved"></i>@else{{ $loop->iteration }}@endif</span>
                   <div class="break-anywhere">
                     <h3>{{ $m->title }} <span class="fl-amount fl-ms__amt">{{ Money::format($m->amount, $contract->currency) }}</span></h3>
                     <span class="fl-ms__due"><i class="bi bi-calendar3"></i>{{ $m->status === Milestone::APPROVED ? 'Approved '.$m->approved_at?->format('j M Y') : ($m->due_on ? 'Due '.$m->due_on->format('j M Y') : 'No due date') }}</span>
                   </div>
-                  @if ($active && $isClient && $m->status === Milestone::SUBMITTED)
-                    <div class="fl-ms__actions">
-                      <button class="btn btn-outline btn-sm" type="button" data-modal-open="changesModal">Request changes</button>
-                      <form method="post" action="{{ route('milestones.approve', [$contract->id, $m->id]) }}" data-confirm="Approve “{{ $m->title }}”? The next milestone starts." data-once>@csrf<button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check2"></i>Approve</button></form>
-                    </div>
-                  @elseif ($active && ! $isClient && $m->isOpenForWork())
-                    <div class="fl-ms__actions">@if ($m->status === Milestone::CHANGES)<span class="fl-status fl-status--changes">Changes requested</span>@endif
-                      <button class="btn btn-primary btn-sm" type="button" data-modal-open="submitModal"><i class="bi bi-upload"></i>{{ $m->status === Milestone::CHANGES ? 'Submit revised work' : 'Submit work' }}</button></div>
+                  @if ($active && ! $isClient && $m->status === Milestone::ACTIVE)
+                    <div class="fl-ms__actions"><button class="btn btn-primary btn-sm" type="button" data-modal-open="submitModal"><i class="bi bi-upload"></i>Submit work</button></div>
                   @else
                     <span class="fl-status fl-status--{{ $m->status_class }}">{{ $m->labelFor($me) }}</span>
                   @endif
                   @if ($m->updates->isNotEmpty())
-                    @include('contracts._history', ['milestone' => $m])
+                    @include('contracts._history', ['milestone' => $m, 'isLast' => $loop->last])
                   @endif
                 </div>
               @endforeach

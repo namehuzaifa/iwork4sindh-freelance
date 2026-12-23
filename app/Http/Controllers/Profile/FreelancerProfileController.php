@@ -8,13 +8,17 @@ use App\Models\FreelancerProfile;
 use App\Services\FreelancerProfileData;
 use App\Services\ImageStore;
 use App\Services\ProfileStrength;
+use App\Support\LinkedAccount;
 use App\Support\ProfileRules;
 use App\Support\RichText;
+use App\Support\YouTube;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class FreelancerProfileController extends Controller
@@ -43,7 +47,7 @@ class FreelancerProfileController extends Controller
         }
 
         $limits = config('marketplace.limits');
-        RichText::prepare($request, ['overview']);
+        RichText::prepare($request, ['overview', 'experiences.*.description', 'educations.*.description']);
         $data = $request->validate(
             ['photo' => ['nullable', ...ImageStore::RULES]]
             + ['experiences' => ['nullable', 'array', "max:{$limits['experiences']}"]]
@@ -108,6 +112,49 @@ class FreelancerProfileController extends Controller
     {
         $profile = $this->profile($request);
         $profile->syncSkillNames($request->validate(ProfileRules::skills(), [], ProfileRules::names())['skills']);
+
+        return $this->saved($profile);
+    }
+
+    public function updateSettings(Request $request): JsonResponse
+    {
+        $profile = $this->profile($request);
+        $data = $request->validate(ProfileRules::settings());
+        $profile->update(['visibility' => $data['visibility'], 'project_preference' => $data['project_preference'] === 'both' ? null : $data['project_preference']]);
+        Cache::forget('sitemap.xml'); // a hidden profile leaves the sitemap at once
+
+        return $this->saved($profile);
+    }
+
+    /** A YouTube link; empty removes the video. */
+    public function updateVideo(Request $request): JsonResponse
+    {
+        $profile = $this->profile($request);
+        $address = $request->validate(['video' => ['nullable', 'string', 'max:300']])['video'] ?? null;
+        $id = $address ? YouTube::id($address) : null;
+        if ($address && ! $id) {
+            throw ValidationException::withMessages(['video' => 'Paste the link of one YouTube video, for example https://youtu.be/…']);
+        }
+        if ($id && $id !== $profile->video_id && ! YouTube::canBeShown($id)) {
+            throw ValidationException::withMessages(['video' => 'YouTube does not let us show this video. Set it to Public or Unlisted, allow embedding, and try again.']);
+        }
+        $profile->update(['video_id' => $id]);
+
+        return $this->saved($profile);
+    }
+
+    public function updateLinks(Request $request): JsonResponse
+    {
+        $profile = $this->profile($request);
+        $sites = config('marketplace.linked_accounts');
+        $data = $request->validate(array_map(fn () => ['nullable', 'string', 'max:300'], $sites));
+
+        $links = [];
+        foreach (array_filter($data) as $site => $value) {
+            $links[$site] = LinkedAccount::address($site, $value)
+                ?? throw ValidationException::withMessages([$site => "This does not look like your {$sites[$site][0]} profile. Example: {$sites[$site][2]}{$sites[$site][3]}"]);
+        }
+        $profile->update(['links' => $links ?: null]);
 
         return $this->saved($profile);
     }

@@ -74,7 +74,7 @@
                 default => ['Project closed', 'done', 'The client closed the project'],
             };
           @endphp
-          <x-work-row :project="$project" :status="$label" :tone="$tone">
+          <x-work-row :project="$project" :status="$label" :tone="$tone" :href="route('proposals.show', $proposal->id)">
             <x-slot:meta><span>Your bid: <b class="fl-amount">{{ $proposal->amount_label }}</b></span><span>{{ $when }}</span></x-slot:meta>
             <x-slot:actions>
               @if ($contract)<a class="btn btn-soft btn-sm" href="{{ route('contracts.show', $contract) }}"><i class="bi bi-kanban"></i>Open contract</a>@endif

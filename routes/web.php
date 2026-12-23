@@ -48,6 +48,7 @@ Route::get('/robots.txt', [SitemapController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [SitemapController::class, 'sitemap'])->name('sitemap');
 Route::get('/locations/{country}/cities', [LocationController::class, 'cities'])->name('locations.cities');
 Route::get('/freelancers/{slug}', [PublicProfileController::class, 'freelancer'])->name('freelancers.show');
+Route::get('/freelancers/{slug}/portfolio/{id}', [PublicProfileController::class, 'portfolio'])->whereNumber('id')->name('freelancers.portfolio');
 Route::get('/clients/{slug}', [PublicProfileController::class, 'client'])->name('clients.show');
 Route::get('/certificates/{certification}', [ProfileItemController::class, 'certificate'])->name('certificates.show');
 Route::get('/find-work', [ProjectController::class, 'index'])->name('find-work');
@@ -95,6 +96,11 @@ Route::middleware('auth')->group(function () {
         Route::put('/intro', [FreelancerProfileController::class, 'updateIntro'])->name('intro');
         Route::put('/overview', [FreelancerProfileController::class, 'updateOverview'])->name('overview');
         Route::put('/skills', [FreelancerProfileController::class, 'updateSkills'])->name('skills');
+        Route::put('/settings', [FreelancerProfileController::class, 'updateSettings'])->name('settings');
+        Route::put('/video', [FreelancerProfileController::class, 'updateVideo'])->middleware('throttle:20,10,profile-video')->name('video');
+        Route::put('/links', [FreelancerProfileController::class, 'updateLinks'])->name('links');
+        Route::get('/portfolio/create', [ProfileItemController::class, 'portfolioEditor'])->name('portfolio.create');
+        Route::get('/portfolio/{id}/edit', [ProfileItemController::class, 'portfolioEditor'])->whereNumber('id')->name('portfolio.edit');
         Route::post('/photo', [FreelancerProfileController::class, 'updatePhoto'])->name('photo');
         Route::delete('/photo', [FreelancerProfileController::class, 'destroyPhoto'])->name('photo.destroy');
 

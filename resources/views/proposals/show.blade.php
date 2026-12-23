@@ -20,7 +20,7 @@
     @if (session('error'))<x-note icon="bi-exclamation-circle" warn>{{ session('error') }}</x-note>@endif
     <div class="fl-page-head"><div><h1 class="break-anywhere">{{ $project->title }}</h1><p>Your proposal to {{ $project->client->display_name }} · <span class="fl-status fl-status--{{ $tone }}">{{ $label }}</span></p></div>
       <div class="row">
-        <a class="btn btn-outline btn-sm" href="{{ route('projects.show', $project) }}"><i class="bi bi-eye"></i>View project</a>
+        @if ($project->isVisibleTo(auth('web')->user()))<a class="btn btn-outline btn-sm" href="{{ route('projects.show', $project) }}"><i class="bi bi-eye"></i>View project</a>@endif
         @if ($offer?->isPending())<a class="btn btn-primary btn-sm" href="{{ route('offers.show', $offer) }}">Review offer</a>
         @elseif ($proposal->status === \App\Models\Proposal::HIRED && $offer?->contract)<a class="btn btn-primary btn-sm" href="{{ route('contracts.show', $offer->contract) }}"><i class="bi bi-kanban"></i>Open contract</a>
         @elseif ($proposal->isActive() && $project->isOpen())<a class="btn btn-primary btn-sm" href="{{ route('proposals.edit', $proposal->id) }}"><i class="bi bi-pencil-square"></i>Change terms</a><button class="btn btn-ghost btn-sm" type="button" data-modal-open="withdrawModal">Withdraw</button>@endif

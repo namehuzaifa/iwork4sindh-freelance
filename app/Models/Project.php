@@ -144,11 +144,17 @@ class Project extends Model
         return $this->status === self::HIRED;
     }
 
-    /** Closed projects stay readable for people who have the link. Removed ones are only for their owner. */
+    /**
+     * Closed projects stay readable for people who have the link. Once someone is hired, only the client and that
+     * freelancer can open the project. Removed ones are only for their owner.
+     */
     public function isVisibleTo(?User $user): bool
     {
         if ($user?->id === $this->user_id) {
             return true;
+        }
+        if ($this->isHired() && ($user === null || $this->contract?->freelancer_id !== $user->id)) {
+            return false;
         }
 
         return ! $this->isRemoved() && ! $this->client->isSuspended() && $this->client->email_verified_at !== null;

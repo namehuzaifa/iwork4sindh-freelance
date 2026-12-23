@@ -3,6 +3,7 @@
 @php
   // [id, heading, icon, button label, profile-strength task]
   $sections = [
+      ['video', 'Introduction video', 'bi-camera-video', 'Edit', null],
       ['overview', 'Overview', 'bi-card-text', 'Edit', 'overview'],
       ['skills', 'Skills', 'bi-stars', 'Edit', 'skills'],
       ['portfolio', 'Portfolio', 'bi-images', 'Add', 'portfolio'],
@@ -10,12 +11,14 @@
       ['education', 'Education', 'bi-mortarboard', 'Add', 'education'],
       ['certs', 'Certifications', 'bi-award', 'Add', 'certs'],
       ['languages', 'Languages', 'bi-translate', 'Add', null],
+      ['links', 'Linked accounts', 'bi-link-45deg', 'Edit', null],
   ];
 @endphp
 @section('content')
 <section class="fl-wrap">
   <div class="container">
     <div class="fl-page-head"><div><h1>Edit profile</h1><p>Keep your profile complete — it’s how clients find and trust you.</p></div><a class="btn btn-outline btn-sm" href="{{ $user->profile_url }}"><i class="bi bi-eye"></i>View public profile</a></div>
+    @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
     <div class="fl-layout fl-layout--right">
       <div class="stack">
         <div class="card fl-edit" id="sec-intro">
@@ -37,6 +40,10 @@
         @endforeach
       </div>
       <aside class="fl-side">
+        <div class="card fl-edit" id="sec-settings">
+          <div class="fl-edit__head"><h2><i class="bi bi-eye text-primary"></i>Profile settings</h2><button class="fl-edit__btn" type="button" data-edit="settings" aria-label="Edit profile settings"><i class="bi bi-pencil"></i></button></div>
+          <div data-view="settings"></div>
+        </div>
         <div class="card">
           <div class="fl-complete"><div class="fl-ring" id="ring"><span id="percent"></span></div><div><strong>Profile strength</strong><p class="help mb-0" id="levelText"></p></div></div>
           <ul class="fl-strength mt-4" id="checklist"></ul>
@@ -59,7 +66,14 @@
 @endsection
 @include('freelancer._script', ['page' => [
   'profile' => $profile,
+  'accounts' => config('marketplace.linked_accounts'),
+  'visibility' => config('marketplace.visibility'),
+  'preferences' => config('marketplace.project_preferences'),
   'urls' => [
+      'video' => route('freelancer.profile.video'),
+      'links' => route('freelancer.profile.links'),
+      'settings' => route('freelancer.profile.settings'),
+      'portfolio' => url('/profile/portfolio'),
       'intro' => route('freelancer.profile.intro'),
       'overview' => route('freelancer.profile.overview'),
       'skills' => route('freelancer.profile.skills'),

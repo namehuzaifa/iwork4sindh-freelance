@@ -68,6 +68,10 @@ Users and admins are separate: two tables, two logins (`web` and `admin` guards)
 
 The admin panel has a screen for each part of the site: users, projects, contracts (a super admin can read a contract's chat to settle a complaint; each read is logged), reviews (hide one with a reason), categories, skills, contact messages, admins and the activity log. Moderators see everything except admins, the activity log, the users export and chats.
 
+Freelancers choose who can see their profile (`visibility`: everyone, signed-in users only, or only the clients they work with or sent a bid to). The introduction video is a YouTube link, not an upload. A portfolio project has its own page and its own editor (`public/assets/js/portfolio.js`): details, preview, thumbnail; the server cuts the thumbnail (`ImageStore::thumbnail()`). Linked accounts are only links the freelancer typed: the site does not check them, and says so.
+
+A project with a hired freelancer is open only to its client and that freelancer (`Project::isVisibleTo()`). Everyone else is sent to Find Work.
+
 The platform does not handle payments: a bid and its contract only record the agreed amount, and "earnings" on the freelancer dashboard are the milestones clients approved.
 
 ## Going live

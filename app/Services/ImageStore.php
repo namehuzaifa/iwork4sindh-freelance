@@ -16,7 +16,8 @@ class ImageStore
 {
     public const RULES = ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:max_width=6000,max_height=6000'];
 
-    public function put(UploadedFile $file, string $folder, int $maxSide, string $field = 'photo'): string
+    /** $maxHeight: for tall pictures such as a screenshot of a whole web page; otherwise $maxWidth counts for both sides. */
+    public function put(UploadedFile $file, string $folder, int $maxWidth, string $field = 'photo', ?int $maxHeight = null): string
     {
         $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
         if (! $source) {
@@ -26,7 +27,7 @@ class ImageStore
         $source = $this->upright($source, $file);
         $width = imagesx($source);
         $height = imagesy($source);
-        $scale = min(1, $maxSide / max($width, $height));
+        $scale = min(1, $maxWidth / $width, ($maxHeight ?? $maxWidth) / $height);
         $newWidth = max(1, (int) round($width * $scale));
         $newHeight = max(1, (int) round($height * $scale));
 
@@ -35,8 +36,57 @@ class ImageStore
         imagesavealpha($canvas, true);
         imagecopyresampled($canvas, $source, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
 
+        return $this->save($canvas, $folder);
+    }
+
+    /**
+     * An 800 × 600 thumbnail of a saved picture. The part to show starts at x, y (parts of the picture's width and height)
+     * and is w picture-widths wide. It may be larger than the picture, for a tall screenshot that should fit: the rest is white.
+     *
+     * @param  array{x: float, y: float, w: float}  $crop
+     */
+    public function thumbnail(string $path, array $crop, string $folder): ?string
+    {
+        $source = @imagecreatefromstring((string) Storage::disk('public')->get($path));
+        if (! $source) {
+            return null;
+        }
+        $width = imagesx($source);
+        $height = imagesy($source);
+        $view = max(1, $crop['w'] * $width); // how many of the picture's pixels fit in the width of the thumbnail
+        $scale = 800 / $view;
+        $left = $crop['x'] * $width;
+        $top = $crop['y'] * $height;
+
+        // Only the part of the picture inside the frame is copied
+        $fromX = (int) round(max(0, $left));
+        $fromY = (int) round(max(0, $top));
+        $partWidth = (int) round(min($width, $left + $view)) - $fromX;
+        $partHeight = (int) round(min($height, $top + $view * 0.75)) - $fromY;
+
+        $canvas = imagecreatetruecolor(800, 600);
+        imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
+        if ($partWidth > 0 && $partHeight > 0) {
+            imagecopyresampled($canvas, $source, (int) round(($fromX - $left) * $scale), (int) round(($fromY - $top) * $scale),
+                $fromX, $fromY, (int) round($partWidth * $scale), (int) round($partHeight * $scale), $partWidth, $partHeight);
+        }
+
+        return $this->save($canvas, $folder);
+    }
+
+    /** Fills the thumbnail: the middle of a wide picture, the top of a tall one. */
+    public function defaultCrop(string $path): array
+    {
+        [$width, $height] = @getimagesizefromstring((string) Storage::disk('public')->get($path)) ?: [4, 3];
+        $w = min(1, $height / ($width * 0.75));
+
+        return ['x' => (1 - $w) / 2, 'y' => 0, 'w' => $w];
+    }
+
+    private function save(GdImage $image, string $folder): string
+    {
         ob_start();
-        imagewebp($canvas, null, 82);
+        imagewebp($image, null, 82);
         $path = $folder.'/'.Str::uuid().'.webp';
         Storage::disk('public')->put($path, (string) ob_get_clean());
 

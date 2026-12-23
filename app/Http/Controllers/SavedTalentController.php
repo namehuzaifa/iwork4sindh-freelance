@@ -12,6 +12,7 @@ class SavedTalentController extends Controller
     public function store(Request $request, string $slug): Response
     {
         $freelancer = User::visible()->where('role', User::FREELANCER)->where('slug', $slug)->whereHas('freelancerProfile')->firstOrFail();
+        abort_unless($freelancer->freelancerProfile->isVisibleTo($request->user()), 404);
         $request->user()->savedFreelancers()->syncWithoutDetaching([$freelancer->id => ['created_at' => now()]]);
 
         return response()->noContent();

@@ -6,11 +6,12 @@ use App\Models\Category;
 use App\Models\Country;
 use App\Models\FreelancerProfile;
 use App\Models\Project;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(Request $request): View
     {
         $categories = Category::active()
             ->withCount(['projects' => fn ($q) => $q->open()])
@@ -22,7 +23,7 @@ class HomeController extends Controller
             'popular' => $categories->sortByDesc('projects_count')->take(5),
             'latestProjects' => Project::open()->with(Project::CARD)->latest()->latest('id')->limit(4)->get(),
             'countryCount' => Country::options()->count(),
-            'topTalent' => FreelancerProfile::whereHas('user', fn ($q) => $q->visible())
+            'topTalent' => FreelancerProfile::listed($request->user())->whereHas('user', fn ($q) => $q->visible())
                 ->with(['user', 'skills'])
                 ->where('availability', '!=', 'unavailable')
                 ->orderByDesc('strength')->latest('id')->limit(3)->get(),

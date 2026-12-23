@@ -19,6 +19,7 @@ class InvitationController extends Controller
     public function store(Request $request, string $slug): RedirectResponse
     {
         $freelancer = User::visible()->where('role', User::FREELANCER)->where('slug', $slug)->whereHas('freelancerProfile')->firstOrFail();
+        abort_unless($freelancer->freelancerProfile->isVisibleTo($request->user()), 404);
         RichText::prepare($request, ['message']);
         $data = $request->validateWithBag('invite', [
             'project' => ['required', 'integer'],

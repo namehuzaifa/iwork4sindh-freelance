@@ -19,7 +19,7 @@ class TalentController extends Controller
         return view('talent.index', [
             'filters' => $filters,
             'categories' => Category::active()->get(),
-            'countries' => User::visible()->where('role', User::FREELANCER)->whereHas('freelancerProfile')->whereNotNull('country_code')
+            'countries' => User::visible()->where('role', User::FREELANCER)->whereHas('freelancerProfile', fn ($q) => $q->listed($request->user()))->whereNotNull('country_code')
                 ->distinct()->pluck('country_code')->mapWithKeys(fn ($code) => [$code => Country::nameFor($code)])->sort(),
             'profiles' => $search->query($filters, $request->user())->with(['user', 'skills'])->paginate(12)->withQueryString(),
         ]);

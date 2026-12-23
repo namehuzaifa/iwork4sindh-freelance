@@ -33,7 +33,7 @@ class TalentSearch
 
     public function query(array $filters, ?User $viewer = null): Builder
     {
-        $query = FreelancerProfile::whereHas('user', fn ($user) => $user->visible())
+        $query = FreelancerProfile::listed($viewer)->whereHas('user', fn ($user) => $user->visible())
             ->when($viewer, fn ($q) => $q->where('user_id', '!=', $viewer->id));
 
         // Every word has to appear somewhere: name, city, title, overview or a skill.

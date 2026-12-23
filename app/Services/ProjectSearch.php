@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Models\Country;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 
 /** Search, filters and ordering of "Find Work". */
 class ProjectSearch
@@ -19,6 +21,9 @@ class ProjectSearch
         'duration' => ['duration', 'durations'],
         'talent' => ['talent_scope', 'talent_scopes'],
     ];
+
+    /** Project lengths that suit a freelancer's "project preference" */
+    private const LENGTHS = ['short' => ['under_1_month', '1_to_3_months'], 'long' => ['3_to_6_months', 'over_6_months']];
 
     /** Reads the filters from the address. Anything unknown is ignored. */
     public function filters(Request $request): array
@@ -67,7 +72,45 @@ class ProjectSearch
         return $query;
     }
 
-    /** Projects that fit a freelancer come first: same category, then the number of shared skills. Others see featured projects first. */
+    /**
+     * The filters in use, for the buttons above the list: each one's words and the address of the list without it.
+     *
+     * @return array<int, array{label: string, url: string}>
+     */
+    public function active(array $filters, Collection $categories, Collection $countries): array
+    {
+        $words = [
+            'cat' => fn ($value) => $categories->firstWhere('slug', $value)?->name,
+            'country' => fn ($value) => $countries[$value] ?? Country::nameFor($value),
+            'budget' => fn ($value) => self::budgetLabel($value),
+        ] + array_map(fn ($choice) => fn ($value) => config("marketplace.{$choice[1]}.{$value}"), self::CHOICES);
+
+        $active = [];
+        foreach (array_intersect_key($words, $filters) as $key => $label) {
+            foreach (array_filter(Arr::wrap($filters[$key]), 'strlen') as $value) {
+                $rest = is_array($filters[$key]) ? array_values(array_diff($filters[$key], [$value])) : null;
+                $active[] = ['label' => $label($value) ?: $value, 'url' => route('find-work', array_filter([$key => $rest] + Arr::except(request()->query(), 'page')))];
+            }
+        }
+
+        return $active;
+    }
+
+    public static function budgetLabel(string $band): string
+    {
+        [$from, $to] = config("marketplace.budget_bands.{$band}");
+
+        return match (true) {
+            ! $from => 'Under $'.number_format($to),
+            ! $to => '$'.number_format($from).' and above',
+            default => '$'.number_format($from).' – $'.number_format($to),
+        };
+    }
+
+    /**
+     * Projects that fit a freelancer come first: same category, the number of shared skills, then the length they prefer.
+     * Others see featured projects first.
+     */
     public function bestFirst(Builder $query, ?User $user): Builder
     {
         if ($user?->isFreelancer() && $profile = $user->freelancerProfile) {
@@ -75,7 +118,9 @@ class ProjectSearch
                 $query->orderByRaw("talent_scope = 'pakistan'"); // they cannot apply to these, so they go last
             }
             $query->withCount(['skills as shared_skills' => fn ($skill) => $skill->whereKey($profile->skills->modelKeys())])
-                ->orderByRaw('shared_skills + if(projects.category_id = ?, 2, 0) desc', [(int) $profile->category_id]);
+                ->orderByRaw('shared_skills + if(projects.category_id = ?, 2, 0) + if(projects.duration in (?, ?), 1, 0) desc', [
+                    (int) $profile->category_id, ...self::LENGTHS[$profile->project_preference] ?? ['', ''],
+                ]);
         }
 
         return $query->orderByDesc('is_featured')->latest()->latest('id');

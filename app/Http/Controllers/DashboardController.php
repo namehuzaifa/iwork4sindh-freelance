@@ -75,7 +75,7 @@ class DashboardController extends Controller
                 ->latest()->latest('id')->paginate(10)->withQueryString(),
             'contracts' => $tab === 'progress' ? $this->activeContracts($user) : collect(),
             'welcome' => $request->boolean('welcome'),
-            'recommended' => FreelancerProfile::whereHas('user', fn ($q) => $q->visible())
+            'recommended' => FreelancerProfile::listed($user)->whereHas('user', fn ($q) => $q->visible())
                 ->with('user')->where('availability', '!=', 'unavailable')->orderByDesc('strength')->latest('id')->limit(3)->get(),
         ]);
     }

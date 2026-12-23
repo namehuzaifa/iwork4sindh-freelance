@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Country;
 use App\Rules\TextLength;
 use Closure;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /** Validation shared by the sign-up wizard and the "Edit profile" page. */
@@ -93,11 +94,25 @@ class ProfileRules
         ];
     }
 
-    public static function portfolio(): array
+    /** "Profile settings": who can see the profile and which projects the freelancer looks for. */
+    public static function settings(): array
     {
         return [
+            'visibility' => ['required', Rule::in(array_keys(config('marketplace.visibility')))],
+            'project_preference' => ['required', Rule::in(array_keys(config('marketplace.project_preferences')))],
+        ];
+    }
+
+    public static function portfolio(): array
+    {
+        $limits = config('marketplace.limits');
+
+        return [
             'title' => ['required', 'string', 'max:120'],
-            'description' => ['nullable', 'string', new TextLength(0, 1000)],
+            'role' => ['nullable', 'string', 'max:120'],
+            'description' => ['nullable', 'string', new TextLength(0, 3000)],
+            'skills' => ['nullable', 'array', "max:{$limits['portfolio_skills']}"],
+            'skills.*' => ['required', 'string', 'max:60', 'distinct:ignore_case'],
             'url' => ['nullable', 'url:http,https', 'max:500'],
         ];
     }
@@ -112,6 +127,7 @@ class ProfileRules
             "{$prefix}started_on" => ['nullable', self::MONTH, 'before_or_equal:now'],
             "{$prefix}ended_on" => ['nullable', self::MONTH, "after_or_equal:{$prefix}started_on"],
             "{$prefix}is_current" => ['nullable', 'boolean'],
+            "{$prefix}description" => ['nullable', 'string', new TextLength(0, 2000)],
         ];
     }
 
@@ -131,8 +147,22 @@ class ProfileRules
         return [
             "{$prefix}school" => ['required', 'string', 'max:160'],
             "{$prefix}degree" => ['nullable', 'string', 'max:160'],
-            "{$prefix}year" => ['nullable', 'integer', 'between:1950,'.(date('Y') + 10)],
+            "{$prefix}area" => ['nullable', 'string', 'max:160'],
+            "{$prefix}start_year" => ['nullable', 'integer', 'between:1950,'.date('Y')],
+            "{$prefix}year" => ['nullable', 'integer', 'between:1950,'.(date('Y') + 10), self::notBeforeStart()],
+            "{$prefix}description" => ['nullable', 'string', new TextLength(0, 1000)],
         ];
+    }
+
+    /** The rule gte:start_year would also fail when the start year is empty. */
+    private static function notBeforeStart(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) {
+            $start = request()->input(Str::beforeLast($attribute, 'year').'start_year');
+            if (is_numeric($start) && $value < $start) {
+                $fail('The end year cannot be before the start year.');
+            }
+        };
     }
 
     public static function certification(): array
@@ -159,7 +189,7 @@ class ProfileRules
             'country_code' => 'country', 'hourly_rate' => 'hourly rate', 'rate_currency' => 'currency',
             'experiences.*.title' => 'job title', 'experiences.*.company' => 'company',
             'experiences.*.started_on' => 'start month', 'experiences.*.ended_on' => 'end month',
-            'educations.*.school' => 'school', 'educations.*.year' => 'year',
+            'educations.*.school' => 'school', 'educations.*.year' => 'end year', 'educations.*.start_year' => 'start year', 'year' => 'end year', 'start_year' => 'start year',
             'languages.*.name' => 'language', 'languages.*.level' => 'proficiency',
             'skills.*' => 'skill', 'started_on' => 'start month', 'ended_on' => 'end month', 'issued_on' => 'issue date',
             'away_until' => 'date you are available again', 'show_online' => 'online status',

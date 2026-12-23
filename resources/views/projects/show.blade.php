@@ -89,14 +89,10 @@
           </div>
         </div>
         <div class="card"><h2 class="card-title tag-title">About the client</h2>
-          <a class="fl-mini mb-4" href="{{ $client->profile_url }}"><x-avatar :user="$client" /><div><strong>{{ $client->display_name }}</strong><small>{{ $client->location }}</small></div></a>
-          <div class="fl-client">
-            @if ($client->clientProfile?->industry)<div class="fl-client__row"><span>Industry</span><strong>{{ $client->clientProfile->industry }}</strong></div>@endif
-            <div class="fl-client__row"><span>Projects posted</span><strong>{{ number_format($posted) }}</strong></div>
-            <div class="fl-client__row"><span>Open now</span><strong>{{ number_format($openCount) }}</strong></div>
-            <div class="fl-client__row"><span>Member since</span><strong>{{ $client->created_at->format('M Y') }}</strong></div>
-          </div>
+          <a class="fl-mini mb-4" href="{{ $client->profile_url }}"><x-avatar :user="$client" /><div><strong>{{ $client->display_name }}</strong><small>View profile and reviews</small></div></a>
+          <x-client-facts :client="$client" />
         </div>
+        @if ($project->isOpen())<div class="card"><x-copy-link label="Project link" :url="route('projects.show', $project)" /></div>@endif
       </aside>
     </div>
     @if ($similar->isNotEmpty())

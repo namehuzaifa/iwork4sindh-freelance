@@ -19,6 +19,31 @@ return [
         'unavailable' => 'Not available right now',
     ],
 
+    /* Profile settings: who can see a freelancer's profile, and the length of the projects they look for */
+    'visibility' => [
+        'public' => ['Public', 'Everyone can see your profile, also in search engines such as Google.'],
+        'members' => ['Only iWork4Sindh users', 'Only people who are logged in can see your profile. It is not in search engines.'],
+        'private' => ['Private', 'You are not in Find Talent. Only clients you apply to or work with can open your profile.'],
+    ],
+    'project_preferences' => ['both' => 'Both short-term and long-term projects', 'short' => 'Short-term projects (less than 3 months)', 'long' => 'Long-term projects (3 months or more)'],
+
+    /* Suggestions only: people can type any degree */
+    'degrees' => [
+        'Matric / SSC', 'Intermediate / HSC', 'Diploma', 'Associate degree', 'Bachelor of Arts (BA)', 'Bachelor of Science (BS)',
+        'Bachelor of Commerce (B.Com)', 'Bachelor of Business Administration (BBA)', 'Bachelor of Engineering (BE)', 'Bachelor of Fine Arts (BFA)',
+        'Master of Arts (MA)', 'Master of Science (MS)', 'Master of Computer Science (MCS)', 'Master of Business Administration (MBA)',
+        'Master of Philosophy (MPhil)', 'Doctor of Medicine (MBBS)', 'Doctor of Philosophy (PhD)', 'Certificate', 'Bootcamp',
+    ],
+
+    /* Linked accounts of a freelancer: [name, icon, start of the address, example]. App\Support\LinkedAccount checks them. */
+    'linked_accounts' => [
+        'github' => ['GitHub', 'bi-github', 'https://github.com/', 'ali-khan'],
+        'stackoverflow' => ['Stack Overflow', 'bi-stack-overflow', 'https://stackoverflow.com/users/', '1234567/ali-khan'],
+        'linkedin' => ['LinkedIn', 'bi-linkedin', 'https://www.linkedin.com/in/', 'ali-khan'],
+        'behance' => ['Behance', 'bi-behance', 'https://www.behance.net/', 'alikhan'],
+        'dribbble' => ['Dribbble', 'bi-dribbble', 'https://dribbble.com/', 'alikhan'],
+    ],
+
     /* Projects */
     'budget_types' => ['fixed' => 'Fixed price', 'hourly' => 'Hourly'],
     'project_sizes' => ['small' => 'Small', 'medium' => 'Medium', 'large' => 'Large'],
@@ -63,7 +88,7 @@ return [
     ],
 
     'limits' => [
-        'skills_min' => 3, 'skills_max' => 15, 'portfolio' => 12, 'portfolio_images' => 5,
+        'skills_min' => 3, 'skills_max' => 15, 'portfolio' => 12, 'portfolio_images' => 10, 'portfolio_skills' => 10,
         'project_skills' => 10,
         'files' => 5, 'files_mb' => 25,                     // attachments of a project or a proposal
         'milestones' => 20,

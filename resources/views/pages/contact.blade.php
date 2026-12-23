@@ -1,5 +1,10 @@
 @extends('layouts.site')
 @section('title', 'Contact Us')
+@php
+  // "Report an issue" links fill in what the message is about; only pages of this site
+  $subject = is_string(request('subject')) ? Str::limit(request('subject'), 150, '') : '';
+  $about = is_string(request('about')) && Str::startsWith(request('about'), url('/').'/') ? Str::limit(request('about'), 300, '') : '';
+@endphp
 @section('content')
     <section class="page-header">
       <div class="container">
@@ -33,8 +38,8 @@
               <div class="field"><label class="label" for="cName">Name <span class="req">*</span></label><input class="input" id="cName" name="name" value="{{ old('name', auth()->user()?->full_name) }}" maxlength="120" autocomplete="name" required><x-error for="name" /></div>
               <div class="field"><label class="label" for="cEmail">Email <span class="req">*</span></label><input class="input" id="cEmail" name="email" type="email" value="{{ old('email', auth()->user()?->email) }}" autocomplete="email" required><x-error for="email" /></div>
             </div>
-            <div class="field"><label class="label" for="cSubject">Subject <span class="req">*</span></label><input class="input" id="cSubject" name="subject" value="{{ old('subject') }}" maxlength="160" required><x-error for="subject" /></div>
-            <div class="field"><label class="label" for="cMsg">Message <span class="req">*</span></label><textarea class="textarea" id="cMsg" name="message" rows="6" minlength="10" maxlength="5000" required>{{ old('message') }}</textarea><x-error for="message" /></div>
+            <div class="field"><label class="label" for="cSubject">Subject <span class="req">*</span></label><input class="input" id="cSubject" name="subject" value="{{ old('subject', $subject) }}" maxlength="160" required><x-error for="subject" /></div>
+            <div class="field"><label class="label" for="cMsg">Message <span class="req">*</span></label><textarea class="textarea" id="cMsg" name="message" rows="6" minlength="10" maxlength="5000" required>{{ old('message', $about ? "Page: {$about}\n\n" : '') }}</textarea><x-error for="message" /></div>
             <button class="btn btn-primary btn-lg" type="submit">Send Message <i class="bi bi-send"></i></button>
           </form>
         </div>

@@ -7,7 +7,7 @@
   <div class="container">
     <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="{{ route('home') }}">Freelancing</a><i class="bi bi-chevron-right"></i><a href="{{ route('find-talent') }}">Find Talent</a><i class="bi bi-chevron-right"></i><span aria-current="page">{{ $user->full_name }}</span></nav>
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
-    @if ($own)<div class="note mb-6"><i class="bi bi-eye"></i><div>This is how clients see your profile. <a href="{{ route('freelancer.profile.edit') }}">Edit profile</a></div></div>@endif
+    @if ($own)<div class="note mb-6"><i class="bi bi-eye"></i><div>This is how clients see your profile. <a href="{{ route('freelancer.profile.edit') }}">Edit profile</a><br><span class="help">Visibility: {{ $profile->visibility_label }}. <a href="{{ route('freelancer.profile.edit') }}#sec-settings">Change</a></span></div></div>@endif
     <div class="card mb-6">
       <div class="fl-profile-head">
         @php $presence = $user->setRelation('freelancerProfile', $profile)->presence(); @endphp
@@ -41,45 +41,37 @@
         <div><strong>{{ $profile->level_label }}</strong><span>Experience level</span></div>
         @php [$rating, $reviewCount] = $user->ratingSummary(); @endphp
         <div>@if ($reviewCount)<strong>{{ number_format($rating, 1) }} <i class="bi bi-star-fill fl-star-gold" aria-hidden="true"></i></strong><span>{{ $reviewCount }} {{ Str::plural('review', $reviewCount) }}</span>@else<strong>New</strong><span>No reviews yet</span>@endif</div>
-        <div><strong>{{ $profile->portfolioItems->count() }}</strong><span>Portfolio {{ Str::plural('project', $profile->portfolioItems->count()) }}</span></div>
+        <div><strong>{{ number_format($completed) }}</strong><span>{{ Str::plural('Project', $completed) }} completed here</span></div>
       </div>
     </div>
     <div class="fl-layout fl-layout--right">
       <div class="stack">
-        <div class="card prose"><h2>Overview</h2><x-rich :value="$profile->overview" /></div>
-        <div class="card"><h2 class="card-title">Portfolio</h2>
+        @if ($profile->video_id)<div class="card"><h2 class="card-title">Introduction video</h2><x-video :id="$profile->video_id" :title="'Introduction of '.$user->full_name" /></div>@endif
+        <div class="card prose"><h2>Overview</h2><x-rich :value="$profile->overview" data-more="260" /></div>
+        <div class="card" id="portfolio"><h2 class="card-title">Portfolio @if ($profile->portfolioItems->isNotEmpty())<span class="text-muted">({{ $profile->portfolioItems->count() }})</span>@endif</h2>
           @if ($profile->portfolioItems->isEmpty())
             <p class="text-muted mb-0">No portfolio projects added yet.</p>
           @else
             <div class="fl-portfolio">
               @foreach ($profile->portfolioItems as $item)
-                <article class="fl-profile-item">
-                  <div class="fl-port">
-                    <div class="fl-port__img fl-port__img--{{ 'abcd'[$loop->index % 4] }}">
-                      @if ($item->image_urls)<a href="{{ $item->image_urls[0] }}" target="_blank" rel="noopener"><img src="{{ $item->image_urls[0] }}" alt="{{ $item->title }}" loading="lazy"></a>@else<i class="bi bi-folder2-open"></i>@endif
-                    </div>
-                    <span>{{ $item->title }}</span>
-                  </div>
-                  @if (count($item->image_urls) > 1)
-                    <div class="fl-thumbs mt-2">@foreach (array_slice($item->image_urls, 1) as $image)<a href="{{ $image }}" target="_blank" rel="noopener"><img src="{{ $image }}" alt="{{ $item->title }}, picture {{ $loop->iteration + 1 }}" loading="lazy"></a>@endforeach</div>
-                  @endif
-                  @if ($item->description)<x-rich class="rich--sm rich--muted" :value="$item->description" />@endif
-                  @if ($item->url)<a href="{{ $item->url }}" target="_blank" rel="noopener noreferrer nofollow">View project <i class="bi bi-arrow-up-right"></i></a>@endif
-                </article>
+                <a class="fl-port" href="{{ route('freelancers.portfolio', [$user->slug, $item->id]) }}">
+                  <div class="fl-port__img fl-port__img--{{ 'abcd'[$loop->index % 4] }}">@if ($item->cover_url)<img src="{{ $item->cover_url }}" alt="" loading="lazy">@else<i class="bi bi-folder2-open"></i>@endif</div>
+                  <span>{{ $item->title }}@if ($item->role)<small>{{ $item->role }}</small>@endif</span>
+                </a>
               @endforeach
             </div>
           @endif
         </div>
         <div class="card"><h2 class="card-title">Employment history</h2>
           @forelse ($profile->experiences as $item)
-            <div class="fl-item-row"><span class="icon-box"><i class="bi bi-building"></i></span><div><strong>{{ $item->title }} — {{ $item->company }}</strong><span>{{ $item->summary }}</span></div></div>
+            <div class="fl-item-row"><span class="icon-box"><i class="bi bi-building"></i></span><div><strong>{{ $item->title }} — {{ $item->company }}</strong><span>{{ $item->summary }}</span>@if ($item->description)<x-rich class="rich--sm" :value="$item->description" data-more="120" />@endif</div></div>
           @empty
             <p class="text-muted mb-0">No employment history added yet.</p>
           @endforelse
         </div>
         <div class="card"><h2 class="card-title">Education</h2>
           @forelse ($profile->educations as $item)
-            <div class="fl-item-row"><span class="icon-box"><i class="bi bi-mortarboard"></i></span><div><strong>{{ $item->degree ?: 'Education' }}</strong><span>{{ implode(' · ', array_filter([$item->school, $item->year])) }}</span></div></div>
+            <div class="fl-item-row"><span class="icon-box"><i class="bi bi-mortarboard"></i></span><div><strong>{{ $item->heading }}</strong><span>{{ $item->summary }}</span>@if ($item->description)<x-rich class="rich--sm" :value="$item->description" data-more="120" />@endif</div></div>
           @empty
             <p class="text-muted mb-0">No education details added yet.</p>
           @endforelse
@@ -98,6 +90,17 @@
         <div class="card"><h2 class="card-title tag-title">Languages</h2><ul class="fl-qa">
           @forelse ($profile->languages as $language)<li><i class="bi bi-translate"></i>{{ $language->name }} ({{ $language->level }})</li>@empty<li class="text-muted">No languages added yet.</li>@endforelse
         </ul></div>
+        @if ($profile->links)
+          <div class="card"><h2 class="card-title tag-title">Linked accounts</h2>
+            <ul class="fl-links">
+              @foreach (array_intersect_key(config('marketplace.linked_accounts'), $profile->links) as $site => [$name, $icon])
+                <li><a href="{{ $profile->links[$site] }}" target="_blank" rel="noopener noreferrer nofollow"><i class="bi {{ $icon }}"></i><span><strong>{{ $name }}</strong><small>{{ \App\Support\LinkedAccount::name($site, $profile->links[$site]) }}</small></span><i class="bi bi-box-arrow-up-right"></i></a></li>
+              @endforeach
+            </ul>
+            <p class="help mb-0 mt-4">Added by {{ $user->first_name }}. We do not check these accounts.</p>
+          </div>
+        @endif
+        <div class="card"><h2 class="card-title tag-title">Looking for</h2><p class="mb-0"><i class="bi bi-calendar3 text-primary"></i> {{ $profile->preference_label }}</p></div>
         @if ($profile->category)<div class="card"><h2 class="card-title tag-title">Category</h2><p class="mb-0"><i class="bi {{ $profile->category->icon }} text-primary"></i> {{ $profile->category->name }}</p></div>@endif
       </aside>
     </div>

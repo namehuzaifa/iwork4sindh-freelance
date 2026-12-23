@@ -23,6 +23,12 @@
     return `<div class="field"><label class="label" for="${id}">${label}</label><select class="select" id="${id}" data-f="${name}">${options(pairs, value)}</select></div>`;
   };
   const required = ' <span class="req">*</span>';
+  const textBox = (label, name, value, max, placeholder, rows = 4) => {
+    const id = `f${++nextId}`;
+    return `<div class="field span-2"><label class="label" for="${id}">${label}</label><textarea class="textarea" id="${id}" data-f="${name}" rows="${rows}" maxlength="${max}" placeholder="${esc(placeholder)}" data-editor>${esc(value)}</textarea></div>`;
+  };
+  const thisYear = new Date().getFullYear();
+  const years = (from) => [['', 'Year'], ...Array.from({ length: from - 1949 }, (_, i) => [String(from - i), String(from - i)])];
   const monthAttrs = 'type="month" placeholder="YYYY-MM"';
 
   const experienceFields = (item = {}) => `<div class="form-grid" data-fields>
@@ -31,14 +37,20 @@
     ${FL.locationFields(`loc${++nextId}`, item.id ? item.country : P.country || P.profile?.country, item.city)}
     ${field('From', 'started_on', item.from, monthAttrs)}
     ${field('To', 'ended_on', item.to, monthAttrs + (item.current ? ' disabled' : ''))}
-    <label class="check span-2"><input type="checkbox" data-f="is_current"${item.current ? ' checked' : ''}> I currently work here</label></div>`;
+    <label class="check span-2"><input type="checkbox" data-f="is_current"${item.current ? ' checked' : ''}> I currently work here</label>
+    ${textBox('Description <span class="help">(optional)</span>', 'description', item.description, 2000, 'What did you do, and what did you achieve?')}</div>`;
   const educationFields = (item = {}) => `<div class="form-grid" data-fields>
     ${field('School / University' + required, 'school', item.school, 'maxlength="160" placeholder="e.g. Mehran UET, Jamshoro"', 'span-2')}
-    ${field('Degree', 'degree', item.degree, 'maxlength="160" placeholder="e.g. BS Computer Science"')}
-    ${field('Year of completion', 'year', item.year, 'type="number" min="1950" max="2100" placeholder="2024"')}</div>`;
+    ${select('From', 'start_year', years(thisYear), String(item.from || ''))}
+    ${select('To, or expected graduation year', 'year', years(thisYear + 10), String(item.to || ''))}
+    ${field('Degree', 'degree', item.degree, 'maxlength="160" list="degreeList" autocomplete="off" placeholder="e.g. Bachelor of Science (BS)"')}
+    ${field('Area of study', 'area', item.area, 'maxlength="160" placeholder="e.g. Computer Science"')}
+    ${textBox('Description <span class="help">(optional)</span>', 'description', item.description, 1000, 'Subjects, final project, awards…', 3)}</div>`;
   const languageFields = (item = {}) => `<div class="form-grid" data-fields>
     ${field('Language' + required, 'name', item.name, 'maxlength="60" placeholder="e.g. Sindhi"')}
     ${select('Proficiency', 'level', P.languageLevels.map(l => [l, l]), item.level || 'Fluent')}</div>`;
+
+  document.body.insertAdjacentHTML('beforeend', `<datalist id="degreeList">${P.degrees.map(d => `<option value="${esc(d)}">`).join('')}</datalist>`);
 
   /** Collects the data-f inputs, plus country and city when the block has them. */
   const readFields = (root) => {
@@ -158,7 +170,11 @@
         if (jobs.some(j => !j.title || !j.company)) return 'For each role, add both a job title and a company.';
         if (jobs.some(j => j.started_on && j.ended_on && j.ended_on < j.started_on)) return 'The end month must be after the start month.';
       }
-      if (step === 4 && read('educations').some(e => !e.school)) return 'Add the school name, or remove the incomplete entry.';
+      if (step === 4) {
+        const schools = read('educations');
+        if (schools.some(e => !e.school)) return 'Add the school name, or remove the incomplete entry.';
+        if (schools.some(e => e.start_year && e.year && e.year < e.start_year)) return 'The end year cannot be before the start year.';
+      }
       if (step === 5) {
         const names = read('languages').map(l => l.name.toLowerCase());
         if (!names.length) return 'Please add at least one language.';
@@ -239,7 +255,7 @@
     const itemUrl = (type, id) => `${P.urls.items}/${type}${id ? `/${id}` : ''}`;
     const empty = (text) => `<div class="fl-edit__empty"><i class="bi bi-plus-circle"></i>${esc(text)}</div>`;
     const buttons = (section, item, label) => `<div class="fl-item-act"><button class="fl-edit__btn" type="button" data-edit="${section}" data-id="${item.id}" aria-label="Edit ${esc(label)}"><i class="bi bi-pencil"></i></button><button class="fl-edit__btn" type="button" data-delete="${section}" data-id="${item.id}" aria-label="Remove ${esc(label)}"><i class="bi bi-trash3"></i></button></div>`;
-    const row = (icon, section, item, title, detail) => `<div class="fl-item-row"><span class="icon-box"><i class="bi ${icon}"></i></span><div><strong>${esc(title)}</strong><span>${detail}</span></div>${buttons(section, item, title)}</div>`;
+    const row = (icon, section, item, title, detail) => `<div class="fl-item-row"><span class="icon-box"><i class="bi ${icon}"></i></span><div><strong>${esc(title)}</strong><span>${detail}</span>${item.descriptionHtml ? `<div class="rich rich--sm">${item.descriptionHtml}</div>` : ''}</div>${buttons(section, item, title)}</div>`;
     const listOr = (items, html, text) => items.length ? items.map(html).join('') : empty(text);
 
     const draw = () => {
@@ -270,10 +286,18 @@
       view('overview').innerHTML = `<div class="rich rich--muted">${profile.overviewHtml}</div>`; // cleaned by the server (RichText)
       view('skills').innerHTML = `<div class="fl-skills">${profile.skills.map(n => `<span class="chip chip--sm">${esc(n)}</span>`).join('')}</div>`;
       view('portfolio').innerHTML = profile.portfolio.length
-        ? `<div class="fl-portfolio">${profile.portfolio.map((p, i) => `<div class="fl-profile-item"><button class="fl-port" type="button" data-edit="portfolio" data-id="${p.id}"><div class="fl-port__img fl-port__img--${'abcd'[i % 4]}">${p.images[0] ? `<img src="${esc(p.images[0])}" alt="">` : '<i class="bi bi-folder2-open"></i>'}</div><span>${esc(p.title)}</span></button>${buttons('portfolio', p, p.title)}</div>`).join('')}</div>`
+        ? `<div class="fl-portfolio">${profile.portfolio.map((p, i) => `<div class="fl-profile-item"><button class="fl-port" type="button" data-edit="portfolio" data-id="${p.id}"><div class="fl-port__img fl-port__img--${'abcd'[i % 4]}">${p.cover ? `<img src="${esc(p.cover)}" alt="">` : '<i class="bi bi-folder2-open"></i>'}</div><span>${esc(p.title)}${p.role ? `<small>${esc(p.role)}</small>` : ''}</span></button>${buttons('portfolio', p, p.title)}</div>`).join('')}</div>`
         : empty('Add portfolio projects to show your work.');
       view('employment').innerHTML = listOr(profile.experiences, e => row('bi-building', 'employment', e, `${e.title} — ${e.company}`, esc(e.summary)), 'Add your work experience.');
-      view('education').innerHTML = listOr(profile.educations, e => row('bi-mortarboard', 'education', e, e.degree || 'Education', esc([e.school, e.year].filter(Boolean).join(' · '))), 'Add your education details.');
+      view('education').innerHTML = listOr(profile.educations, e => row('bi-mortarboard', 'education', e, e.heading, esc(e.summary)), 'Add your education details.');
+      view('video').innerHTML = profile.video
+        ? `<a class="fl-video" href="${esc(profile.video.url)}" target="_blank" rel="noopener" data-video="${esc(profile.video.id)}" aria-label="Play your introduction video"><img src="https://i.ytimg.com/vi/${esc(profile.video.id)}/hqdefault.jpg" alt=""><span class="fl-video__play"><i class="bi bi-play-fill"></i></span></a>`
+        : empty('Add a 1–2 minute video that introduces you. Clients can hear how you speak and what you do.');
+      view('links').innerHTML = profile.links
+        ? `<ul class="fl-links">${Object.entries(P.accounts).filter(([site]) => profile.links[site]).map(([site, [name, icon]]) => `<li><a href="${esc(profile.links[site])}" target="_blank" rel="noopener"><i class="bi ${icon}"></i><span><strong>${esc(name)}</strong><small>${esc(decodeURIComponent(profile.links[site].slice(P.accounts[site][2].length)))}</small></span><i class="bi bi-box-arrow-up-right"></i></a></li>`).join('')}</ul>`
+        : empty('Link your GitHub, Stack Overflow, LinkedIn, Behance or Dribbble account.');
+      const [seen, seenBy] = P.visibility[profile.visibility];
+      view('settings').innerHTML = `<dl class="fl-mycard__facts"><div><dt>Visibility</dt><dd><strong>${esc(seen)}</strong><small>${esc(seenBy)}</small></dd></div><div><dt>Project preference</dt><dd><strong>${esc(P.preferences[profile.preference])}</strong></dd></div></dl>`;
       view('certs').innerHTML = listOr(profile.certifications, c => row('bi-award', 'certs', c, c.name, esc(c.summary) + (c.fileUrl ? `${c.summary ? ' · ' : ''}<a href="${esc(c.fileUrl)}" target="_blank" rel="noopener">${esc(c.fileName)}</a>` : '')), 'Add a certificate — e.g. DigiSkills, Google or a course from Learn & Earn.');
       view('languages').innerHTML = listOr(profile.languages, l => row('bi-translate', 'languages', l, l.name, esc(l.level)), 'Add the languages you can work in.');
     };
@@ -283,7 +307,7 @@
        build(item) gives the HTML, read() the values to send. */
     let picker = null;
     const readBody = () => readFields(body);
-    const fileDrop = (id, label, hint, accept, multiple = '') => `<label class="fl-drop"><i class="bi bi-cloud-arrow-up"></i><strong>${label}</strong><span data-file-note>${esc(hint)}</span><input type="file" class="sr-only" id="${id}" accept="${accept}" ${multiple}></label>`;
+    const fileDrop = (id, label, hint, accept) => `<label class="fl-drop"><i class="bi bi-cloud-arrow-up"></i><strong>${label}</strong><span data-file-note>${esc(hint)}</span><input type="file" class="sr-only" id="${id}" accept="${accept}"></label>`;
     const forms = {
       intro: {
         title: 'Title, rate & location', url: P.urls.intro,
@@ -305,18 +329,24 @@
         wire: () => { picker = skillPicker($('#fSkills'), profile.skills, () => profile.category); },
         read: () => ({ skills: picker.values() }),
       },
-      portfolio: {
-        title: 'Portfolio project', list: 'portfolio',
-        build: (item) => `${field('Project title' + required, 'title', item.title, 'maxlength="120"')}
-          <div class="field"><label class="label" for="fDescription">Description</label><textarea class="textarea" id="fDescription" rows="3" maxlength="1000" data-f="description" data-editor>${esc(item.description)}</textarea></div>
-          ${field('Link', 'url', item.url, 'type="url" maxlength="500" placeholder="https://"')}
-          ${item.images?.length ? `<div class="fl-thumbs">${item.images.map(src => `<img src="${esc(src)}" alt="">`).join('')}</div>` : ''}
-          ${fileDrop('fImages', item.images?.length ? 'Replace images' : 'Select images', `Up to ${P.limits.portfolio_images} pictures. The first one is the cover.`, 'image/*', 'multiple')}`,
-        read: async () => {
-          const files = [...$('#fImages').files];
-          if (files.length > P.limits.portfolio_images) throw new Error(`You can add up to ${P.limits.portfolio_images} images.`);
-          return { ...readBody(), images: await Promise.all(files.map(file => FL.shrinkImage(file, 1600))) };
-        },
+      portfolio: { list: 'portfolio' }, // has its own page: js/portfolio.js
+      video: {
+        title: 'Introduction video', url: P.urls.video,
+        build: () => `${field('YouTube link', 'video', profile.video?.url, 'type="url" maxlength="300" placeholder="https://youtu.be/…"')}
+          <div class="note"><i class="bi bi-camera-video"></i><div>Record 1 to 2 minutes: who you are, what you do best and how you work. Upload it to YouTube as “Public” or “Unlisted”, then paste the link here. Leave the box empty to remove the video.</div></div>`,
+        read: readBody,
+      },
+      links: {
+        title: 'Linked accounts', url: P.urls.links,
+        build: () => `<p class="help mb-0">Type your username or paste the address of your profile. Leave a box empty to remove that account.</p>
+          ${Object.entries(P.accounts).map(([site, [name, icon, start, example]]) => field(`<i class="bi ${icon}"></i> ${esc(name)}`, site, profile.links?.[site], `maxlength="300" autocomplete="off" placeholder="${esc(start + example)}"`)).join('')}`,
+        read: readBody,
+      },
+      settings: {
+        title: 'Profile settings', url: P.urls.settings,
+        build: () => `<fieldset class="field"><legend class="label">Who can see your profile?</legend><div class="fl-radios">${Object.entries(P.visibility).map(([value, [name, text]]) => `<label><input type="radio" name="visibility" value="${value}"${value === profile.visibility ? ' checked' : ''}><span><strong>${esc(name)}</strong><small>${esc(text)}</small></span></label>`).join('')}</div></fieldset>
+          <fieldset class="field"><legend class="label">Which projects are you looking for?</legend><div class="fl-radios">${Object.entries(P.preferences).map(([value, name]) => `<label><input type="radio" name="preference" value="${value}"${value === profile.preference ? ' checked' : ''}><span><strong>${esc(name)}</strong></span></label>`).join('')}</div><span class="help">Clients see this on your profile, and projects of this length come higher in “Best matches”.</span></fieldset>`,
+        read: () => ({ visibility: $('[name="visibility"]:checked', body).value, project_preference: $('[name="preference"]:checked', body).value }),
       },
       employment: { title: 'Employment history', list: 'experiences', build: experienceFields, read: readBody },
       education: { title: 'Education', list: 'educations', build: educationFields, read: readBody },
@@ -341,6 +371,7 @@
       FL.toast(message);
     };
     const open = (section, id) => {
+      if (section === 'portfolio') { location.href = `${P.urls.portfolio}/${id ? `${id}/edit` : 'create'}`; return; }
       current = forms[section]; currentId = id || null;
       const item = currentId ? profile[current.list].find(i => i.id === currentId) : {};
       $('#editTitle').textContent = `${current.list && !currentId ? 'Add' : 'Edit'} ${current.title.toLowerCase()}`;

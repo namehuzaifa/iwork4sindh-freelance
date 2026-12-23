@@ -69,24 +69,27 @@ window.FL = window.FL || {};
     return form;
   };
 
-  /* ---------- Pictures: make them smaller before uploading ---------- */
-  FL.shrinkImage = (file, maxSide) => new Promise((resolve, reject) => {
+  /* ---------- Pictures: make them smaller before uploading ----------
+     screenshot: tall pictures may be up to 4000 high so their text stays readable, and all become JPG, which is much smaller. */
+  FL.shrinkImage = (file, maxSide, { screenshot = false } = {}) => new Promise((resolve, reject) => {
     if (!file || !file.type.startsWith('image/')) { reject(new Error('Choose an image file.')); return; }
     if (file.size > 25 * 1024 * 1024) { reject(new Error('Choose an image smaller than 25 MB.')); return; }
     const url = URL.createObjectURL(file), image = new Image();
     image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('The selected image could not be opened.')); };
     image.onload = () => {
       URL.revokeObjectURL(url);
-      const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+      const scale = Math.min(1, maxSide / image.naturalWidth, (screenshot ? 4000 : maxSide) / image.naturalHeight);
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
       canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      const context = canvas.getContext('2d');
+      if (screenshot) { context.fillStyle = '#fff'; context.fillRect(0, 0, canvas.width, canvas.height); }
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
       // PNG and WebP may be see-through (logos), so they stay PNG.
-      const type = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+      const type = screenshot || file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
       canvas.toBlob(blob => blob
         ? resolve(new File([blob], type === 'image/png' ? 'image.png' : 'image.jpg', { type }))
-        : reject(new Error('The selected image could not be read.')), type, 0.86);
+        : reject(new Error('The selected image could not be read.')), type, screenshot ? 0.9 : 0.86);
     };
     image.src = url;
   });
@@ -257,7 +260,14 @@ window.FL = window.FL || {};
   $$('form[data-live]').forEach(form => {
     const target = form.dataset.live, panel = $('.filters', form) || form, scrim = $('.filters-scrim');
     let running = null;
-    const setPanel = (open) => { panel.classList.toggle('is-open', open); if (scrim) scrim.hidden = !open; document.body.style.overflow = open ? 'hidden' : ''; };
+    // On small screens the filters slide in over the page. "filters--panel" opens under the search bar on large ones.
+    const inPage = () => panel.classList.contains('filters--panel') && !window.matchMedia('(max-width: 1024px)').matches;
+    const setPanel = (open) => {
+      panel.classList.toggle('is-open', open);
+      if (scrim) scrim.hidden = !open || inPage();
+      document.body.style.overflow = open && !inPage() ? 'hidden' : '';
+      $$('[data-filter-open]', form).forEach(b => b.setAttribute('aria-expanded', String(open)));
+    };
     const load = async () => {
       const query = new URLSearchParams([...new FormData(form)].filter(([, value]) => value !== ''));
       const url = `${form.action}${query.size ? `?${query}` : ''}`;
@@ -270,6 +280,7 @@ window.FL = window.FL || {};
         if (!response.ok) throw new Error(`Search failed (${response.status})`);
         const page = new DOMParser().parseFromString(await response.text(), 'text/html');
         list.innerHTML = page.getElementById(target).innerHTML;
+        $$('[data-live-part][id]', form).forEach(part => part.replaceWith(page.getElementById(part.id) || part)); // e.g. the number of filters in use
         history.replaceState(null, '', url);
       } catch (error) {
         if (error.name === 'AbortError') return;
@@ -280,7 +291,7 @@ window.FL = window.FL || {};
     };
     form.addEventListener('change', (e) => { if (e.target.type !== 'search' && e.target.type !== 'text') load(); });
     form.addEventListener('submit', (e) => { e.preventDefault(); setPanel(false); load(); });
-    $$('[data-filter-open]').forEach(b => b.addEventListener('click', () => setPanel(true)));
+    $$('[data-filter-open]').forEach(b => b.addEventListener('click', () => setPanel(!(inPage() && panel.classList.contains('is-open')))));
     $$('[data-filter-close]').forEach(b => b.addEventListener('click', () => setPanel(false)));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel.classList.contains('is-open')) setPanel(false); });
   });
@@ -365,8 +376,10 @@ window.FL = window.FL || {};
     $$('.modal:not([hidden])').forEach(FL.closeModal);
   });
 
-  /* ---------- Tabs: [data-tabset] > [data-tab] + [data-panel] ---------- */
+  /* ---------- Tabs: [data-tabset] > [data-tab] + [data-panel]. A link with data-tab-show="ms" opens that tab, then goes to its #address ---------- */
   document.addEventListener('click', (e) => {
+    const link = e.target.closest('[data-tab-show]');
+    if (link) $(`[data-tab="${link.dataset.tabShow}"]`)?.click();
     const tab = e.target.closest('[data-tab]'), set = tab?.closest('[data-tabset]');
     if (!set) return;
     if (tab.tagName === 'A') e.preventDefault();
@@ -415,6 +428,55 @@ window.FL = window.FL || {};
     out.classList.toggle('is-error', !!problem);
     input.closest('.fl-drop')?.classList.toggle('has-files', files.length > 0 && !problem);
     out.innerHTML = problem ? FL.esc(problem) : files.map(f => `<div class="fl-file"><i class="bi bi-file-earmark-check"></i><div class="break-anywhere"><strong>${FL.esc(f.name)}</strong><small>${size(f.size)} · will be sent with this form</small></div></div>`).join('');
+  });
+
+  /* ---------- Long text: data-more="260" shows that many pixels and a "Read more" button when there is clearly more ---------- */
+  $$('[data-more]').forEach(text => {
+    const height = Number(text.dataset.more);
+    if (text.scrollHeight < height * 1.35) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'fl-more-btn';
+    const set = (open) => {
+      text.classList.toggle('is-cut', !open);
+      text.style.maxHeight = open ? '' : `${height}px`;
+      button.setAttribute('aria-expanded', String(open));
+      button.innerHTML = open ? 'Read less <i class="bi bi-chevron-up"></i>' : 'Read more <i class="bi bi-chevron-down"></i>';
+    };
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      set(open);
+      if (!open && text.getBoundingClientRect().top < 0) text.scrollIntoView({ block: 'center' });
+    });
+    text.after(button);
+    set(false);
+  });
+
+  /* ---------- Copy a link: <button data-copy="address"> · YouTube: the player loads after a click on the picture ---------- */
+  document.addEventListener('click', async (e) => {
+    const copy = e.target.closest('[data-copy]'), video = e.target.closest('[data-video]');
+    if (copy) {
+      try { await navigator.clipboard.writeText(copy.dataset.copy); }
+      catch (error) { // no permission, or the page is not on https
+        const input = copy.parentElement.querySelector('input');
+        input?.select();
+        if (!input || !document.execCommand('copy')) { FL.toast('Select the link and copy it.', 'error'); return; }
+      }
+      FL.toast('Link copied.');
+    }
+    if (video && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      const player = document.createElement('iframe');
+      player.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.dataset.video)}?autoplay=1&rel=0`;
+      player.title = video.getAttribute('aria-label') || 'Video';
+      player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      player.allowFullscreen = true;
+      player.referrerPolicy = 'strict-origin-when-cross-origin';
+      const box = document.createElement('div');
+      box.className = 'fl-video';
+      box.append(player);
+      video.replaceWith(box);
+    }
   });
 
   /* ---------- Fade-in on scroll ---------- */

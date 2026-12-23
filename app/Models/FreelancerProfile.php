@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -10,17 +11,26 @@ use Illuminate\Support\Facades\Storage;
 
 class FreelancerProfile extends Model
 {
+    /** Who can open the profile. Lists of freelancers only ever show the first two. */
+    public const VISIBLE_TO_ALL = 'public';
+
+    public const VISIBLE_TO_MEMBERS = 'members';
+
+    public const HIDDEN = 'private';
+
     /** Everything the public profile and the editor show. */
     public const DETAILS = ['user', 'category', 'skills', 'portfolioItems', 'experiences', 'educations', 'certifications', 'languages'];
 
     protected $fillable = [
         'category_id', 'title', 'experience_level', 'overview', 'hourly_rate', 'rate_currency',
-        'availability', 'away_until', 'online_schedule', 'photo_path',
+        'availability', 'away_until', 'online_schedule', 'photo_path', 'visibility', 'project_preference', 'video_id', 'links',
     ];
+
+    protected $attributes = ['visibility' => self::VISIBLE_TO_ALL];
 
     protected function casts(): array
     {
-        return ['online_schedule' => 'array', 'hourly_rate' => 'float', 'strength' => 'integer', 'away_until' => 'date'];
+        return ['online_schedule' => 'array', 'links' => 'array', 'hourly_rate' => 'float', 'strength' => 'integer', 'away_until' => 'date'];
     }
 
     public function user(): BelongsTo
@@ -50,7 +60,8 @@ class FreelancerProfile extends Model
 
     public function educations(): HasMany
     {
-        return $this->hasMany(Education::class)->orderByDesc('year')->orderBy('id');
+        // Still studying (a start year only) comes first
+        return $this->hasMany(Education::class)->orderByRaw('(year is null and start_year is not null) desc')->orderByDesc('year')->orderBy('id');
     }
 
     public function certifications(): HasMany
@@ -69,6 +80,34 @@ class FreelancerProfile extends Model
         $this->skills()->sync(
             collect(Skill::idsFor($names))->mapWithKeys(fn ($id, $position) => [$id => ['position' => $position]])->all()
         );
+    }
+
+    /** Freelancers this person may find in lists and searches. Guests only see fully public profiles. */
+    public function scopeListed(Builder $query, ?User $viewer): void
+    {
+        $query->whereIn('visibility', $viewer ? [self::VISIBLE_TO_ALL, self::VISIBLE_TO_MEMBERS] : [self::VISIBLE_TO_ALL]);
+    }
+
+    /** A private profile stays open to its owner and to clients this freelancer applied to or works with. */
+    public function isVisibleTo(?User $viewer): bool
+    {
+        return match (true) {
+            $this->visibility === self::VISIBLE_TO_ALL, $viewer?->id === $this->user_id => true,
+            $viewer === null => false,
+            $this->visibility === self::VISIBLE_TO_MEMBERS => true,
+            default => Proposal::received()->where('user_id', $this->user_id)->whereHas('project', fn ($project) => $project->where('user_id', $viewer->id))->exists()
+                || Contract::where('freelancer_id', $this->user_id)->where('client_id', $viewer->id)->exists(),
+        };
+    }
+
+    public function getVisibilityLabelAttribute(): string
+    {
+        return config("marketplace.visibility.{$this->visibility}.0", '');
+    }
+
+    public function getPreferenceLabelAttribute(): string
+    {
+        return config('marketplace.project_preferences.'.($this->project_preference ?? 'both'), '');
     }
 
     public function isAvailable(): bool

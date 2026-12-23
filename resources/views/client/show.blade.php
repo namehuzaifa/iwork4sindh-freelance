@@ -21,7 +21,7 @@
         @endif
         <div class="card"><h2 class="card-title">Reviews from freelancers</h2><x-review-list :reviews="$reviews" empty="Reviews from freelancers appear here when contracts end." /></div>
       </div>
-      <aside class="fl-side"><div class="card"><h2 class="card-title tag-title">Contact person</h2><ul class="fl-qa"><li><i class="bi bi-person"></i>{{ $profile->contact_name ?: $user->full_name }}</li>@if ($profile->contact_role)<li><i class="bi bi-briefcase"></i>{{ $profile->contact_role }}</li>@endif</ul></div></aside>
+      <aside class="fl-side"><div class="card"><h2 class="card-title tag-title">About the client</h2><x-client-facts :client="$user" /></div><div class="card"><h2 class="card-title tag-title">Contact person</h2><ul class="fl-qa"><li><i class="bi bi-person"></i>{{ $profile->contact_name ?: $user->full_name }}</li>@if ($profile->contact_role)<li><i class="bi bi-briefcase"></i>{{ $profile->contact_role }}</li>@endif</ul></div></aside>
     </div>
   </div>
 </section>

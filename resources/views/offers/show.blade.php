@@ -16,7 +16,7 @@
     <div class="fl-page-head"><div><h1 class="break-anywhere">{{ $offer->title }}</h1><p>{{ $isClient ? "Your offer to {$f->full_name}" : "Offer from {$client->display_name}" }} · sent {{ $offer->created_at->diffForHumans() }} · <span class="fl-status fl-status--{{ $offer->status_class }}">{{ $offer->status_label }}</span></p></div>
       <div class="row">
         @if ($conversation)<a class="btn btn-primary btn-sm" href="{{ route('messages.show', $conversation->id) }}"><i class="bi bi-chat-dots"></i>Message {{ $isClient ? $f->first_name : $client->display_name }}</a>@endif
-        <a class="btn btn-outline btn-sm" href="{{ route('projects.show', $project) }}"><i class="bi bi-eye"></i>View project</a>
+        @if ($project->isVisibleTo(auth('web')->user()))<a class="btn btn-outline btn-sm" href="{{ route('projects.show', $project) }}"><i class="bi bi-eye"></i>View project</a>@endif
       </div>
     </div>
 
