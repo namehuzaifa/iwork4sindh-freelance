@@ -5,21 +5,16 @@
   $me = auth()->user();
   $checked = fn (string $key, string $value) => in_array($value, $filters[$key], true);
   $groups = [
-      'type' => ['Project type', config('marketplace.budget_types'), null],
-      'budget' => ['Budget', collect(config('marketplace.budget_bands'))->map(fn ($band, $key) => \App\Services\ProjectSearch::budgetLabel($key))->all(), '(fixed price, in US dollars)'],
-      'level' => ['Experience level', config('marketplace.levels'), null],
-      'duration' => ['Project length', config('marketplace.durations'), null],
+      'type' => ['Project type', config('marketplace.budget_types')],
+      'level' => ['Experience level', config('marketplace.levels')],
+      'duration' => ['Project length', config('marketplace.durations')],
   ];
 @endphp
 @section('content')
 <section class="fl-wrap">
   <div class="container">
     @if (session('status'))<x-note icon="bi-info-circle">{{ session('status') }}</x-note>@endif
-    <div class="fl-page-head"><div><h1>Find Work</h1><p>Freelance projects from clients in Pakistan and around the world.</p></div>
-      @guest<a class="btn btn-primary btn-sm" href="{{ route('signup', ['role' => 'freelancer']) }}">Sign up to apply</a>
-      @elseif ($me->isFreelancer())<a class="btn btn-outline btn-sm" href="{{ route('freelancer.profile.edit') }}"><i class="bi bi-person-vcard"></i>Improve my profile</a>
-      @else<a class="btn btn-primary btn-sm" href="{{ route('post-project') }}"><i class="bi bi-plus-lg"></i>Post a project</a>@endguest
-    </div>
+    <div class="fl-page-head"><div><h1>Find Work</h1><p>Freelance projects from clients in Pakistan and around the world.</p></div></div>
     <div class="fl-layout fl-layout--right">
     <form id="filters" action="{{ route('find-work') }}" data-live="results" autocomplete="off">
       @if ($hasMatches && $sort === 'recent')<input type="hidden" name="sort" value="recent">@endif
@@ -34,10 +29,11 @@
           <label class="check"><input type="radio" name="cat" value="" @checked(! $categories->contains('slug', $filters['cat']))> All categories</label>
           @foreach ($categories as $category)<label class="check"><input type="radio" name="cat" value="{{ $category->slug }}" @checked($filters['cat'] === $category->slug)> {{ $category->name }}</label>@endforeach
         </div></fieldset>
-        @foreach ($groups as $key => [$label, $options, $note])
-          <fieldset class="filter-group"><legend>{{ $label }} @if ($note)<span class="help">{{ $note }}</span>@endif</legend>
+        @foreach ($groups as $key => [$label, $options])
+          <fieldset class="filter-group"><legend>{{ $label }}</legend>
             @foreach ($options as $value => $text)<label class="check"><input type="checkbox" name="{{ $key }}[]" value="{{ $value }}" @checked($checked($key, $value))> {{ $text }}</label>@endforeach
           </fieldset>
+          @if ($key === 'type')<fieldset class="filter-group"><legend>Budget <span class="help">(fixed price)</span></legend><x-band-filter name="budget" bands="budget_bands" :selected="$filters['budget']" /></fieldset>@endif
         @endforeach
         <fieldset class="filter-group"><legend>Client location</legend><select class="select" name="country" aria-label="Client country"><option value="">Any country</option>@foreach ($countries as $code => $name)<option value="{{ $code }}" @selected($filters['country'] === $code)>{{ $name }}</option>@endforeach</select></fieldset>
         <fieldset class="filter-group"><legend>Open to talent from</legend>

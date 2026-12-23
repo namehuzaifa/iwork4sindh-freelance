@@ -42,7 +42,7 @@
       @unless ($editing)
         <ol class="card fl-steps" id="steps">@foreach ($steps as $label)<li><span class="fl-steps__n">{{ $loop->iteration }}</span>{{ $label }}</li>@endforeach</ol>
       @endunless
-      <form @class(['card form-section', 'fl-all-steps' => $editing]) id="projectForm" action="{{ $editing ? route('projects.update', $project) : route('projects.store') }}" data-method="{{ $editing ? 'PUT' : 'POST' }}" novalidate>
+      <form @class(['card form-section', 'fl-all-steps' => $editing]) id="projectForm" action="{{ $editing ? route('projects.update', $project) : route('projects.store') }}" data-method="{{ $editing ? 'PUT' : 'POST' }}" novalidate onsubmit="return false">
         @unless ($editing)<div class="fl-progress-top"><div class="row-between"><span id="stepLabel"></span></div><div class="progress"><span id="stepBar"></span></div></div>@endunless
 
         <div class="fl-step-panel" data-step="1"><h2>{{ $editing ? 'Title and category' : 'Start with a strong title' }}</h2><p>A clear title helps the right freelancers find your project.</p>

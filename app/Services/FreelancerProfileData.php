@@ -8,6 +8,7 @@ use App\Models\Experience;
 use App\Models\FreelancerProfile;
 use App\Models\Language;
 use App\Models\PortfolioItem;
+use App\Support\LocalTime;
 use App\Support\RichText;
 use App\Support\YouTube;
 
@@ -34,6 +35,7 @@ class FreelancerProfileData
             'showOnline' => $user->show_online,
             'schedule' => $profile->online_schedule,
             'scheduleLabel' => $profile->schedule_label,
+            'timeZone' => LocalTime::zone($user->country_code, $user->city),
             'overview' => $profile->overview,
             'overviewHtml' => (string) RichText::html($profile->overview),
             'category' => $profile->category?->slug,

@@ -13,6 +13,24 @@ class Money
         return $symbol.($currency === 'PKR' ? ' ' : '').number_format($amount, $decimals);
     }
 
+    /** "Under $10/hr", "$100 – $500", "$1,000 and above" from [from, to); 0 or null means no limit on that side. */
+    public static function band(array $band, string $currency = 'USD', string $per = ''): string
+    {
+        [$from, $to] = array_map(fn ($amount) => $amount ? self::format($amount, $currency) : null, $band);
+
+        return match (true) {
+            ! $from => "Under {$to}{$per}",
+            ! $to => "{$from}{$per} and above",
+            default => "{$from} – {$to}{$per}",
+        };
+    }
+
+    /** A band in US dollars as rupees, rounded to hundreds, for people who think in rupees. */
+    public static function bandInRupees(array $band, string $per = ''): string
+    {
+        return self::band(array_map(fn ($amount) => $amount ? round(self::convert($amount, 'USD', 'PKR'), -2) : null, $band), 'PKR', $per);
+    }
+
     /** Approximate value in another currency, for comparing budgets only. */
     public static function convert(float|int $amount, string $from, string $to): float
     {

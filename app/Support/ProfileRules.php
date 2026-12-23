@@ -67,7 +67,7 @@ class ProfileRules
             'days' => array_map('intval', array_values($schedule['days'])),
             'start' => $schedule['start'],
             'end' => $schedule['end'],
-            'timezone' => $schedule['timezone'] ?? config('app.timezone'),
+            'timezone' => $schedule['timezone'] ?? LocalTime::zone($data['country_code'] ?? null, $data['city'] ?? null) ?? config('app.timezone'),
         ];
     }
 

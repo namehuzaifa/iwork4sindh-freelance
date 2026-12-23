@@ -60,7 +60,13 @@ class TalentTest extends TestCase
         // A freelancer does not find themselves; guests see "Invite" as a sign-up link.
         $this->browser($ali);
         $this->assertNotContains('Ali', $this->found());
-        $this->browser()->get('/find-talent')->assertSee('Sign up to hire')->assertDontSee($ali->email);
+        $this->browser()->get('/find-talent')->assertSee('Post a project')->assertDontSee($ali->email);
+
+        // The filters in use are buttons above the list; each one's address leaves only that filter out
+        $page = $this->get('/find-talent?q=test&rate[]=under-10&rate[]=10-25&available=1&sort=rate_low')->assertOk();
+        $this->assertSame(['Under $10/hr', '$10 – $25/hr', 'Available now'], array_column($page->viewData('active'), 'label'));
+        parse_str(parse_url($page->viewData('active')[0]['url'], PHP_URL_QUERY), $rest);
+        $this->assertEquals(['q' => 'test', 'rate' => ['10-25'], 'available' => '1', 'sort' => 'rate_low'], $rest);
     }
 
     public function test_a_client_saves_freelancers(): void

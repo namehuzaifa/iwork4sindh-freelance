@@ -76,6 +76,24 @@ class SignupController extends Controller
             ->with($result === 'sent' ? [] : ['otp_error' => VerifyEmailController::SEND_ERRORS[$result]]);
     }
 
+    /** Where someone who is already logged in goes, e.g. from "Post a project" (which opens sign-up for visitors). */
+    public static function insteadFor(Request $request): string
+    {
+        $user = $request->user();
+        $role = $request->routeIs('signup') ? $request->query('role') : null;
+        if (! in_array($role, [User::CLIENT, User::FREELANCER], true)) {
+            return route('dashboard');
+        }
+        if ($user->role === $role) {
+            return route($user->isClient() ? 'post-project' : 'freelancer.profile.edit');
+        }
+        $request->session()->flash('status', $user->isClient()
+            ? 'You are logged in as a client. A freelancer profile needs its own account, made with another email address.'
+            : 'You are logged in as a freelancer. Posting a project needs a client account, made with another email address.');
+
+        return route('dashboard');
+    }
+
     /** Logs a new account in and opens the first profile step. */
     public static function welcome(Request $request, User $user): RedirectResponse
     {

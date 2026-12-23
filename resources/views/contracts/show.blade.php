@@ -22,6 +22,7 @@
   $openReport = $reports->first(fn ($r) => $r->isOpen());
   $answered = $openReport ? null : $reports->first(fn ($r) => $r->handled_at?->gt(now()->subDays(30)));
   $canReport = $contract->canBeReported() && ! $openReport;
+  $mustSign = $active && ! $contract->undertakingOf($me); // contracts from before the undertaking existed
   if ($errors->files->any()) { $tab = 'files'; }
 @endphp
 @section('content')
@@ -42,6 +43,12 @@
         @if ($chatDeletes)<br><b>The chat is closed. Its messages and the files shared in it will be deleted on {{ $chatDeletes->format('j M Y') }}.</b> Milestones and the files sent with them stay.@endif
         @unless ($myReview)<button class="btn btn-soft btn-sm mt-2" type="button" data-modal-open="reviewModal"><i class="bi bi-star"></i>Leave feedback for {{ $other->display_name }}</button>@endunless
       </x-note>
+    @endif
+
+    @if ($mustSign)
+      <x-callout tone="warn" icon="bi-pen" title="Please sign the undertaking for this contract" meta="It takes a minute. Your work and the contract go on as usual.">
+        <x-slot:actions><button class="btn btn-primary btn-sm" type="button" data-modal-open="signModal"><i class="bi bi-pen"></i>Read &amp; sign</button></x-slot:actions>
+      </x-callout>
     @endif
 
     @if ($openReport)
@@ -179,6 +186,8 @@
             <dt>Payments</dt><dd>Arranged between the client and the freelancer. iWork4Sindh does not process payments.</dd>
           </dl></div>
           <div class="row mt-6"><a class="btn btn-outline btn-sm" href="{{ $termsUrl }}"><i class="bi bi-file-earmark-text"></i>{{ $fromBid ? 'Accepted proposal' : 'Original offer' }}</a><a class="btn btn-outline btn-sm" href="{{ route('projects.show', $contract->project) }}"><i class="bi bi-eye"></i>Project post</a></div>
+          <div class="row-between mt-8 mb-4"><h3 class="mb-0" style="font-size:var(--fs-md)">Undertaking</h3><a class="btn btn-outline btn-sm" href="{{ route('contracts.undertaking', $contract->id) }}"><i class="bi bi-printer"></i>Open &amp; print</a></div>
+          @include('undertakings._signed')
         </div>
       </div>
 
@@ -202,18 +211,30 @@
   </div>
 </section>
 
+@if ($mustSign)
+  <div class="modal" id="signModal" hidden role="dialog" aria-modal="true" aria-labelledby="sgTitle"><div class="modal__box">
+    <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
+    <h2 id="sgTitle">Undertaking</h2><p class="text-muted">You and {{ $other->display_name }} both sign it. It is saved with this contract.</p>
+    <form method="post" action="{{ route('contracts.undertaking.store', $contract->id) }}" data-once data-keep>
+      @csrf
+      <x-undertaking />
+      <div class="form-actions"><button class="btn btn-ghost" type="button" data-modal-close>Cancel</button><button class="btn btn-primary" type="submit"><i class="bi bi-pen"></i>Sign</button></div>
+    </form>
+  </div></div>
+@endif
+
 @if ($working && $active && ! $isClient)
   <div class="modal" id="submitModal" @unless ($errors->submit->any()) hidden @endunless role="dialog" aria-modal="true" aria-labelledby="smTitle"><div class="modal__box">
     <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
     <h2 id="smTitle">{{ $changing ? 'Submit revised work' : 'Submit work for review' }}</h2><p class="text-muted break-anywhere">{{ $working->title }} · {{ Money::format($working->amount, $contract->currency) }}</p>
     @if ($changing && $lastChange?->note)<div class="fl-callout fl-callout--warn" style="padding:var(--s-3) var(--s-4);grid-template-columns:1fr;margin-bottom:var(--s-4)"><div><p class="fl-callout__title" style="font-size:var(--fs-sm)">What {{ $client->display_name }} asked for</p><x-rich class="rich--sm mt-2" :value="$lastChange->note" /></div></div>@endif
-    <form class="form-stack" method="post" action="{{ route('milestones.submit', [$contract->id, $working->id]) }}" enctype="multipart/form-data" data-once>
+    <form class="form-stack" method="post" action="{{ route('milestones.submit', [$contract->id, $working->id]) }}" enctype="multipart/form-data" data-once data-keep>
       @csrf
       <div class="field"><label class="label" for="smNote">Message to client <span class="req">*</span></label><textarea class="textarea" id="smNote" name="note" rows="4" maxlength="3000" required placeholder="What you completed and how to review it…" data-editor>{{ old('note') }}</textarea>
         @error('note', 'submit')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror</div>
-      <x-file-drop id="smFiles" title="Attach your work (optional)" />
-      @error('files', 'submit')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
-      @error('files.*', 'submit')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
+      <div class="field"><x-file-drop id="smFiles" title="Attach your work (optional)" />
+        @error('files', 'submit')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
+        @error('files.*', 'submit')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror</div>
       <button class="btn btn-primary btn-block" type="submit"><i class="bi bi-upload"></i>Submit for review</button>
     </form>
   </div></div>
@@ -223,7 +244,7 @@
   <div class="modal" id="changesModal" @unless ($errors->changes->any()) hidden @endunless role="dialog" aria-modal="true" aria-labelledby="chTitle"><div class="modal__box">
     <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
     <h2 id="chTitle">Request changes</h2><p class="text-muted break-anywhere">Tell {{ $f->first_name }} what needs to change in “{{ $inReview->title }}”.</p>
-    <form class="form-stack" method="post" action="{{ route('milestones.changes', [$contract->id, $inReview->id]) }}" data-once>
+    <form class="form-stack" method="post" action="{{ route('milestones.changes', [$contract->id, $inReview->id]) }}" data-once data-keep>
       @csrf
       <div class="field"><label class="label" for="chNote">What needs to change <span class="req">*</span></label><textarea class="textarea" id="chNote" name="note" rows="5" maxlength="2000" required placeholder="Be specific: what to change, where, and how it should look…" data-editor>{{ old('note') }}</textarea></div>
       @error('note', 'changes')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
@@ -237,7 +258,7 @@
     <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
     <h2 id="rpTitle">Report a problem</h2>
     <p class="text-muted">Tell the iWork4Sindh team what went wrong on this contract. Only our team sees your report and your proof. {{ $other->display_name }} is not told.</p>
-    <form class="form-stack" method="post" action="{{ route('contracts.report', $contract->id) }}" enctype="multipart/form-data" data-once>
+    <form class="form-stack" method="post" action="{{ route('contracts.report', $contract->id) }}" enctype="multipart/form-data" data-once data-keep>
       @csrf
       <fieldset class="field"><legend class="label">What is the problem? <span class="req">*</span></legend>
         <div class="fl-reasons">
@@ -251,7 +272,7 @@
         @error('details', 'report')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror</div>
       <div class="field"><span class="label">Proof <span class="req">*</span></span>
         <x-file-drop id="rpFiles" title="Attach proof" />
-        <span class="help">For example screenshots of the chat or of what was agreed, a payment slip, or the work you received. Only our team can open these files.</span>
+        <span class="help">For example screenshots of the chat or of what was agreed, a payment slip, or the work you received. If they stopped answering, a screenshot of your unanswered messages is enough. Only our team can open these files.</span>
         @error('files', 'report')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
         @error('files.*', 'report')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror</div>
       <button class="btn btn-primary btn-block" type="submit"><i class="bi bi-send"></i>Send report</button>

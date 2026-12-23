@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Project;
+use App\Models\Undertaking;
 use App\Rules\TextLength;
 use App\Support\FileRules;
 use App\Support\Money;
@@ -32,6 +33,7 @@ class ProposalRequest extends FormRequest
             'cover_letter' => ['required', 'string', new TextLength(50, 5000, 'Please write at least 50 characters in your cover letter.')],
             'screening_answer' => [$project instanceof Project && $project->screening_question ? 'required' : 'nullable', 'string', new TextLength(1, 2000)],
             ...FileRules::rules(),
+            ...Undertaking::rules(),
         ];
     }
 
@@ -52,6 +54,7 @@ class ProposalRequest extends FormRequest
             'cover_letter.required' => 'Please write a cover letter.',
             'screening_answer.required' => 'Please answer the client’s question.',
             ...FileRules::messages(),
+            ...Undertaking::messages(),
         ];
     }
 

@@ -404,3 +404,53 @@ a.fl-port { color: inherit; text-decoration: none; }
 .fl-mycard__links a:hover { color: var(--primary-500); }
 .fl-mycard__links i { color: var(--primary-500); }
 .fl-mycard__links .count { margin-left: auto; min-width: 26px; padding: 2px 8px; border-radius: var(--r-full); background: var(--gray-100); color: var(--gray-700); font-size: var(--fs-xs); font-weight: 600; text-align: center; }
+
+/* ---------- Messages under the fields ---------- */
+.input[aria-invalid="true"], .select[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: var(--danger-500); }
+.check + span.text-danger[role="alert"] { display: block; margin: 0 0 var(--s-2) 28px; }
+.fl-toast.is-error i { color: #FF9C9C; }
+
+/* Price filters: dollars, and rupees below */
+.check span > small { display: block; font-size: var(--fs-xs); color: var(--gray-500); }
+
+/* ---------- Undertaking and signature: <x-undertaking>, <x-signature> ---------- */
+.modal__box:has(.fl-und) { max-width: 680px; }
+.fl-und { display: grid; gap: var(--s-4); }
+.fl-und__paper { padding: var(--s-5); border: 1px solid var(--gray-200); border-radius: var(--r-md); background: var(--gray-50); }
+.fl-und__langs, .fl-sign__modes { padding: 3px; }
+.fl-und__langs button, .fl-sign__modes button { height: 30px; padding: 0 14px; }
+.fl-und__langs { margin-bottom: var(--s-4); }
+.fl-und__text h3 { margin: 0 0 var(--s-2); color: var(--green-700); font-size: var(--fs-md); }
+.fl-und__text p { margin: 0 0 var(--s-2); color: var(--gray-700); font-size: var(--fs-sm); line-height: 1.6; }
+.fl-und__text p:last-child { margin-bottom: 0; }
+.fl-und [lang="ur"], .fl-und [lang="sd"] { font-family: "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif; }
+.fl-und__text:is([lang="ur"], [lang="sd"]) p { font-size: var(--fs-md); line-height: 2; }
+.fl-und__agree { align-items: flex-start; padding: var(--s-3) var(--s-4); border-radius: var(--r-md); background: var(--green-50); color: var(--gray-900); font-weight: 600; }
+.fl-und__agree input { margin-top: 2px; }
+.fl-und__agree > span { flex: 1; }
+.fl-und__line { display: block; }
+.fl-und__line[hidden] { display: none; }
+.fl-und__who { display: grid; grid-template-columns: 1fr 200px; gap: var(--s-4); }
+.fl-und__who [readonly] { background: var(--gray-50); color: var(--gray-700); }
+.fl-sign { position: relative; margin-top: var(--s-2); overflow: hidden; border: 1px dashed var(--gray-300); border-radius: var(--r-md); background: var(--white); aspect-ratio: 5 / 2; width: 100%; max-width: 560px; display: grid; place-items: center; }
+.fl-sign.is-open { cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fl-sign::after { content: ""; position: absolute; inset: auto 8% 22%; border-bottom: 1px solid var(--gray-200); pointer-events: none; }
+.fl-sign svg { display: block; width: 100%; height: 100%; } /* the pad has the shape of the drawing, so no line is cut off */
+.fl-sign path, .fl-sign__mark path { fill: none; stroke: #14275A; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.fl-sign__hint { position: absolute; inset: auto 0 calc(22% + 8px); text-align: center; color: var(--gray-500); font-size: var(--fs-sm); pointer-events: none; }
+.fl-sign__typed { max-width: 100%; padding: 0 var(--s-3); overflow-wrap: anywhere; text-align: center; color: #14275A; font: 600 2.1rem/1.2 "Dancing Script", "Segoe Script", "Noto Naskh Arabic", cursive; }
+.fl-sign__typed[hidden] { display: none; }
+.fl-sign__clear { align-self: flex-start; justify-self: start; margin-top: var(--s-2); }
+[data-sign] { max-width: 560px; }
+.fl-sign__clear[hidden], .fl-sign__hint[hidden] { display: none; }
+[data-sign]:has([aria-invalid]) .fl-sign { border-color: var(--danger-500); }
+.fl-signed { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: var(--s-4); }
+.fl-signed > div { display: grid; gap: 2px; align-content: start; padding: var(--s-4); border: 1px solid var(--gray-200); border-radius: var(--r-md); font-size: var(--fs-xs); color: var(--gray-600); }
+.fl-signed strong { color: var(--gray-900); font-size: var(--fs-sm); }
+.fl-signed__mark { display: grid; place-items: center; height: 84px; margin: var(--s-2) 0; border-bottom: 1px solid var(--gray-300); font-size: var(--fs-sm); }
+.fl-signed__mark svg { height: 80px; max-width: 100%; }
+.fl-signed__mark .fl-sign__typed { font-size: 1.5rem; }
+@media (max-width: 560px) {
+  .fl-und__who { grid-template-columns: 1fr; }
+  .fl-und__paper { padding: var(--s-4); }
+}

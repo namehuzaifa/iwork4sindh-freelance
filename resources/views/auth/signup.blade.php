@@ -3,7 +3,7 @@
 @section('card-class', 'fl-auth__card--wide')
 @section('content')
   <div class="fl-auth__steps" aria-hidden="true"><span class="is-on"></span><span @class(['is-on' => $step > 1])></span><span></span></div>
-  <form method="post" action="{{ route('signup.store') }}" id="signupForm" data-once>
+  <form method="post" action="{{ route('signup.store') }}" id="signupForm" data-once data-keep>
     @csrf
     @if ($google)<input type="hidden" name="google" value="1">@endif
     <div data-s="1" @if ($step !== 1) hidden @endif>
@@ -34,7 +34,7 @@
           @endif
           <x-error for="email" /></div>
         <x-location id="suCountry" :country="old('country_code', 'PK')" :city="old('city')" />
-        <div class="field span-2"><label class="label" for="ph">Mobile number <span class="req">*</span></label><div class="phone-code-group"><x-phone-code :selected="old('phone_country', 'PK')" for="suCountry" /><input class="input" id="ph" name="phone" type="tel" value="{{ old('phone') }}" autocomplete="tel-national" placeholder="300 1234567" maxlength="25" required></div><x-error for="phone" /><x-error for="phone_country" /></div>
+        <div class="field span-2"><label class="label" for="ph">Mobile number <span class="req">*</span></label><div class="phone-code-group"><x-phone-code :selected="old('phone_country', 'PK')" for="suCountry" /><input class="input" id="ph" name="phone" type="tel" value="{{ old('phone') }}" autocomplete="tel-national" placeholder="300 1234567" maxlength="25" required></div><span class="help">Private: clients and freelancers never see it. You can also log in with it.</span><x-error for="phone" /><x-error for="phone_country" /></div>
         @unless ($google)
           <div class="field"><label class="label" for="pw1">Password <span class="req">*</span></label><x-password id="pw1" autocomplete="new-password" minlength="8" /><span class="help">At least 8 characters, with letters and numbers.</span><x-error for="password" /></div>
           <div class="field"><label class="label" for="pw2">Confirm password <span class="req">*</span></label><x-password id="pw2" name="password_confirmation" autocomplete="new-password" minlength="8" /></div>

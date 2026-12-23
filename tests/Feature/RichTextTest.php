@@ -38,7 +38,7 @@ class RichTextTest extends TestCase
         $this->postJson("/projects/{$project->slug}/proposal", [
             'amount' => '45000', 'currency' => 'PKR', 'duration' => '1_to_2_weeks', 'start_date' => today()->addDay()->toDateString(),
             'cover_letter' => $cover, 'screening_answer' => '',
-        ])->assertOk();
+        ] + self::SIGNED)->assertOk();
         $proposal = $freelancer->proposals()->sole();
         $this->assertSame('<p>I have built shops like this one.</p><ul><li>Fast delivery</li><li>Clean code</li></ul>', $proposal->cover_letter);
 

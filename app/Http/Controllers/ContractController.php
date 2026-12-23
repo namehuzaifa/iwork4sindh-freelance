@@ -31,7 +31,7 @@ class ContractController extends Controller
         $user = $request->user();
         $contract = Contract::of($user)->with([
             'project', 'client.clientProfile', 'freelancer.freelancerProfile', 'milestones.updates.files', 'milestones.updates.user.clientProfile', 'files.uploader.clientProfile',
-            'files.milestone', 'events.user.clientProfile', 'reviews.reviewer.clientProfile', 'offer',
+            'files.milestone', 'events.user.clientProfile', 'reviews.reviewer.clientProfile', 'offer', 'undertakings',
         ])->findOrFail($id);
         $conversation = Conversation::forContract($contract); // contracts from before the chat existed get one now
         $tab = $request->query('tab');

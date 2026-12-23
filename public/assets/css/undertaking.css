@@ -1,0 +1,39 @@
+/* The signed undertaking on one A4 page: resources/views/undertakings/print.blade.php */
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #E4E5E8; color: #1D2B45; font: 13px/1.5 Inter, "Segoe UI", Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 20px; background: #fff; border-bottom: 1px solid #E4E5E8; }
+.bar a { color: #0A65CC; text-decoration: none; }
+.bar button { padding: 10px 18px; border: 0; border-radius: 6px; background: #0A65CC; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.page { display: flex; flex-direction: column; width: 210mm; max-width: 100%; min-height: 297mm; margin: 20px auto; padding: 11mm 13mm 8mm; border-top: 3mm solid #00694F; background: #fff; }
+header { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 8px; border-bottom: 1px solid #A9C6BE; }
+header b { color: #00694F; font-size: 21px; line-height: 1.2; }
+header span { padding-top: 6px; color: #00694F; font-size: 10.5px; font-weight: 700; }
+h1 { margin: 2px 0 0; font-size: 23px; line-height: 1.25; }
+section { padding: 8px 0; border-bottom: 1px solid #A9C6BE; }
+section:nth-of-type(3) { border: 0; }
+h2 { margin: 0 0 2px; color: #00694F; font-size: 14.5px; }
+p { margin: 0 0 3px; }
+[lang="ur"], [lang="sd"] { font-family: "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif; line-height: 1.85; }
+section:is([lang="ur"], [lang="sd"]) p { font-size: 13.5px; }
+.agree { display: flex; gap: 10px; padding: 8px 12px; background: #E8F5F0; font-weight: 600; }
+.agree > div { flex: 1; min-width: 0; }
+.agree p { margin: 0; }
+.tick { flex: none; display: grid; place-items: center; width: 16px; height: 16px; margin-top: 2px; border: 1.5px solid #00694F; color: #00694F; font-size: 13px; line-height: 1; }
+.deal { margin: 10px 0 0; color: #474C54; overflow-wrap: anywhere; }
+.signer { display: grid; grid-template-columns: 1fr 1.2fr .8fr; gap: 0 9mm; margin-top: 8px; break-inside: avoid; }
+h3 { grid-column: 1 / -1; margin: 0; color: #00694F; font-size: 12px; }
+.line { display: flex; align-items: flex-end; height: 58px; padding-bottom: 3px; border-bottom: 1.2px solid #1D2B45; overflow-wrap: anywhere; line-height: 1.2; }
+.line svg { height: 56px; max-width: 100%; }
+.line path { fill: none; stroke: #14275A; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.line .fl-sign__typed { color: #14275A; font: 600 22px/1.1 "Dancing Script", "Segoe Script", "Noto Naskh Arabic", cursive; }
+.none { color: #767F8C; }
+small { display: flex; justify-content: space-between; gap: 8px; padding-top: 2px; font-size: 11.5px; }
+small [lang] { line-height: 1.5; }
+footer { margin-top: auto; padding-top: 8px; color: #767F8C; font-size: 10px; }
+@media print { .bar { display: none; } body { background: #fff; } .page { margin: 0; break-after: page; height: 297mm; } .page:last-of-type { break-after: auto; } }
+@media screen and (max-width: 700px) {
+  .page { min-height: 0; margin: 0; padding: 20px 16px; }
+  .signer { grid-template-columns: 1fr; }
+  footer { margin-top: 16px; }
+}

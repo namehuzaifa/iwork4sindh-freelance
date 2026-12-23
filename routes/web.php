@@ -31,6 +31,7 @@ use App\Http\Controllers\SavedTalentController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TalentController;
+use App\Http\Controllers\UndertakingController;
 use Illuminate\Support\Facades\Route;
 
 Route::pattern('id', '[0-9]+');
@@ -160,6 +161,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/workspace/{id}/files', [ContractFileController::class, 'store'])->middleware('throttle:30,60,contract-files')->name('contracts.files.store');
     Route::post('/workspace/{id}/end', [ContractController::class, 'end'])->name('contracts.end');
     Route::post('/workspace/{id}/review', [ContractController::class, 'review'])->name('contracts.review');
+    Route::get('/workspace/{id}/undertaking', [UndertakingController::class, 'show'])->name('contracts.undertaking');
+    Route::post('/workspace/{id}/undertaking', [UndertakingController::class, 'store'])->middleware('throttle:20,60,undertaking')->name('contracts.undertaking.store');
     Route::post('/workspace/{id}/report', [ContractReportController::class, 'store'])->middleware('throttle:10,60,contract-report')->name('contracts.report');
 
     Route::get('/messages', [ConversationController::class, 'index'])->name('messages');

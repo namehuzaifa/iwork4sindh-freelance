@@ -12,7 +12,7 @@
       <ol class="card fl-steps" id="steps">
         @foreach ($steps as $label)<li><span class="fl-steps__n">{{ $loop->iteration }}</span>{{ $label }}</li>@endforeach
       </ol>
-      <form class="card form-section" id="wizard" action="{{ route('freelancer.profile.store') }}" novalidate>
+      <form class="card form-section" id="wizard" action="{{ route('freelancer.profile.store') }}" novalidate onsubmit="return false">
         <div class="fl-progress-top"><div class="row-between"><span id="stepLabel"></span></div><div class="progress"><span id="stepBar"></span></div></div>
 
         <div class="fl-step-panel" data-step="1"><h2>What kind of work do you do?</h2><p>Your title is the first thing clients see. Make it specific.</p>
@@ -35,7 +35,7 @@
           <label class="check mt-4"><input type="checkbox" id="noExperience"> I’m new and don’t have work experience yet</label>
         </div>
 
-        <div class="fl-step-panel" data-step="4" hidden><h2>Education</h2><p>Add your highest qualification. You can leave this empty and add it later.</p>
+        <div class="fl-step-panel" data-step="4" hidden><h2>Education <span class="help">(optional)</span></h2><p>Add your highest qualification, or leave this empty and add it later.</p>
           <div class="form-stack" data-rows="educations"></div>
           <button class="btn btn-outline btn-sm mt-4" type="button" data-add-row="educations"><i class="bi bi-plus-lg"></i>Add another qualification</button>
         </div>
@@ -68,4 +68,5 @@
   'name' => $user->full_name,
   'country' => $user->country_code,
   'city' => $user->city,
+  'timeZone' => \App\Support\LocalTime::zone($user->country_code, $user->city),
 ]])

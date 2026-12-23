@@ -38,7 +38,7 @@ class ContractController extends Controller
     {
         $contract->load([
             'project', 'client.clientProfile', 'freelancer', 'milestones', 'files.uploader.clientProfile', 'files.milestone',
-            'events.user.clientProfile', 'reviews.reviewer.clientProfile', 'conversation', 'reports.reporter.clientProfile',
+            'events.user.clientProfile', 'reviews.reviewer.clientProfile', 'conversation', 'reports.reporter.clientProfile', 'undertakings',
         ]);
 
         return view('admin.contracts.show', [
@@ -46,6 +46,12 @@ class ContractController extends Controller
             'messageCount' => $contract->conversation?->messages()->whereNotNull('user_id')->count() ?? 0,
             'history' => AdminActivity::with('admin')->whereMorphedTo('subject', $contract)->latest('id')->limit(20)->get(),
         ]);
+    }
+
+    /** The signed undertaking, to print or save as PDF. */
+    public function undertaking(Contract $contract): View
+    {
+        return view('undertakings.print', ['contract' => $contract->load(['client', 'freelancer', 'undertakings']), 'back' => route('admin.contracts.show', $contract)]);
     }
 
     /** Super admins only. A private chat: every reading is written to the activity log. */

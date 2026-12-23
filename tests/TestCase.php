@@ -13,6 +13,9 @@ abstract class TestCase extends BaseTestCase
 {
     use RefreshDatabase;
 
+    /** A signed undertaking, as the bid and the "Accept bid" forms send it. */
+    protected const SIGNED = ['sign_agree' => '1', 'sign_name' => 'Test Person', 'sign_signature' => 'typed', 'sign_language' => 'en'];
+
     protected function setUp(): void
     {
         parent::setUp();

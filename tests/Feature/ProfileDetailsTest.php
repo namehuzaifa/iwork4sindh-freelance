@@ -259,7 +259,7 @@ class ProfileDetailsTest extends TestCase
             $user->freelancerProfile->update(['project_preference' => $preference]);
             $this->assertSame($first, $this->browser($user)->get('/find-work')->viewData('projects')->first()->title);
         }
-        $this->browser()->get('/find-work')->assertOk()->assertSee('Sign up as a freelancer')->assertDontSee('Profile strength');
+        $this->browser()->get('/find-work')->assertOk()->assertSee('Create a free profile')->assertDontSee('Profile strength');
         $this->browser(User::factory()->client()->ready()->create())->get('/find-work')->assertOk()->assertSee('Looking for someone?');
     }
 }

@@ -126,6 +126,12 @@ class User extends Authenticatable
         return $this->hasMany(Proposal::class);
     }
 
+    /** Undertakings the person signed, with a bid or when hiring. */
+    public function undertakings(): HasMany
+    {
+        return $this->hasMany(Undertaking::class);
+    }
+
     /** Invitations a freelancer received. */
     public function invitations(): HasMany
     {

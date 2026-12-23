@@ -15,12 +15,15 @@ class TalentController extends Controller
     public function index(Request $request, TalentSearch $search): View
     {
         $filters = $search->filters($request);
+        $categories = Category::active()->get();
+        $countries = User::visible()->where('role', User::FREELANCER)->whereHas('freelancerProfile', fn ($q) => $q->listed($request->user()))->whereNotNull('country_code')
+            ->distinct()->pluck('country_code')->mapWithKeys(fn ($code) => [$code => Country::nameFor($code)])->sort();
 
         return view('talent.index', [
             'filters' => $filters,
-            'categories' => Category::active()->get(),
-            'countries' => User::visible()->where('role', User::FREELANCER)->whereHas('freelancerProfile', fn ($q) => $q->listed($request->user()))->whereNotNull('country_code')
-                ->distinct()->pluck('country_code')->mapWithKeys(fn ($code) => [$code => Country::nameFor($code)])->sort(),
+            'active' => $search->active($filters, $categories, $countries),
+            'categories' => $categories,
+            'countries' => $countries,
             'profiles' => $search->query($filters, $request->user())->with(['user', 'skills'])->paginate(12)->withQueryString(),
         ]);
     }

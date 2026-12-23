@@ -92,10 +92,13 @@
               <dt>Scope</dt><dd>Your project post</dd>
             </dl></div>
             <div class="note mt-4"><i class="bi bi-info-circle"></i><div>iWork4Sindh does not process payments. The agreed amount is recorded on the contract for both sides. By accepting you agree to the <a href="{{ route('terms') }}" target="_blank">Terms</a>.</div></div>
-            <form method="post" action="{{ route('proposals.accept', $current->id) }}" data-once>
+            <form class="mt-6" method="post" action="{{ route('proposals.accept', $current->id) }}" data-once data-keep>
               @csrf
               <input type="hidden" name="terms" value="{{ $current->termsKey() }}">
-              <div class="form-actions"><button class="btn btn-ghost" type="button" data-modal-close>Cancel</button><button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle"></i>Accept &amp; start contract</button></div>
+              <h3 style="font-size:var(--fs-md)">Undertaking</h3>
+              <p class="help mb-4">{{ $current->undertaking ? "{$f->first_name} signed this undertaking with the bid. Read it and sign it too." : "Both sides sign this undertaking. {$f->first_name} is asked to sign it on the contract page." }}</p>
+              <x-undertaking />
+              <div class="form-actions"><button class="btn btn-ghost" type="button" data-modal-close>Cancel</button><button class="btn btn-primary" type="submit"><i class="bi bi-pen"></i>Sign &amp; start contract</button></div>
             </form>
           </div>
         </div>

@@ -9,6 +9,7 @@ use App\Models\Offer;
 use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\ProposalAttachment;
+use App\Models\Undertaking;
 use App\Models\User;
 use App\Support\Notify;
 use Illuminate\Http\JsonResponse;
@@ -77,14 +78,15 @@ class ProposalController extends Controller
         }
         $data = $request->validated();
 
-        [$old, $proposal] = DB::transaction(function () use ($user, $project, $data) {
+        [$old, $proposal] = DB::transaction(function () use ($user, $project, $data, $request) {
             Project::whereKey($project->id)->lockForUpdate()->first(); // one proposal per freelancer, even with two clicks
             $old = $user->proposals()->where('project_id', $project->id)->first();
             abort_if($old && $old->status !== Proposal::WITHDRAWN, 422, 'You already sent a proposal for this project.');
             $old?->load('attachments')->delete(); // a withdrawn proposal makes room for a new one
 
-            $proposal = $user->proposals()->make(Arr::except($data, ['files', 'payment', 'milestones']) + ['milestones' => ProposalRequest::milestones($data)]);
+            $proposal = $user->proposals()->make(Arr::except($data, ['files', 'payment', 'milestones', ...array_keys(Undertaking::rules())]) + ['milestones' => ProposalRequest::milestones($data)]);
             $proposal->project()->associate($project)->save();
+            $proposal->undertaking()->save(Undertaking::by($user, $request));
             $proposal->attachments()->createMany(array_map(
                 fn (UploadedFile $file) => ProposalAttachment::fromUpload($file, 'proposal-files'), $data['files'] ?? []
             ));
@@ -102,7 +104,7 @@ class ProposalController extends Controller
     public function show(Request $request, int $id): View
     {
         return view('proposals.show', [
-            'proposal' => $request->user()->proposals()->with(['project.client.clientProfile', 'attachments', 'latestOffer.contract'])->findOrFail($id),
+            'proposal' => $request->user()->proposals()->with(['project.client.clientProfile', 'attachments', 'latestOffer.contract', 'undertaking'])->findOrFail($id),
         ]);
     }
 
@@ -125,15 +127,23 @@ class ProposalController extends Controller
             abort(422, $problem);
         }
         $project = $proposal->project;
-        $validator = Validator::make($request->all(), ProposalRequest::termsRules($project), ProposalRequest::termsMessages());
+        $sign = $proposal->undertaking()->doesntExist(); // a bid from before the undertaking existed
+        $validator = Validator::make(
+            $request->all(),
+            ProposalRequest::termsRules($project) + ($sign ? Undertaking::rules() : []),
+            ProposalRequest::termsMessages() + Undertaking::messages(),
+        );
         $validator->after(fn ($v) => ProposalRequest::checkMilestones($v, $request->all(), $project));
         $data = $validator->validate();
 
         // Locked, because the client may be accepting the old terms at this moment
-        $changed = DB::transaction(function () use ($proposal, $data) {
+        $changed = DB::transaction(function () use ($proposal, $data, $sign, $user, $request) {
             Proposal::whereKey($proposal->id)->lockForUpdate()->first();
             if ($problem = $this->cannotChange($proposal->refresh()->load('project.client'))) {
                 abort(422, $problem);
+            }
+            if ($sign && $proposal->undertaking()->doesntExist()) {
+                $proposal->undertaking()->save(Undertaking::by($user, $request));
             }
             $before = $proposal->termsKey();
             $proposal->fill(Arr::only($data, ['amount', 'currency', 'duration', 'start_date']) + ['milestones' => ProposalRequest::milestones($data)]);

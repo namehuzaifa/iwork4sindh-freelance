@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Auth\SignupController;
+use App\Http\Middleware\AnswerKeptForm;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureAdminIsActive;
 use App\Http\Middleware\EnsureRole;
@@ -20,11 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
     // Live chat: /broadcasting/auth lets a signed-in person listen to their own Pusher channel (routes/channels.php)
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth', 'throttle:120,10,broadcast']])
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [EnsureAccountIsActive::class, SecurityHeaders::class]);
+        $middleware->web(append: [EnsureAccountIsActive::class, SecurityHeaders::class, AnswerKeptForm::class]);
         $middleware->authenticateSessions(); // a changed password logs out every other browser
         $middleware->alias(['role' => EnsureRole::class, 'admin.active' => EnsureAdminIsActive::class]);
         $middleware->redirectGuestsTo(fn (Request $request) => route($request->is('admin', 'admin/*') ? 'admin.login' : 'login'));
-        $middleware->redirectUsersTo(fn (Request $request) => route($request->is('admin', 'admin/*') ? 'admin.dashboard' : 'dashboard'));
+        $middleware->redirectUsersTo(fn (Request $request) => $request->is('admin', 'admin/*') ? route('admin.dashboard') : SignupController::insteadFor($request));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

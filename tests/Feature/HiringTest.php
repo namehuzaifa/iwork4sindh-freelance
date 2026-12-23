@@ -19,7 +19,7 @@ class HiringTest extends TestCase
     /** What the "Accept bid" button sends: the terms the client has on the page. */
     private function accept(Proposal $proposal)
     {
-        return $this->post("/proposals/{$proposal->id}/accept", ['terms' => $proposal->fresh()->termsKey()]);
+        return $this->post("/proposals/{$proposal->id}/accept", ['terms' => $proposal->fresh()->termsKey()] + self::SIGNED);
     }
 
     /** An offer from before bids were accepted directly. */
@@ -107,7 +107,7 @@ class HiringTest extends TestCase
         [$project, $freelancer] = [$proposal->project, $proposal->freelancer];
         $old = $proposal->fresh()->termsKey();
         $terms = ['amount' => '36000', 'currency' => 'PKR', 'duration' => '1_to_2_weeks', 'start_date' => today()->addDay()->toDateString(), 'payment' => 'milestones',
-            'milestones' => [['title' => 'Design', 'amount' => '16000', 'due_on' => ''], ['title' => 'Build', 'amount' => '20000', 'due_on' => '']]];
+            'milestones' => [['title' => 'Design', 'amount' => '16000', 'due_on' => ''], ['title' => 'Build', 'amount' => '20000', 'due_on' => '']]] + self::SIGNED;
 
         $this->browser($freelancer)->get("/proposals/{$proposal->id}")->assertSee('Change terms');
         $this->get("/proposals/{$proposal->id}/edit")->assertOk()->assertDontSee('name="cover_letter"', false);
@@ -119,8 +119,8 @@ class HiringTest extends TestCase
         $this->assertSame(1, $project->client->notifications()->count(), 'Saving the same terms tells nobody');
 
         // The client still had the old terms on the page: nothing is accepted unseen
-        $this->browser($project->client)->post("/proposals/{$proposal->id}/accept", ['terms' => $old])->assertSessionHas('error');
-        $this->post("/proposals/{$proposal->id}/accept")->assertSessionHas('error');
+        $this->browser($project->client)->post("/proposals/{$proposal->id}/accept", ['terms' => $old] + self::SIGNED)->assertSessionHas('error');
+        $this->post("/proposals/{$proposal->id}/accept", self::SIGNED)->assertSessionHas('error');
         $this->assertSame(0, Contract::count());
         $this->accept($proposal)->assertRedirect(route('contracts.show', Contract::sole()));
         $this->assertSame(36000.0, Contract::sole()->amount);

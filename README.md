@@ -40,6 +40,7 @@ Create an empty database called `iwork4sindh_freelance_test`, then run `php arti
 | Path | What |
 |---|---|
 | `routes/web.php`, `routes/admin.php` | Website and admin panel addresses |
+| `config/undertaking.php` | The undertaking both sides sign, by version and language |
 | `config/marketplace.php` | Lists and limits (experience levels, currencies, exchange rates, upload counts, code expiry) |
 | `app/Services` | Sign-up codes, Google check, image storage, profile strength, project and talent search |
 | `app/Support` | Validation shared between forms (`ProfileRules`, `FileRules` for attachments), `Notify` (who is told about what) and small helpers for money, months and phone numbers |
@@ -71,6 +72,8 @@ The admin panel has a screen for each part of the site: users, projects, contrac
 Freelancers choose who can see their profile (`visibility`: everyone, signed-in users only, or only the clients they work with or sent a bid to). The introduction video is a YouTube link, not an upload. A portfolio project has its own page and its own editor (`public/assets/js/portfolio.js`): details, preview, thumbnail; the server cuts the thumbnail (`ImageStore::thumbnail()`). Linked accounts are only links the freelancer typed: the site does not check them, and says so.
 
 A project with a hired freelancer is open only to its client and that freelancer (`Project::isVisibleTo()`). Everyone else is sent to Find Work.
+
+**Undertaking.** The freelancer signs the "Freelancing User Undertaking" with a bid, the client when accepting it; contracts from before it existed ask each side to sign. The text (English, Urdu, Sindhi) is in `config/undertaking.php`. Never edit a version that people have signed: add a new one and set `current`. The form is `<x-undertaking>`, a signature is drawn (saved as the lines of an SVG path) or typed, and the date is the server's. Both sides and admins can open it as one A4 page to print or save as PDF; a signature is never shown to anyone else.
 
 The platform does not handle payments: a bid and its contract only record the agreed amount, and "earnings" on the freelancer dashboard are the milestones clients approved.
 

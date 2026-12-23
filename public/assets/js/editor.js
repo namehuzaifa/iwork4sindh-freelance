@@ -93,8 +93,8 @@
     if (textarea.placeholder) area.dataset.placeholder = textarea.placeholder;
     area.style.minHeight = `${Math.max(3, Number(textarea.getAttribute('rows')) || 4) * 1.7 + 1.5}em`;
     area.innerHTML = toHtml(textarea.value) || '<p><br></p>';
-    const required = textarea.required;
-    textarea.required = false; // a hidden field cannot be focused, so the browser could not show its own message
+    if (textarea.required) textarea.dataset.required = ''; // a hidden field is not checked by the browser: app.js shows the message
+    textarea.required = false;
     textarea.hidden = true;
     textarea.after(box);
     textarea.editor = area;
@@ -205,15 +205,7 @@
     label?.addEventListener('click', (e) => { e.preventDefault(); area.focus(); });
 
     const form = textarea.form;
-    form?.addEventListener('submit', (e) => {
-      sync(false);
-      if (required && !textarea.value) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        area.focus();
-        FL.toast?.(`Please fill in ${label ? label.textContent.replace('*', '').trim().toLowerCase() : 'this field'}.`, 'error');
-      }
-    }, true);
+    form?.addEventListener('submit', () => sync(false), true);
     form?.addEventListener('reset', () => setTimeout(() => { area.innerHTML = toHtml(textarea.defaultValue) || '<p><br></p>'; sync(false); }));
     sync(false);
   };

@@ -42,6 +42,7 @@ Route::middleware(['auth:admin', 'admin.active'])->group(function () {
 
     Route::get('/contracts', [ContractController::class, 'index'])->name('contracts.index');
     Route::get('/contracts/{contract}', [ContractController::class, 'show'])->name('contracts.show');
+    Route::get('/contracts/{contract}/undertaking', [ContractController::class, 'undertaking'])->name('contracts.undertaking');
     Route::get('/contracts/{contract}/messages', [ContractController::class, 'messages'])->middleware('admin.active:super')->name('contracts.messages');
     Route::post('/contracts/{contract}/cancel', [ContractController::class, 'cancel'])->name('contracts.cancel');
 

@@ -56,7 +56,7 @@
 <div class="modal" id="editModal" hidden role="dialog" aria-modal="true" aria-labelledby="editTitle">
   <div class="modal__box"><button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
     <h2 id="editTitle"></h2>
-    <form class="form-stack" id="editForm" novalidate>
+    <form class="form-stack" id="editForm" novalidate onsubmit="return false">
       <div id="editBody" class="form-stack"></div>
       <p class="help text-danger mb-0" id="editError" role="alert"></p>
       <div class="form-actions"><button class="btn btn-ghost" type="button" data-modal-close>Cancel</button><button class="btn btn-primary" type="submit">Save</button></div>

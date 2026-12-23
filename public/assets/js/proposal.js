@@ -44,7 +44,7 @@
     list.innerHTML = milestones.map((m, i) => `
       <div class="form-grid ms-row">
         <div class="field"><label class="label" for="msT${i}">Milestone ${i + 1}</label><input class="input ms-title" id="msT${i}" maxlength="120" placeholder="${i === 0 ? 'e.g. Design and first draft' : 'e.g. Final version and handover'}" value="${FL.esc(m.title)}"></div>
-        <div class="field"><label class="label" for="msA${i}">Amount (${currency}) &amp; due date</label>
+        <div class="field"><label class="label" for="msA${i}">Amount (${currency}) &amp; due date <span class="help">(date is optional)</span></label>
           <div class="row"><input class="input ms-amt" id="msA${i}" type="number" min="0.01" step="any" inputmode="decimal" value="${m.amount || ''}" style="max-width:140px"><input class="input ms-due" type="date" min="${FL.esc(start)}" value="${FL.esc(m.due_on)}" aria-label="Due date of milestone ${i + 1} (optional)">
           ${milestones.length > 1 ? `<button class="btn btn-ghost btn-icon btn-sm" type="button" data-rm="${i}" aria-label="Remove milestone ${i + 1}"><i class="bi bi-trash3"></i></button>` : ''}</div></div>
       </div>`).join('');

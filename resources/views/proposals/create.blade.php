@@ -28,7 +28,7 @@
       @if ($invitation)<x-note icon="bi-envelope-paper"><strong>{{ $project->client->display_name }} invited you to this project.</strong>@if ($invitation->message)<x-rich class="mt-2" :value="$invitation->message" />@endif</x-note>@endif
       <div class="fl-page-head"><div><h1>Submit a proposal</h1><p>Tell the client why you’re the right person for this project.</p></div></div>
     @endif
-    <form id="proposalForm" action="{{ $editing ? route('proposals.update', $proposal->id) : route('proposals.store', $project) }}" data-method="{{ $editing ? 'PUT' : 'POST' }}" novalidate>
+    <form id="proposalForm" action="{{ $editing ? route('proposals.update', $proposal->id) : route('proposals.store', $project) }}" data-method="{{ $editing ? 'PUT' : 'POST' }}" novalidate onsubmit="return false">
       <div class="card form-section">
         <div class="form-section__head"><span class="icon-box"><i class="bi bi-briefcase"></i></span><div><h2 class="break-anywhere"><a href="{{ route('projects.show', $project) }}">{{ $project->title }}</a></h2><p>{{ $project->type_label }}: <b class="fl-amount">{{ $project->budget_label }}</b> · {{ $project->level_label }} · {{ $project->duration_label }}@if ($hourly) · {{ $project->commitment_label }}@endif</p></div></div>
         @unless ($editing)<p class="text-muted mb-0">{{ \App\Support\RichText::excerpt($project->description, 400) }}</p>@endunless
@@ -83,6 +83,12 @@
           <x-file-box id="prop" note="Only the client can download them." />
         </div>
       @endunless
+      @if (! $editing || ! $proposal->undertaking)
+        <div class="card form-section">
+          <div class="form-section__head"><span class="icon-box icon-box--green"><i class="bi bi-pen"></i></span><div><h2>Undertaking</h2><p>Read it, tick the box and sign. The client signs the same undertaking when accepting your bid.</p></div></div>
+          <x-undertaking />
+        </div>
+      @endif
       <p class="help text-danger mt-4" id="propError" role="alert"></p>
       <div class="form-actions"><a class="btn btn-ghost" href="{{ $editing ? route('proposals.show', $proposal->id) : route('projects.show', $project) }}">Cancel</a><button class="btn btn-primary btn-lg" type="submit" id="propSubmit"><i class="bi {{ $editing ? 'bi-check2' : 'bi-send' }}"></i>{{ $editing ? 'Save new terms' : 'Submit proposal' }}</button></div>
     </form>

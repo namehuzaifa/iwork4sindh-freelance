@@ -92,7 +92,7 @@ class MessageTest extends TestCase
         $this->getJson("/messages/{$chat->id}/updates")->assertJsonPath('open', false)->assertJsonPath('deletes', false);
 
         // Accepting the bid opens the same chat, for files too
-        $this->browser($client)->post("/proposals/{$proposal->id}/accept", ['terms' => $proposal->fresh()->termsKey()]);
+        $this->browser($client)->post("/proposals/{$proposal->id}/accept", ['terms' => $proposal->fresh()->termsKey()] + self::SIGNED);
         $contract = Contract::sole();
         $this->assertSame([1, $contract->id], [Conversation::count(), $chat->fresh()->contract_id]);
         $this->browser($freelancer)->postJson("/messages/{$chat->id}", ['body' => 'Can we start next week?'])->assertOk();

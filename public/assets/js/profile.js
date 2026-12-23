@@ -8,7 +8,12 @@
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const esc = FL.esc;
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Karachi';
+  /* Online hours: the zone they were saved in, else the one of the person's country and city, else the browser's */
+  const zoneSelect = (profile) => {
+    const zones = [...new Set([profile.schedule?.timezone, profile.timeZone || P.timeZone, Intl.DateTimeFormat().resolvedOptions().timeZone].filter(Boolean))];
+    const clock = (zone) => { try { return `, now ${new Date().toLocaleTimeString('en-US', { timeZone: zone, hour: 'numeric', minute: '2-digit' })}`; } catch (e) { return ''; } };
+    return options((zones.length ? zones : ['Asia/Karachi']).map(z => [z, z.replace(/_/g, ' ') + clock(z)]), zones[0]);
+  };
   const options = (pairs, selected) => pairs.map(([value, label]) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`).join('');
 
   /* ---------- Field builders ----------
@@ -39,8 +44,8 @@
     ${field('To', 'ended_on', item.to, monthAttrs + (item.current ? ' disabled' : ''))}
     <label class="check span-2"><input type="checkbox" data-f="is_current"${item.current ? ' checked' : ''}> I currently work here</label>
     ${textBox('Description <span class="help">(optional)</span>', 'description', item.description, 2000, 'What did you do, and what did you achieve?')}</div>`;
-  const educationFields = (item = {}) => `<div class="form-grid" data-fields>
-    ${field('School / University' + required, 'school', item.school, 'maxlength="160" placeholder="e.g. Mehran UET, Jamshoro"', 'span-2')}
+  const educationFields = (item = {}, optional = false) => `<div class="form-grid" data-fields>
+    ${field('School / University' + (optional ? '' : required), 'school', item.school, 'maxlength="160" placeholder="e.g. Mehran UET, Jamshoro"', 'span-2')}
     ${select('From', 'start_year', years(thisYear), String(item.from || ''))}
     ${select('To, or expected graduation year', 'year', years(thisYear + 10), String(item.to || ''))}
     ${field('Degree', 'degree', item.degree, 'maxlength="160" list="degreeList" autocomplete="off" placeholder="e.g. Bachelor of Science (BS)"')}
@@ -79,7 +84,7 @@
       <div class="field mt-6"><span class="label">Typical online hours (optional)</span><p class="help">Choose when you’re usually available online. The green dot only shows while you’re using the website.</p>
         <div class="fl-schedule__days">${[[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']].map(([value, label]) => `<label class="check"><input type="checkbox" data-day value="${value}"${days.includes(value) ? ' checked' : ''}>${label}</label>`).join('')}</div>
         <div class="form-grid mt-4"><div class="field"><label class="label" for="rStart">Usually online from</label><input class="input" type="time" id="rStart" value="${esc(schedule.start)}"></div><div class="field"><label class="label" for="rEnd">Usually online until</label><input class="input" type="time" id="rEnd" value="${esc(schedule.end)}"></div></div>
-        <span class="help">Times are in your time zone: ${esc(timeZone)}.</span></div>`;
+        <div class="field mt-4"><label class="label" for="rZone">Time zone of these hours</label><select class="select" id="rZone">${zoneSelect(profile)}</select></div></div>`;
   };
   const tomorrow = () => { const d = new Date(Date.now() + 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   const wireRate = () => {
@@ -95,7 +100,7 @@
     availability: $('#rAvailability').value,
     away_until: $('#rAvailability').value === 'unavailable' ? $('#rAway').value : '',
     show_online: $('#rShowOnline').checked ? 1 : 0,
-    schedule: { days: $$('[data-day]:checked').map(d => d.value), start: $('#rStart').value, end: $('#rEnd').value, timezone: timeZone },
+    schedule: { days: $$('[data-day]:checked').map(d => d.value), start: $('#rStart').value, end: $('#rEnd').value, timezone: $('#rZone').value },
   });
   const rateError = () => {
     const { hourly_rate: rate, schedule: s } = readRate();
@@ -120,7 +125,7 @@
 
     const rows = {
       experiences: [experienceFields, 'Remove this role'],
-      educations: [educationFields, 'Remove this qualification'],
+      educations: [() => educationFields({}, true), 'Remove this qualification'], // the whole step can be skipped
       languages: [languageFields, 'Remove this language'],
     };
     const list = (type) => $(`[data-rows="${type}"]`);

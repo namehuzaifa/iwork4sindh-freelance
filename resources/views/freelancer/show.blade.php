@@ -28,7 +28,7 @@
           @if ($own)
             <a class="btn btn-primary" href="{{ route('freelancer.profile.edit') }}"><i class="bi bi-pencil"></i>Edit profile</a>
           @elseif (! $me)
-            <a class="btn btn-primary" href="{{ route('signup', ['role' => 'client']) }}">Sign up to hire</a>
+            <a class="btn btn-primary" href="{{ route('signup', ['role' => 'client']) }}"><i class="bi bi-send"></i>Invite to project</a>
           @elseif ($me->isClient())
             @php $saved = $me->hasSavedFreelancer($user); @endphp
             <button @class(['fl-like', 'is-on' => $saved]) type="button" data-save="{{ route('talent.save', $user->slug) }}" data-save-kind="freelancer" aria-pressed="{{ $saved ? 'true' : 'false' }}" aria-label="{{ $saved ? 'Remove from saved' : 'Save' }} {{ $user->full_name }}"><i class="bi {{ $saved ? 'bi-heart-fill' : 'bi-heart' }}"></i></button>

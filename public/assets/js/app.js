@@ -26,22 +26,23 @@ window.FL = window.FL || {};
       document.body.appendChild(toast);
     }
     toast.innerHTML = `<i class="bi ${type === 'ok' ? 'bi-check-circle-fill' : 'bi-exclamation-circle-fill'}"></i>${FL.esc(message)}`;
+    toast.classList.toggle('is-error', type !== 'ok');
     toast.classList.add('is-on');
     clearTimeout(toast.timer);
-    toast.timer = setTimeout(() => toast.classList.remove('is-on'), 3000);
+    toast.timer = setTimeout(() => toast.classList.remove('is-on'), type === 'ok' ? 3000 : 6000);
   };
 
   /* ---------- Server calls ----------
      Resolves with the JSON answer. Throws an Error whose message is ready to show;
      error.fields holds the validation messages by field name. */
-  FL.request = async (method, url, data = null) => {
+  FL.request = async (method, url, data = null, headers = {}) => {
     const body = data instanceof FormData ? data : FL.formData(data || {});
     if (method !== 'POST') body.append('_method', method);
     let response;
     try {
       response = await fetch(url, {
         method: 'POST', body, credentials: 'same-origin',
-        headers: { Accept: 'application/json', 'X-CSRF-TOKEN': APP.csrf, 'X-Requested-With': 'XMLHttpRequest' },
+        headers: { Accept: 'application/json', 'X-CSRF-TOKEN': APP.csrf, 'X-Requested-With': 'XMLHttpRequest', ...headers },
       });
     } catch (e) {
       throw new Error('No connection to the server. Please check your internet and try again.');
@@ -132,7 +133,7 @@ window.FL = window.FL || {};
     const other = $(`input[data-city-other="${country.id}"]`, root);
     const value = $(`input[data-city-value="${country.id}"]`, root);
     if (!select) return;
-    const showOther = (on) => { other.hidden = !on; };
+    const showOther = (on) => { other.hidden = !on; other.required = on && select.required; };
     const fill = async () => {
       const code = country.value;
       if (!code) {
@@ -279,7 +280,9 @@ window.FL = window.FL || {};
         const response = await fetch(url, { signal: request.signal, headers: { Accept: 'text/html' } });
         if (!response.ok) throw new Error(`Search failed (${response.status})`);
         const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const focused = list.contains(document.activeElement) ? document.activeElement.id : ''; // e.g. the sort order
         list.innerHTML = page.getElementById(target).innerHTML;
+        if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
         $$('[data-live-part][id]', form).forEach(part => part.replaceWith(page.getElementById(part.id) || part)); // e.g. the number of filters in use
         history.replaceState(null, '', url);
       } catch (error) {
@@ -396,9 +399,99 @@ window.FL = window.FL || {};
     toggle.innerHTML = `<i class="bi ${show ? 'bi-eye-slash' : 'bi-eye'}"></i>`;
     toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   });
+  /* ---------- Messages under the fields ----------
+     Used instead of the browser's own bubbles, which show one field at a time and go away: for empty and wrong fields,
+     and for the server's answers to <form data-keep>. data-required marks inputs the browser cannot check itself
+     (text editors, star ratings, signatures) or does not (forms with novalidate); its value can hold the message. */
+  let messageId = 0;
+  const boxOf = (el) => el.closest('.field') || el.closest('.check') || el.parentElement;
+  const nameOf = (el) => {
+    const label = el.labels?.[0]?.cloneNode(true);
+    label?.querySelectorAll('.req, .help').forEach(part => part.remove());
+    return el.dataset.name || label?.textContent.trim() || el.getAttribute('aria-label') || 'This field';
+  };
+  const missing = (el) => el.dataset.required || (el.type === 'checkbox' ? 'Please tick this box to continue.' : el.type === 'radio' ? 'Please choose one of these.' : `${nameOf(el)} is required.`);
+  const problemWith = (el) => {
+    const v = el.validity;
+    if (v.valueMissing) return missing(el);
+    if (v.typeMismatch && el.type === 'email') return 'Please enter a full email address, for example name@example.com.';
+    if (v.typeMismatch && el.type === 'url') return 'Please enter a full address that starts with https://';
+    if (v.tooShort) return `Please use at least ${el.minLength} characters.`;
+    return el.validationMessage;
+  };
+  FL.clearError = (el) => {
+    const box = boxOf(el);
+    (box.matches('.check') ? [box.nextElementSibling] : $$('[role=alert]', box)).forEach(note => { if (note?.matches('span.text-danger[role=alert]:not([data-file-error])')) note.remove(); });
+    $$('[aria-invalid]', box).forEach(input => { input.removeAttribute('aria-invalid'); input.removeAttribute('aria-describedby'); });
+  };
+  FL.setError = (el, message) => {
+    FL.clearError(el);
+    const box = boxOf(el), note = document.createElement('span');
+    note.className = 'help text-danger';
+    note.id = `fieldError${++messageId}`;
+    note.setAttribute('role', 'alert');
+    note.textContent = message;
+    if (box.matches('.check')) box.after(note); else box.append(note);
+    el.setAttribute('aria-invalid', 'true');
+    el.setAttribute('aria-describedby', note.id);
+  };
+  /* errors: [[input, message], …]. Shows them all and goes to the first one. */
+  FL.showErrors = (errors) => {
+    errors.sort(([a], [b]) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    errors.forEach(([el, message]) => FL.setError(el, message));
+    const first = errors.find(([el]) => boxOf(el).offsetParent);
+    if (!first) { FL.toast(errors[0][1], 'error'); return; } // in a part of the form that is not open
+    const [el] = first;
+    (el.editor || (el.type === 'hidden' ? $('button, select, input:not([type=hidden])', boxOf(el)) : el))?.focus({ preventScroll: true });
+    boxOf(el).scrollIntoView({ block: 'center', behavior: 'smooth' });
+  };
+  const emptyOnes = (form) => $$('[data-required]', form).filter(el => (el.type === 'checkbox' ? !el.checked : !el.value.trim()));
+  let invalid = [];
+  document.addEventListener('invalid', (e) => {
+    e.preventDefault(); // no browser bubble
+    invalid.push(e.target);
+    if (invalid.length > 1) return; // the browser reports every field, one after another
+    setTimeout(() => {
+      const list = [...new Set([...invalid, ...(invalid[0].form ? emptyOnes(invalid[0].form) : [])])];
+      invalid = [];
+      FL.showErrors(list.map(el => [el, el.validity.valid || el.type === 'hidden' ? missing(el) : problemWith(el)]));
+    }, 0);
+  }, true);
+  document.addEventListener('submit', (e) => {
+    const empty = emptyOnes(e.target);
+    if (!empty.length) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    FL.showErrors(empty.map(el => [el, missing(el)]));
+  }, true);
+  ['input', 'change'].forEach(name => document.addEventListener(name, (e) => { if (e.target.closest?.('.field, .check')) FL.clearError(e.target); }));
+
+  /* <form data-keep> is sent in the background: a mistake does not reload the page, so passwords and chosen files stay.
+     App\Http\Middleware\AnswerKeptForm answers with the page to open next. */
+  const sendKept = async (form) => {
+    const buttons = $$('button[type=submit]', form);
+    $('[data-form-error]', form)?.remove();
+    buttons.forEach(b => { b.disabled = true; });
+    try {
+      const { redirect } = await FL.request('POST', form.action, new FormData(form), { 'X-Keep-Form': '1' });
+      const to = new URL(redirect, location.href);
+      location.href = to.href;
+      if (to.hash && to.pathname + to.search === location.pathname + location.search) location.reload(); // only the #part changed
+    } catch (error) {
+      setTimeout(() => buttons.forEach(b => { b.disabled = false; }), 0);
+      const found = Object.entries(error.fields || {}).map(([key, messages]) => {
+        const name = key.split('.')[0];
+        return [$(`[name="${name}"], [name="${name}[]"]`, form), messages[0]];
+      }).filter(([el]) => el);
+      if (found.length) { FL.showErrors(found); return; }
+      const last = buttons[buttons.length - 1];
+      (last.closest('.form-actions') || last).insertAdjacentHTML('beforebegin', `<p class="help text-danger" role="alert" data-form-error>${FL.esc(error.message)}</p>`);
+    }
+  };
   document.addEventListener('submit', (e) => {
     const form = e.target;
     if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) { e.preventDefault(); return; }
+    if (form.dataset.keep !== undefined && !e.defaultPrevented) { e.preventDefault(); sendKept(form); return; }
     // Stop double submits. Forms handled by a script re-enable their own button.
     if (form.dataset.once !== undefined) setTimeout(() => $$('button[type=submit]', form).forEach(b => { b.disabled = true; }), 0);
   });
@@ -410,6 +503,7 @@ window.FL = window.FL || {};
     if (!star) return;
     const group = star.closest('[data-rating]'), value = Number(star.dataset.r);
     $('input', group).value = value;
+    $('input', group).dispatchEvent(new Event('change', { bubbles: true }));
     $$('[data-r]', group).forEach(b => {
       b.classList.toggle('is-on', Number(b.dataset.r) <= value);
       b.setAttribute('aria-checked', String(Number(b.dataset.r) === value));

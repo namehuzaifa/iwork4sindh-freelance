@@ -15,6 +15,7 @@
     <p class="text-muted mb-0">One payment of <b class="fl-amount">{{ $proposal->amount_label }}</b> when the project is done.</p>
   @endif
 @endif
+@if ($proposal->undertaking)<p class="help mt-4 mb-0"><i class="bi bi-patch-check text-green"></i> Undertaking signed by the freelancer on {{ $proposal->undertaking->signed_at->format('j M Y') }}</p>@endif
 <h3 class="mt-8" style="font-size:var(--fs-md)">Cover letter</h3>
 <x-rich class="rich--muted" :value="$proposal->cover_letter" />
 @if ($project->screening_question)

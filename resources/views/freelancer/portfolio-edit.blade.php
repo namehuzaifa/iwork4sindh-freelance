@@ -9,7 +9,7 @@
       <a class="btn btn-ghost btn-sm" href="{{ route('freelancer.profile.edit') }}#sec-portfolio"><i class="bi bi-x-lg"></i>Close</a>
     </div>
     <ol class="fl-pf__steps" id="pfSteps">@foreach (['Details', 'Preview', 'Thumbnail'] as $label)<li><span>{{ $loop->iteration }}</span>{{ $label }}</li>@endforeach</ol>
-    <form id="pfForm" novalidate>
+    <form id="pfForm" novalidate onsubmit="return false">
       <div class="fl-pf__details" data-pf-step="1">
         <div class="card form-stack">
           <div class="field"><label class="label" for="pfTitle">Project title <span class="req">*</span></label><input class="input" id="pfTitle" maxlength="120" value="{{ $item->title }}" placeholder="e.g. Online shop for handmade Ajrak"></div>

@@ -41,7 +41,7 @@ class ContractReportController extends Controller
         ], [
             'reason.*' => 'Please choose what the problem is.',
             'details.required' => 'Please describe what happened.',
-            'files.required' => 'Please attach proof, for example screenshots of the chat or the agreed work.',
+            'files.required' => 'Please attach proof, for example a screenshot of the chat. If they stopped answering, a screenshot of your unanswered messages is enough.',
             ...FileRules::messages(),
         ]);
         $validator->after(fn ($v) => FileRules::check($v, (array) $request->file('files', [])));

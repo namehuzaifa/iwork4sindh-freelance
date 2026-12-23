@@ -99,6 +99,7 @@ class Offer extends Model
         $this->forceFill(['status' => self::ACCEPTED, 'responded_at' => now()])->save();
         $project->closePendingOffers(); // offers to other freelancers
         $this->proposal?->forceFill(['status' => Proposal::HIRED])->save();
+        $this->proposal?->undertaking()->update(['contract_id' => $contract->id]); // the freelancer signed it with the bid
         $project->forceFill(['status' => Project::HIRED])->save();
         if ($hiredBy) {
             $contract->record('hired', $hiredBy);

@@ -33,6 +33,11 @@
       </dl>
     </div>
 
+    <div class="card">
+      <div class="row-between mb-6"><h2 class="card-title mb-0">Undertaking</h2><a class="btn btn-outline btn-sm" href="{{ route('admin.contracts.undertaking', $contract) }}"><i class="bi bi-printer"></i>Open &amp; print</a></div>
+      @include('undertakings._signed', ['details' => true])
+    </div>
+
     @if ($contract->milestones->isNotEmpty())
       <div class="card card--flush"><div class="card__head"><h2>Milestones</h2></div>
         <div class="table-wrap"><table class="table">

@@ -25,5 +25,5 @@
 @elseif ($me)
   <div class="card"><h2 class="card-title">Looking for someone?</h2><p class="text-muted">Post your project and freelancers send you their bids. You accept the one you like.</p><a class="btn btn-primary btn-block" href="{{ route('post-project') }}"><i class="bi bi-plus-lg"></i>Post a project</a><a class="btn btn-ghost btn-block mt-2" href="{{ route('find-talent') }}">Find talent</a></div>
 @else
-  <div class="card"><h2 class="card-title">Work with clients worldwide</h2><p class="text-muted">Create a free profile to send bids, chat with clients and build your reviews.</p><a class="btn btn-primary btn-block" href="{{ route('signup', ['role' => 'freelancer']) }}">Sign up as a freelancer</a><a class="btn btn-ghost btn-block mt-2" href="{{ route('login') }}">Log in</a></div>
+  <div class="card"><h2 class="card-title">Work with clients worldwide</h2><p class="text-muted">Create a free profile to send bids, chat with clients and build your reviews.</p><a class="btn btn-outline btn-block" href="{{ route('signup', ['role' => 'freelancer']) }}">Create a free profile</a></div>
 @endif

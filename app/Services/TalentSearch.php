@@ -2,12 +2,15 @@
 
 namespace App\Services;
 
+use App\Models\Country;
 use App\Models\FreelancerProfile;
 use App\Models\User;
+use App\Support\ActiveFilters;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 
 /** Search, filters and order of "Find Talent". */
 class TalentSearch
@@ -57,6 +60,18 @@ class TalentSearch
         $query->when($filters['rate'], fn ($q, $bands) => $this->whereRate($q, $bands));
 
         return $this->order($query, $filters['sort']);
+    }
+
+    /** The filters in use, for the buttons above the list. */
+    public function active(array $filters, Collection $categories, Collection $countries): array
+    {
+        return ActiveFilters::list('find-talent', $filters, [
+            'cat' => fn ($value) => $categories->firstWhere('slug', $value)?->name,
+            'country' => fn ($value) => $countries[$value] ?? Country::nameFor($value),
+            'rate' => fn ($value) => Money::band(config("marketplace.rate_bands.{$value}"), per: '/hr'),
+            'level' => fn ($value) => config("marketplace.levels.{$value}"),
+            'available' => fn () => 'Available now',
+        ]);
     }
 
     private function order(Builder $query, string $sort): Builder

@@ -68,7 +68,7 @@
             </div>
           </div>
           @if ($open)
-          <form class="fl-chat__compose" id="compose">
+          <form class="fl-chat__compose" id="compose" onsubmit="return false">
             @if ($contract?->isActive())
               <label class="btn btn-ghost btn-icon" title="Attach a file" aria-label="Attach a file"><i class="bi bi-paperclip"></i><input type="file" class="sr-only" name="file" id="msgFile" accept="{{ collect(App\Models\ContractFile::EXTENSIONS)->map(fn ($e) => '.'.$e)->implode(',') }}"></label>
             @endif

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Country;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\ActiveFilters;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -72,39 +73,14 @@ class ProjectSearch
         return $query;
     }
 
-    /**
-     * The filters in use, for the buttons above the list: each one's words and the address of the list without it.
-     *
-     * @return array<int, array{label: string, url: string}>
-     */
+    /** The filters in use, for the buttons above the list. */
     public function active(array $filters, Collection $categories, Collection $countries): array
     {
-        $words = [
+        return ActiveFilters::list('find-work', $filters, [
             'cat' => fn ($value) => $categories->firstWhere('slug', $value)?->name,
             'country' => fn ($value) => $countries[$value] ?? Country::nameFor($value),
-            'budget' => fn ($value) => self::budgetLabel($value),
-        ] + array_map(fn ($choice) => fn ($value) => config("marketplace.{$choice[1]}.{$value}"), self::CHOICES);
-
-        $active = [];
-        foreach (array_intersect_key($words, $filters) as $key => $label) {
-            foreach (array_filter(Arr::wrap($filters[$key]), 'strlen') as $value) {
-                $rest = is_array($filters[$key]) ? array_values(array_diff($filters[$key], [$value])) : null;
-                $active[] = ['label' => $label($value) ?: $value, 'url' => route('find-work', array_filter([$key => $rest] + Arr::except(request()->query(), 'page')))];
-            }
-        }
-
-        return $active;
-    }
-
-    public static function budgetLabel(string $band): string
-    {
-        [$from, $to] = config("marketplace.budget_bands.{$band}");
-
-        return match (true) {
-            ! $from => 'Under $'.number_format($to),
-            ! $to => '$'.number_format($from).' and above',
-            default => '$'.number_format($from).' – $'.number_format($to),
-        };
+            'budget' => fn ($value) => Money::band(config("marketplace.budget_bands.{$value}")),
+        ] + array_map(fn ($choice) => fn ($value) => config("marketplace.{$choice[1]}.{$value}"), self::CHOICES));
     }
 
     /**

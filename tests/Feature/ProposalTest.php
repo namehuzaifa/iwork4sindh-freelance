@@ -14,7 +14,7 @@ class ProposalTest extends TestCase
 {
     private function form(array $changes = []): array
     {
-        return $changes + [
+        return $changes + self::SIGNED + [
             'amount' => '45000', 'currency' => 'PKR', 'duration' => '1_to_2_weeks', 'start_date' => today()->addDay()->toDateString(),
             'cover_letter' => str_repeat('I built three shops like this one. ', 3), 'screening_answer' => 'https://example.com/shop',
         ];

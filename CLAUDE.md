@@ -10,6 +10,8 @@ Laravel 13, MySQL, Blade, plain CSS and JavaScript. Read `README.md` for setup, 
 - Profile items are always looked up through their owner, never by id alone. Proposals, offers and contracts likewise: through the signed-in user who sent, received or owns them.
 - Give every `throttle:` its own name, e.g. `throttle:10,10,contact`. Without one Laravel counts all forms together.
 - In Blade, put an array in a `@php` variable before `@json($var)`: commas inside `@json([...])` break the page.
+- Forms that a script sends (`<form>` without `method`) need `onsubmit="return false"`, or a click before the script loads reloads the page and loses the text. Normal forms with passwords or files get `data-keep`: sent in the background, mistakes appear under the fields.
+- The undertaking text is in `config/undertaking.php`. Never edit a signed version; add a new one.
 - Tell people about events through `App\Support\Notify`, never `notify()` directly: it saves the notice on the site, emails only when the person's settings allow, and never lets a failed email stop the action.
 - Do not set `$model->timestamps = false` to keep `updated_at`: it also stops `created_at` and `updated_at` being read as dates. Use a query `update()` instead.
 - Before finishing: `php artisan test` and `vendor/bin/pint`.

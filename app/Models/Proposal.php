@@ -53,6 +53,12 @@ class Proposal extends Model
         return $this->hasMany(ProposalAttachment::class)->orderBy('id');
     }
 
+    /** Signed by the freelancer with the bid; bids from before December 2026 may not have one. */
+    public function undertaking(): HasOne
+    {
+        return $this->hasOne(Undertaking::class);
+    }
+
     public function offers(): HasMany
     {
         return $this->hasMany(Offer::class);

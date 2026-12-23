@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Conversation;
 use App\Models\Project;
 use App\Models\Proposal;
+use App\Models\Undertaking;
 use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,19 +46,20 @@ class ProjectProposalController extends Controller
                 'archived' => $received()->whereNotNull('archived_at')->count(),
             ],
             'proposals' => $proposals,
-            'current' => $current?->load(['attachments', 'freelancer.freelancerProfile.skills']),
+            'current' => $current?->load(['attachments', 'freelancer.freelancerProfile.skills', 'undertaking']),
             'chat' => $current ? Conversation::where('project_id', $project->id)->where('freelancer_id', $current->user_id)->whereNotNull('contract_id')->first() : null,
         ]);
     }
 
-    /** "Accept bid": the contract starts with the terms the client saw on the page. */
+    /** "Accept bid": the client signs the undertaking and the contract starts with the terms they saw on the page. */
     public function accept(Request $request, int $id): RedirectResponse
     {
         $client = $request->user();
         $proposal = $this->received($request, $id);
+        $request->validate(Undertaking::rules(), Undertaking::messages());
         $seen = (string) $request->input('terms');
 
-        $result = DB::transaction(function () use ($proposal, $client, $seen) {
+        $result = DB::transaction(function () use ($proposal, $client, $seen, $request) {
             $project = Project::whereKey($proposal->project_id)->lockForUpdate()->firstOrFail();
             $proposal = Proposal::received()->with('freelancer')->lockForUpdate()->findOrFail($proposal->id)->setRelation('project', $project);
             $problem = match (true) {
@@ -73,7 +75,10 @@ class ProjectProposalController extends Controller
             $offer = $proposal->toOffer();
             $offer->save();
 
-            return $offer->setRelation('project', $project)->setRelation('freelancer', $proposal->freelancer)->startContract($client);
+            $contract = $offer->setRelation('project', $project)->setRelation('freelancer', $proposal->freelancer)->startContract($client);
+            $contract->undertakings()->save(Undertaking::by($client, $request));
+
+            return $contract;
         });
 
         if (is_string($result)) {
@@ -81,7 +86,7 @@ class ProjectProposalController extends Controller
         }
         Notify::proposalAccepted($result->load(['client', 'freelancer']));
 
-        return redirect()->route('contracts.show', $result)->with('status', "You hired {$result->freelancer->full_name}. The contract has started.");
+        return redirect()->route('contracts.show', $result)->with('status', "You hired {$result->freelancer->full_name}! The contract has started.");
     }
 
     public function shortlist(Request $request, int $id): RedirectResponse

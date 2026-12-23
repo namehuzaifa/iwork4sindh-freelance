@@ -86,6 +86,16 @@ class Contract extends Model
         return $this->hasMany(ContractReport::class)->latest('id');
     }
 
+    public function undertakings(): HasMany
+    {
+        return $this->hasMany(Undertaking::class);
+    }
+
+    public function undertakingOf(User $user): ?Undertaking
+    {
+        return $this->undertakings->firstWhere('user_id', $user->id);
+    }
+
     public function isActive(): bool
     {
         return $this->status === self::ACTIVE;

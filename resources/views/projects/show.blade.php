@@ -73,7 +73,7 @@
               @if ($me?->isFreelancer() && $me->hasSaved($project))<button class="btn btn-outline btn-block is-on" type="button" data-save="{{ route('projects.save', $project) }}" aria-pressed="true"><i class="bi bi-heart-fill"></i><span data-save-text>Saved</span></button>@endif
             @elseif (! $me)
               <a class="btn btn-primary btn-lg btn-block" href="{{ route('proposals.create', $project->slug) }}">Log in to apply</a>
-              <a class="btn btn-outline btn-block" href="{{ route('signup', ['role' => 'freelancer']) }}">Sign up as a freelancer</a>
+              <p class="text-muted text-center mb-0">New here? <a href="{{ route('signup', ['role' => 'freelancer']) }}">Create a free profile</a></p>
             @elseif ($me->isFreelancer())
               @if ($canApply)
                 <a class="btn btn-primary btn-lg btn-block" href="{{ route('proposals.create', $project->slug) }}">Submit a proposal</a>
