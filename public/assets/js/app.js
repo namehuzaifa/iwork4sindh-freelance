@@ -280,10 +280,10 @@ window.FL = window.FL || {};
         const response = await fetch(url, { signal: request.signal, headers: { Accept: 'text/html' } });
         if (!response.ok) throw new Error(`Search failed (${response.status})`);
         const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-        const focused = list.contains(document.activeElement) ? document.activeElement.id : ''; // e.g. the sort order
+        const focused = form.contains(document.activeElement) ? document.activeElement : null; // e.g. the sort order
         list.innerHTML = page.getElementById(target).innerHTML;
-        if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
         $$('[data-live-part][id]', form).forEach(part => part.replaceWith(page.getElementById(part.id) || part)); // e.g. the number of filters in use
+        if (focused?.id && !focused.isConnected) document.getElementById(focused.id)?.focus({ preventScroll: true });
         history.replaceState(null, '', url);
       } catch (error) {
         if (error.name === 'AbortError') return;

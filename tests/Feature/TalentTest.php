@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\Country;
 use App\Models\Invitation;
 use App\Models\Project;
 use App\Models\Proposal;
@@ -26,8 +27,18 @@ class TalentTest extends TestCase
         return $this->get('/find-talent?'.$query)->assertOk()->viewData('profiles')->map(fn ($p) => $p->user->first_name)->all();
     }
 
+    /** The numbers next to the filters, countries in the order of their codes. */
+    private function numbers(string $query = ''): array
+    {
+        $found = $this->get('/find-talent?'.$query)->assertOk()->viewData('found');
+        ksort($found['country']);
+
+        return $found;
+    }
+
     public function test_search_and_filters(): void
     {
+        Country::insert([['code' => 'AE', 'name' => 'United Arab Emirates', 'dial' => '+971'], ['code' => 'AF', 'name' => 'Afghanistan', 'dial' => '+93']]);
         $design = Category::create(['slug' => 'design', 'name' => 'Design', 'icon' => 'bi-palette', 'sort_order' => 2]);
         $ali = $this->freelancer('Ali', ['hourly_rate' => 2000, 'rate_currency' => 'PKR', 'experience_level' => 'expert', 'category_id' => Category::firstWhere('slug', 'dev')->id]);
         $ali->freelancerProfile->syncSkillNames(['Vue']);
@@ -57,9 +68,20 @@ class TalentTest extends TestCase
             str_contains($query, 'sort=rate') ? $this->assertSame($names, $found, $query) : $this->assertEqualsCanonicalizing($names, $found, $query);
         }
 
+        // The numbers next to the filters count with the other filters in use, and leave out hidden freelancers
+        $this->assertSame(['cat' => ['' => 3, 'dev' => 1, 'design' => 1], 'country' => ['GB' => 1, 'PK' => 2]], $this->numbers()); // Tom has no category
+        $this->assertSame(['cat' => ['' => 2, 'dev' => 1, 'design' => 1], 'country' => ['PK' => 1]], $this->numbers('country=PK&cat=dev'));
+        $this->assertSame(['cat' => ['' => 1, 'dev' => 0, 'design' => 1], 'country' => ['PK' => 1]], $this->numbers('q=logo'));
+
+        // Every country can be chosen, those with freelancers first; an unknown one is ignored
+        $this->get('/find-talent')->assertSeeInOrder(['Any country', 'Freelancers found in', 'data-count="2"', 'Pakistan', 'data-count="1"', 'United Kingdom', 'Other countries', 'Afghanistan', 'United Arab Emirates'], false);
+        $this->assertCount(3, $this->found('country=XX'));
+        $this->get('/find-talent?country=AE')->assertSee('No freelancers found')->assertSee('Remove filter: United Arab Emirates');
+
         // A freelancer does not find themselves; guests see "Invite" as a sign-up link.
         $this->browser($ali);
         $this->assertNotContains('Ali', $this->found());
+        $this->assertSame(2, $this->numbers()['cat']['']);
         $this->browser()->get('/find-talent')->assertSee('Post a project')->assertDontSee($ali->email);
 
         // The filters in use are buttons above the list; each one's address leaves only that filter out

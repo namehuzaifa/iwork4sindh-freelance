@@ -5,10 +5,9 @@
 <div class="card card--flush">
   <form class="adm-filters" data-auto>
     @if (request('user'))<input type="hidden" name="user" value="{{ (int) request('user') }}">@endif
-    <input class="input" type="search" name="q" value="{{ request('q') }}" placeholder="Title, client or freelancer" aria-label="Search">
+    <x-admin.search placeholder="Title, client or freelancer" :clear="route('admin.contracts.index')" :keys="['q', 'status', 'user']">
     <select class="select" name="status" aria-label="Status"><option value="">Any status</option>@foreach (\App\Models\Contract::STATUSES as $value => [$label])<option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>@endforeach</select>
-    <button class="btn btn-primary btn-sm" type="submit">Search</button>
-    @if (request()->hasAny(['q', 'status', 'user']))<a class="btn btn-ghost btn-sm" href="{{ route('admin.contracts.index') }}">Clear</a>@endif
+    </x-admin.search>
   </form>
   @if ($contracts->isEmpty())
     <x-empty icon="bi-kanban" title="No contracts found" text="A contract starts when a client accepts a bid." />

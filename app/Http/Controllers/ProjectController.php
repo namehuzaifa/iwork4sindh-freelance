@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Contract;
-use App\Models\Country;
 use App\Models\Invitation;
 use App\Models\Project;
 use App\Models\ProjectAttachment;
@@ -28,17 +27,15 @@ class ProjectController extends Controller
         $sort = $hasMatches && $request->query('sort') !== 'recent' ? 'best' : 'recent';
         $query = $search->query($filters);
         $categories = Category::active()->get();
-        $countries = User::whereHas('projects', fn ($q) => $q->open())->whereNotNull('country_code')->distinct()->pluck('country_code')
-            ->mapWithKeys(fn ($code) => [$code => Country::nameFor($code)])->sort();
 
         return view('projects.index', [
             'filters' => $filters,
-            'active' => $search->active($filters, $categories, $countries),
+            'active' => $search->active($filters, $categories),
             'counts' => $hasMatches ? $this->counts($user) : [],
             'sort' => $sort,
             'hasMatches' => $hasMatches,
-            'categories' => $categories,
-            'countries' => $countries,
+            'categoryNames' => $categories->pluck('name', 'slug')->prepend('All categories', ''),
+            'found' => $search->counts($filters, $categories),
             'projects' => ($hasMatches && $sort === 'recent' ? $query->latest()->latest('id') : $search->bestFirst($query, $user))
                 ->with(Project::CARD)->withCount(['proposals' => fn ($q) => $q->received()])->paginate(10)->withQueryString(),
         ]);

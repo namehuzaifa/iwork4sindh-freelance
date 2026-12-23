@@ -96,6 +96,9 @@ class AdminTest extends TestCase
         }
         $this->get('/admin/users?status=unverified')->assertSee('Bilal')->assertDontSee('Sana Rind');
         $this->get('/admin/users?q=%25')->assertDontSee('Sana Rind');
+        $this->get('/admin/users')->assertSeeInOrder(['All countries', 'Users from', 'data-count="2"', 'Pakistan', 'Other countries', 'United Kingdom'], false)->assertDontSee('</i>Clear</a>', false);
+        $this->get('/admin/users?country=PK')->assertSee('Sana Rind')->assertSee('</i>Clear</a>', false);
+        $this->get('/admin/users?country=GB')->assertDontSee('Sana Rind');
     }
 
     public function test_suspend_and_reactivate(): void

@@ -12,32 +12,15 @@
       @unless ($me?->isFreelancer())<a class="btn btn-outline btn-sm" href="{{ $me ? route('post-project') : route('signup', ['role' => 'client']) }}"><i class="bi bi-plus-lg"></i>Post a project</a>@endunless
     </div>
     <form id="filters" action="{{ route('find-talent') }}" data-live="results" autocomplete="off">
-      <div class="fl-searchbar" role="search">
-        <div class="input-icon"><i class="bi bi-search"></i><input class="input" name="q" type="search" value="{{ $filters['q'] }}" maxlength="100" placeholder="Search by skill, title, name or city" aria-label="Search freelancers"></div>
-        <button class="btn btn-outline" type="button" data-filter-open aria-expanded="false" aria-controls="filterPanel"><i class="bi bi-sliders"></i>Filters <span class="fl-count" id="filterCount" data-live-part @if (! $active) hidden @endif>{{ count($active) }}</span></button>
-        <button class="btn btn-primary" type="submit">Search</button>
-      </div>
-      <section class="card filters filters--panel fl-filter-card" id="filterPanel" aria-label="Filters">
-        <div class="filters__head"><h2>Filters</h2><div class="row"><a class="btn btn-ghost btn-sm" href="{{ route('find-talent') }}">Clear all</a><button class="btn btn-ghost btn-sm btn-icon filter-close" type="button" aria-label="Close filters" data-filter-close><i class="bi bi-x-lg"></i></button></div></div>
-        <fieldset class="filter-group"><legend>Category</legend><div class="filter-group__scroll">
-          <label class="check"><input type="radio" name="cat" value="" @checked(! $categories->contains('slug', $filters['cat']))> All categories</label>
-          @foreach ($categories as $category)<label class="check"><input type="radio" name="cat" value="{{ $category->slug }}" @checked($filters['cat'] === $category->slug)> {{ $category->name }}</label>@endforeach
-        </div></fieldset>
-        <fieldset class="filter-group"><legend>Hourly rate</legend><x-band-filter name="rate" bands="rate_bands" :selected="$filters['rate']" per="/hr" /></fieldset>
-        <fieldset class="filter-group"><legend>Experience</legend>
-          @foreach (config('marketplace.levels') as $value => $text)<label class="check"><input type="checkbox" name="level[]" value="{{ $value }}" @checked(in_array($value, $filters['level'], true))> {{ $text }}</label>@endforeach
-        </fieldset>
-        <fieldset class="filter-group"><legend>Location</legend><select class="select" name="country" aria-label="Country"><option value="">Any country</option>@foreach ($countries as $code => $name)<option value="{{ $code }}" @selected($filters['country'] === $code)>{{ $name }}</option>@endforeach</select></fieldset>
-        <fieldset class="filter-group"><legend>Availability</legend><label class="check"><input type="checkbox" name="available" value="1" @checked($filters['available'])> Available now</label></fieldset>
-        <div class="filters__done"><button class="btn btn-primary btn-block" type="submit">Show freelancers</button></div>
-      </section>
+      <x-filters :action="route('find-talent')" :query="$filters['q']" placeholder="Search by skill, title, name or city" label="Search freelancers" :active="$active" :total="$profiles->total()" noun="freelancer">
+        <x-filter-group title="Category" wide><x-filter-pills name="cat" one :options="$categoryNames" :selected="$categoryNames->has($filters['cat']) ? $filters['cat'] : ''" :counts="$found['cat']" /></x-filter-group>
+        <x-filter-group title="Hourly rate" note="Rupees are approximate"><x-band-filter name="rate" bands="rate_bands" :selected="$filters['rate']" per="/hr" /></x-filter-group>
+        <x-filter-group title="Experience level"><x-filter-pills name="level" :options="config('marketplace.levels')" :selected="$filters['level']" /></x-filter-group>
+        <x-filter-group title="Location"><x-country-filter :counts="$found['country']" :selected="$filters['country']" found="Freelancers found in" /></x-filter-group>
+        <x-filter-group title="Availability"><div class="fl-pills"><label class="fl-pill"><input type="checkbox" name="available" value="1" @checked($filters['available'])><span>Available now</span></label></div></x-filter-group>
+      </x-filters>
       <div id="results">
-        @if ($active)
-          <div class="active-filters">
-            @foreach ($active as $filter)<a class="chip" href="{{ $filter['url'] }}" aria-label="Remove filter: {{ $filter['label'] }}">{{ $filter['label'] }}<i class="bi bi-x-lg"></i></a>@endforeach
-            <a class="btn btn-ghost btn-sm" href="{{ route('find-talent') }}">Clear all</a>
-          </div>
-        @endif
+        <x-active-filters :active="$active" :clear="route('find-talent')" />
         <div class="toolbar">
           <p class="toolbar__count" aria-live="polite"><strong>{{ number_format($profiles->total()) }}</strong> {{ Str::plural('freelancer', $profiles->total()) }} found</p>
           <div class="toolbar__right"><label class="help" for="tSort">Sort by</label>
@@ -50,7 +33,6 @@
           {{ $profiles->links() }}
         @endif
       </div>
-      <div class="filters-scrim" data-filter-close hidden></div>
     </form>
   </div>
 </section>

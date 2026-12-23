@@ -3,12 +3,6 @@
 @section('description', 'Browse freelance projects from clients in Pakistan and around the world.')
 @php
   $me = auth()->user();
-  $checked = fn (string $key, string $value) => in_array($value, $filters[$key], true);
-  $groups = [
-      'type' => ['Project type', config('marketplace.budget_types')],
-      'level' => ['Experience level', config('marketplace.levels')],
-      'duration' => ['Project length', config('marketplace.durations')],
-  ];
 @endphp
 @section('content')
 <section class="fl-wrap">
@@ -18,36 +12,17 @@
     <div class="fl-layout fl-layout--right">
     <form id="filters" action="{{ route('find-work') }}" data-live="results" autocomplete="off">
       @if ($hasMatches && $sort === 'recent')<input type="hidden" name="sort" value="recent">@endif
-      <div class="fl-searchbar" role="search">
-        <div class="input-icon"><i class="bi bi-search"></i><input class="input" name="q" type="search" value="{{ $filters['q'] }}" maxlength="100" placeholder="Search projects by title, skill or keyword" aria-label="Search projects"></div>
-        <button class="btn btn-outline" type="button" data-filter-open aria-expanded="false" aria-controls="filterPanel"><i class="bi bi-sliders"></i>Filters <span class="fl-count" id="filterCount" data-live-part @if (! $active) hidden @endif>{{ count($active) }}</span></button>
-        <button class="btn btn-primary" type="submit">Search</button>
-      </div>
-      <section class="card filters filters--panel fl-filter-card" id="filterPanel" aria-label="Filters">
-        <div class="filters__head"><h2>Filters</h2><div class="row"><a class="btn btn-ghost btn-sm" href="{{ route('find-work') }}">Clear all</a><button class="btn btn-ghost btn-sm btn-icon filter-close" type="button" aria-label="Close filters" data-filter-close><i class="bi bi-x-lg"></i></button></div></div>
-        <fieldset class="filter-group"><legend>Category</legend><div class="filter-group__scroll">
-          <label class="check"><input type="radio" name="cat" value="" @checked(! $categories->contains('slug', $filters['cat']))> All categories</label>
-          @foreach ($categories as $category)<label class="check"><input type="radio" name="cat" value="{{ $category->slug }}" @checked($filters['cat'] === $category->slug)> {{ $category->name }}</label>@endforeach
-        </div></fieldset>
-        @foreach ($groups as $key => [$label, $options])
-          <fieldset class="filter-group"><legend>{{ $label }}</legend>
-            @foreach ($options as $value => $text)<label class="check"><input type="checkbox" name="{{ $key }}[]" value="{{ $value }}" @checked($checked($key, $value))> {{ $text }}</label>@endforeach
-          </fieldset>
-          @if ($key === 'type')<fieldset class="filter-group"><legend>Budget <span class="help">(fixed price)</span></legend><x-band-filter name="budget" bands="budget_bands" :selected="$filters['budget']" /></fieldset>@endif
-        @endforeach
-        <fieldset class="filter-group"><legend>Client location</legend><select class="select" name="country" aria-label="Client country"><option value="">Any country</option>@foreach ($countries as $code => $name)<option value="{{ $code }}" @selected($filters['country'] === $code)>{{ $name }}</option>@endforeach</select></fieldset>
-        <fieldset class="filter-group"><legend>Open to talent from</legend>
-          @foreach (config('marketplace.talent_scopes') as $value => $text)<label class="check"><input type="checkbox" name="talent[]" value="{{ $value }}" @checked($checked('talent', $value))> {{ $text }}</label>@endforeach
-        </fieldset>
-        <div class="filters__done"><button class="btn btn-primary btn-block" type="submit">Show projects</button></div>
-      </section>
+      <x-filters :action="route('find-work')" :query="$filters['q']" placeholder="Search projects by title, skill or keyword" label="Search projects" :active="$active" :total="$projects->total()" noun="project">
+        <x-filter-group title="Category" wide><x-filter-pills name="cat" one :options="$categoryNames" :selected="$categoryNames->has($filters['cat']) ? $filters['cat'] : ''" :counts="$found['cat']" /></x-filter-group>
+        <x-filter-group title="Project type"><x-filter-pills name="type" :options="config('marketplace.budget_types')" :selected="$filters['type']" /></x-filter-group>
+        <x-filter-group title="Experience level"><x-filter-pills name="level" :options="config('marketplace.levels')" :selected="$filters['level']" /></x-filter-group>
+        <x-filter-group title="Budget" note="Fixed price, rupees are approximate"><x-band-filter name="budget" bands="budget_bands" :selected="$filters['budget']" /></x-filter-group>
+        <x-filter-group title="Project length"><x-filter-pills name="duration" :options="config('marketplace.durations')" :selected="$filters['duration']" /></x-filter-group>
+        <x-filter-group title="Client location"><x-country-filter :counts="$found['country']" :selected="$filters['country']" label="Client country" found="Projects found from" /></x-filter-group>
+        <x-filter-group title="Open to talent from"><x-filter-pills name="talent" :options="config('marketplace.talent_scopes')" :selected="$filters['talent']" /></x-filter-group>
+      </x-filters>
         <div id="results">
-          @if ($active)
-            <div class="active-filters">
-              @foreach ($active as $filter)<a class="chip" href="{{ $filter['url'] }}" aria-label="Remove filter: {{ $filter['label'] }}">{{ $filter['label'] }}<i class="bi bi-x-lg"></i></a>@endforeach
-              <a class="btn btn-ghost btn-sm" href="{{ route('find-work') }}">Clear all</a>
-            </div>
-          @endif
+          <x-active-filters :active="$active" :clear="route('find-work')" />
           @if ($hasMatches)
             <nav class="fl-tabbar" aria-label="Order">
               @foreach (['best' => 'Best matches', 'recent' => 'Most recent'] as $value => $label)
@@ -64,7 +39,6 @@
             {{ $projects->links() }}
           @endif
         </div>
-      <div class="filters-scrim" data-filter-close hidden></div>
     </form>
     <aside class="fl-side">@include('projects._side')</aside>
     </div>

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\Country;
 use App\Models\Project;
 use App\Models\Skill;
 use App\Models\User;
@@ -175,6 +176,7 @@ class ProjectTest extends TestCase
 
     public function test_search_and_filters(): void
     {
+        Country::insert([['code' => 'AE', 'name' => 'United Arab Emirates', 'dial' => '+971'], ['code' => 'AF', 'name' => 'Afghanistan', 'dial' => '+93']]);
         $design = Category::create(['slug' => 'design', 'name' => 'Design', 'icon' => 'bi-palette', 'sort_order' => 2]);
         $uk = User::factory()->client()->ready()->create(['country_code' => 'GB']);
         Project::factory()->skills(['Laravel'])->create(['title' => 'Shop website', 'created_at' => now()->subHours(3)]);
@@ -198,6 +200,16 @@ class ProjectTest extends TestCase
         ] as $query => $titles) {
             $this->assertSame($titles, $this->found($query), $query);
         }
+
+        // The numbers next to the filters count projects (a client can have several) with the other filters in use
+        $numbers = fn (string $query = '') => $this->get('/find-work?'.$query)->assertOk()->viewData('found');
+        Project::factory()->create(['user_id' => $uk->id]);
+        Project::factory()->create(['user_id' => $uk->id, 'status' => Project::CLOSED]);
+        $this->assertSame(['' => 4, 'dev' => 3, 'design' => 1], $numbers()['cat']);
+        $this->assertEquals(['PK' => 2, 'GB' => 2], $numbers()['country']);
+        $this->assertSame(['' => 1, 'dev' => 0, 'design' => 1], $numbers('type[]=hourly&cat=dev')['cat']);
+        $this->assertSame([], $numbers('type[]=hourly&cat=dev')['country']);
+        $this->get('/find-work')->assertSeeInOrder(['Any country', 'Projects found from', 'Pakistan', 'United Kingdom', 'Other countries', 'Afghanistan']);
     }
 
     public function test_budget_filter_compares_currencies(): void

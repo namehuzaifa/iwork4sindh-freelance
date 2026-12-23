@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
-use App\Models\Country;
-use App\Models\User;
 use App\Services\TalentSearch;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -16,14 +14,12 @@ class TalentController extends Controller
     {
         $filters = $search->filters($request);
         $categories = Category::active()->get();
-        $countries = User::visible()->where('role', User::FREELANCER)->whereHas('freelancerProfile', fn ($q) => $q->listed($request->user()))->whereNotNull('country_code')
-            ->distinct()->pluck('country_code')->mapWithKeys(fn ($code) => [$code => Country::nameFor($code)])->sort();
 
         return view('talent.index', [
             'filters' => $filters,
-            'active' => $search->active($filters, $categories, $countries),
-            'categories' => $categories,
-            'countries' => $countries,
+            'active' => $search->active($filters, $categories),
+            'categoryNames' => $categories->pluck('name', 'slug')->prepend('All categories', ''),
+            'found' => $search->counts($filters, $categories, $request->user()),
             'profiles' => $search->query($filters, $request->user())->with(['user', 'skills'])->paginate(12)->withQueryString(),
         ]);
     }

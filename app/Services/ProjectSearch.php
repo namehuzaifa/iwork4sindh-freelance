@@ -6,6 +6,7 @@ use App\Models\Country;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\ActiveFilters;
+use App\Support\FilterCounts;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ class ProjectSearch
         $filters = [
             'q' => mb_substr($text('q'), 0, 100),
             'cat' => $text('cat'),
-            'country' => $text('country'),
+            'country' => Country::options()->has($text('country')) ? $text('country') : '',
             'budget' => $list('budget', 'budget_bands'),
         ];
         foreach (self::CHOICES as $key => [, $options]) {
@@ -73,12 +74,21 @@ class ProjectSearch
         return $query;
     }
 
+    /** The numbers next to the filters: [category slug => results] ('' for all) and [country code => results]. */
+    public function counts(array $filters, Collection $categories): array
+    {
+        $found = FilterCounts::for($filters, fn (array $filters) => $this->query($filters));
+        $slugs = $categories->mapWithKeys(fn ($category) => [$category->slug => $found['cat'][$category->id] ?? 0]);
+
+        return ['cat' => ['' => array_sum($found['cat'])] + $slugs->all(), 'country' => $found['country']];
+    }
+
     /** The filters in use, for the buttons above the list. */
-    public function active(array $filters, Collection $categories, Collection $countries): array
+    public function active(array $filters, Collection $categories): array
     {
         return ActiveFilters::list('find-work', $filters, [
             'cat' => fn ($value) => $categories->firstWhere('slug', $value)?->name,
-            'country' => fn ($value) => $countries[$value] ?? Country::nameFor($value),
+            'country' => fn ($value) => Country::nameFor($value),
             'budget' => fn ($value) => Money::band(config("marketplace.budget_bands.{$value}")),
         ] + array_map(fn ($choice) => fn ($value) => config("marketplace.{$choice[1]}.{$value}"), self::CHOICES));
     }

@@ -7,7 +7,10 @@
     <a href="{{ route('admin.messages.index') }}" @class(['is-active' => ! $status])>All <b>{{ $counts->sum() }}</b></a>
     @foreach (\App\Models\ContactMessage::STATUSES as $value => $label)<a href="{{ route('admin.messages.index', ['status' => $value]) }}" @class(['is-active' => $status === $value])>{{ $label }} <b>{{ $counts[$value] ?? 0 }}</b></a>@endforeach
   </nav>
-  <form class="adm-filters">@if ($status)<input type="hidden" name="status" value="{{ $status }}">@endif<input class="input" type="search" name="q" value="{{ request('q') }}" placeholder="Search messages" aria-label="Search messages"><button class="btn btn-primary btn-sm" type="submit">Search</button></form>
+  <form class="adm-filters">@if ($status)<input type="hidden" name="status" value="{{ $status }}">@endif
+    <x-admin.search placeholder="Search messages" :clear="route('admin.messages.index', array_filter(['status' => $status]))" :keys="['q']">
+    </x-admin.search>
+  </form>
   @if ($messages->isEmpty())
     <x-empty icon="bi-envelope-open" title="No messages here" text="Messages from the contact page will appear here." />
   @else

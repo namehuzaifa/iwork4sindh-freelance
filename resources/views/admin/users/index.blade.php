@@ -7,12 +7,11 @@
 @section('content')
 <div class="card card--flush">
   <form class="adm-filters" data-auto>
-    <input class="input" type="search" name="q" value="{{ request('q') }}" placeholder="Name, business, email or phone" aria-label="Search">
+    <x-admin.search placeholder="Name, business, email or phone" :clear="route('admin.users.index')" :keys="['q', 'role', 'status', 'country']">
     <select class="select" name="role" aria-label="Account type"><option value="">All accounts</option><option value="freelancer" @selected(request('role') === 'freelancer')>Freelancers</option><option value="client" @selected(request('role') === 'client')>Clients</option></select>
     <select class="select" name="status" aria-label="Status"><option value="">Any status</option>@foreach ($statuses as $value => $label)<option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>@endforeach</select>
-    <select class="select" name="country" aria-label="Country"><option value="">All countries</option>@foreach ($countries as $code => $name)<option value="{{ $code }}" @selected(request('country') === $code)>{{ $name }}</option>@endforeach</select>
-    <button class="btn btn-primary btn-sm" type="submit">Search</button>
-    @if (request()->hasAny(['q', 'role', 'status', 'country']))<a class="btn btn-ghost btn-sm" href="{{ route('admin.users.index') }}">Clear</a>@endif
+    <x-country-filter :counts="$countries" :selected="(string) request('country')" any="All countries" found="Users from" />
+    </x-admin.search>
   </form>
   @if ($users->isEmpty())
     <x-empty icon="bi-people" title="No users found" text="Try another search or clear the filters." />

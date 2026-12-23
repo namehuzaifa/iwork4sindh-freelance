@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminActivity;
 use App\Models\Contract;
 use App\Models\ContractReport;
-use App\Models\Country;
 use App\Models\FreelancerProfile;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,8 +23,7 @@ class UserController extends Controller
         return view('admin.users.index', [
             'users' => $this->filtered($request)->with(['freelancerProfile', 'clientProfile'])->latest('id')->paginate(25)->withQueryString(),
             'statuses' => self::STATUSES,
-            'countries' => User::whereNotNull('country_code')->distinct()->pluck('country_code')
-                ->mapWithKeys(fn ($code) => [$code => Country::nameFor($code)])->sort(),
+            'countries' => User::whereNotNull('country_code')->groupBy('country_code')->selectRaw('country_code, count(*) as total')->pluck('total', 'country_code')->all(),
         ]);
     }
 

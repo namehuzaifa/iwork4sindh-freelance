@@ -4,11 +4,10 @@
 @section('content')
 <div class="card card--flush">
   <form class="adm-filters" data-auto>
-    <input class="input" type="search" name="q" value="{{ request('q') }}" placeholder="Words, contract or person" aria-label="Search">
+    <x-admin.search placeholder="Words, contract or person" :clear="route('admin.reviews.index')" :keys="['q', 'rating', 'state']">
     <select class="select" name="rating" aria-label="Rating"><option value="">Any rating</option><option value="low" @selected(request('rating') === 'low')>1–2 stars</option>@for ($i = 5; $i >= 1; $i--)<option value="{{ $i }}" @selected(request('rating') === (string) $i)>{{ $i }} {{ Str::plural('star', $i) }}</option>@endfor</select>
     <select class="select" name="state" aria-label="Shown or hidden"><option value="">Shown and hidden</option><option value="visible" @selected(request('state') === 'visible')>Shown on profiles</option><option value="hidden" @selected(request('state') === 'hidden')>Hidden</option></select>
-    <button class="btn btn-primary btn-sm" type="submit">Search</button>
-    @if (request()->hasAny(['q', 'rating', 'state']))<a class="btn btn-ghost btn-sm" href="{{ route('admin.reviews.index') }}">Clear</a>@endif
+    </x-admin.search>
   </form>
   @if ($reviews->isEmpty())
     <x-empty icon="bi-star" title="No reviews found" text="Reviews appear when contracts end." />

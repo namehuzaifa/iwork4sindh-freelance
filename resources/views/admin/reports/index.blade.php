@@ -10,8 +10,8 @@
   <form class="adm-filters">
     @if ($status)<input type="hidden" name="status" value="{{ $status }}">@endif
     @if (request('user'))<input type="hidden" name="user" value="{{ (int) request('user') }}">@endif
-    <input class="input" type="search" name="q" value="{{ request('q') }}" placeholder="Search by contract, name or email" aria-label="Search reports"><button class="btn btn-primary btn-sm" type="submit">Search</button>
-    @if (request('q') || request('user'))<a class="btn btn-ghost btn-sm" href="{{ route('admin.reports.index', array_filter(['status' => $status])) }}">Clear</a>@endif
+    <x-admin.search placeholder="Search by contract, name or email" :clear="route('admin.reports.index', array_filter(['status' => $status]))" :keys="['q', 'user']">
+    </x-admin.search>
   </form>
   @if ($reports->isEmpty())
     <x-empty icon="bi-shield-check" title="No reports here" text="When a client or a freelancer reports a problem on a contract, it appears here." />

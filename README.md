@@ -45,6 +45,7 @@ Create an empty database called `iwork4sindh_freelance_test`, then run `php arti
 | `app/Services` | Sign-up codes, Google check, image storage, profile strength, project and talent search |
 | `app/Support` | Validation shared between forms (`ProfileRules`, `FileRules` for attachments), `Notify` (who is told about what) and small helpers for money, months and phone numbers |
 | `resources/views/layouts` | Page shells: `app` (home, profiles, dashboards), `site` (contact, FAQ, legal pages), `auth`, `admin`, all on `base` |
+| `resources/views/components` | Shared pieces of pages. Filters: `filters` (search bar and panel), `filter-group`, `filter-pills`, `country-filter`; the numbers in them come from `App\Support\FilterCounts`. Admin lists use `admin/search` |
 | `public/assets` | CSS, JavaScript, images |
 | `freelance/` | The original HTML prototype. Reference only, not served |
 

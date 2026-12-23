@@ -10,9 +10,9 @@
     <a href="{{ route('admin.skills.index', ['tab' => 'approved']) }}" @class(['is-active' => $tab === 'approved'])>Approved <b>{{ $approved }}</b></a>
   </nav>
   <form class="adm-filters" data-auto><input type="hidden" name="tab" value="{{ $tab }}">
-    <input class="input" type="search" name="q" value="{{ request('q') }}" placeholder="Search skills" aria-label="Search skills">
+    <x-admin.search placeholder="Search skills" :clear="route('admin.skills.index', ['tab' => $tab])" :keys="['q', 'category']">
     @if ($tab === 'approved')<select class="select" name="category" aria-label="Category"><option value="">All categories</option>@foreach ($categories as $category)<option value="{{ $category->id }}" @selected((int) request('category') === $category->id)>{{ $category->name }}</option>@endforeach</select>@endif
-    <button class="btn btn-primary btn-sm" type="submit">Search</button>
+    </x-admin.search>
   </form>
   @if ($skills->isEmpty())
     <x-empty icon="bi-stars" :title="$tab === 'pending' ? 'Nothing to review' : 'No skills found'" :text="$tab === 'pending' ? 'New skills typed by freelancers and clients will appear here.' : 'Try another search.'" />

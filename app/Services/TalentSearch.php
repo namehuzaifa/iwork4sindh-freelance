@@ -6,6 +6,7 @@ use App\Models\Country;
 use App\Models\FreelancerProfile;
 use App\Models\User;
 use App\Support\ActiveFilters;
+use App\Support\FilterCounts;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class TalentSearch
         return [
             'q' => mb_substr($text('q'), 0, 100),
             'cat' => $text('cat'),
-            'country' => $text('country'),
+            'country' => Country::options()->has($text('country')) ? $text('country') : '',
             'rate' => $list('rate', array_keys(config('marketplace.rate_bands'))),
             'level' => $list('level', array_keys(config('marketplace.levels'))),
             'available' => $request->query('available') === '1',
@@ -62,12 +63,21 @@ class TalentSearch
         return $this->order($query, $filters['sort']);
     }
 
+    /** The numbers next to the filters: [category slug => results] ('' for all) and [country code => results]. */
+    public function counts(array $filters, Collection $categories, ?User $viewer = null): array
+    {
+        $found = FilterCounts::for($filters, fn (array $filters) => $this->query($filters, $viewer));
+        $slugs = $categories->mapWithKeys(fn ($category) => [$category->slug => $found['cat'][$category->id] ?? 0]);
+
+        return ['cat' => ['' => array_sum($found['cat'])] + $slugs->all(), 'country' => $found['country']];
+    }
+
     /** The filters in use, for the buttons above the list. */
-    public function active(array $filters, Collection $categories, Collection $countries): array
+    public function active(array $filters, Collection $categories): array
     {
         return ActiveFilters::list('find-talent', $filters, [
             'cat' => fn ($value) => $categories->firstWhere('slug', $value)?->name,
-            'country' => fn ($value) => $countries[$value] ?? Country::nameFor($value),
+            'country' => fn ($value) => Country::nameFor($value),
             'rate' => fn ($value) => Money::band(config("marketplace.rate_bands.{$value}"), per: '/hr'),
             'level' => fn ($value) => config("marketplace.levels.{$value}"),
             'available' => fn () => 'Available now',

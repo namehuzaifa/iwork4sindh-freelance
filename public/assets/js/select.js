@@ -4,6 +4,7 @@
    list with a search box (shown when there are SEARCH_FROM choices or more).
    Works for selects added later too (country/city, profile forms), because it listens
    on the document. Opt out with <select data-native>.
+   <optgroup label> becomes a heading; <option data-count> shows a number on the right.
    <option data-keep> stays in the list whatever is typed (e.g. "Other city…"); after a
    pick, select.dataset.query holds what was typed. */
 (() => {
@@ -27,7 +28,7 @@
     const words = norm(`${label} ${hint}`);
     return {
       index: o.index, label, hint, keep: 'keep' in o.dataset, disabled: o.disabled,
-      group: o.parentElement.tagName === 'OPTGROUP' ? o.parentElement.label : '',
+      group: o.parentElement.tagName === 'OPTGROUP' ? o.parentElement.label : '', count: o.dataset.count || '',
       words, initials: norm(hint || label).split(/[^a-z0-9]+/).filter(Boolean).map((w) => w[0]).join(''), // "uae", "uk"
     };
   });
@@ -59,15 +60,15 @@
   const draw = () => {
     const { select, list, empty, items, query } = open;
     open.shown = filter(items, query);
-    let group = null;
+    let group = '';
     list.innerHTML = open.shown.map((item) => {
-      const head = item.group !== group && !query ? `<li class="fl-dd__group" role="presentation">${esc(item.group)}</li>` : '';
+      const head = item.group && item.group !== group && !query ? `<li class="fl-dd__group" role="presentation">${esc(item.group)}</li>` : '';
       group = item.group;
       const selected = item.index === select.selectedIndex;
       return `${head}<li class="fl-dd__opt${selected ? ' is-selected' : ''}" id="fl-dd-${item.index}" role="option" data-index="${item.index}"`
         + ` aria-selected="${selected}"${item.disabled ? ' aria-disabled="true"' : ''}>`
         + `<span class="fl-dd__text">${mark(item.label, query)}${item.hint ? ` <small>${mark(item.hint, query)}</small>` : ''}</span>`
-        + `${selected ? '<i class="bi bi-check2" aria-hidden="true"></i>' : ''}</li>`;
+        + `${item.count ? `<span class="fl-dd__count">${esc(item.count)}</span>` : ''}${selected ? '<i class="bi bi-check2" aria-hidden="true"></i>' : ''}</li>`;
     }).join('');
     empty.hidden = open.shown.length > 0;
     empty.textContent = `No matches for “${query.trim()}”`;

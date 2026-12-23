@@ -36,10 +36,12 @@
 .fl-status { white-space: nowrap; }
 
 /* Lists */
-.adm-filters { display: flex; flex-wrap: wrap; gap: var(--s-3); padding: var(--s-4) var(--s-5); border-bottom: 1px solid var(--gray-200); }
-.adm-filters .input, .adm-filters .select { height: 42px; font-size: var(--fs-sm); width: auto; min-width: 170px; }
-.adm-filters .input { flex: 1 1 240px; }
-.adm-filters .btn { height: 42px; }
+.adm-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--s-5); border-bottom: 1px solid var(--gray-200); background: var(--gray-50); }
+.adm-filters .input, .adm-filters .select { height: 40px; font-size: var(--fs-sm); }
+.adm-filters .select { width: auto; min-width: 150px; max-width: 220px; }
+.adm-filters .select:has(option:checked:not([value=""])) { border-color: var(--primary-500); background-color: var(--primary-50); color: var(--primary-600); font-weight: 500; }
+.adm-filters__q { flex: 1 1 240px; }
+.adm-filters .btn { height: 40px; }
 .adm-tabs { display: flex; gap: 4px; padding: 0 var(--s-5); border-bottom: 1px solid var(--gray-200); overflow-x: auto; }
 .adm-tabs a { padding: 14px 12px 12px; font-size: var(--fs-sm); font-weight: 600; color: var(--gray-500); border-bottom: 2px solid transparent; white-space: nowrap; }
 .adm-tabs a.is-active { color: var(--primary-500); border-color: var(--primary-500); }
@@ -128,7 +130,7 @@
   .adm__who, .adm__me > i { display: none; }
   .adm__page { padding: var(--s-5) var(--s-4); }
 }
-@media (max-width: 560px) { .adm-todo { grid-template-columns: minmax(0, 1fr); } .adm-dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .adm-dl dd { margin-bottom: 10px; } .adm-filters .select { flex: 1 1 100%; } }
+@media (max-width: 560px) { .adm-todo { grid-template-columns: minmax(0, 1fr); } .adm-dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .adm-dl dd { margin-bottom: 10px; } .adm-filters .select { flex: 1 1 40%; min-width: 0; max-width: none; } .adm-filters .btn-primary { flex: 1; } }
 .adm-ini { width: 40px; height: 40px; font-size: var(--fs-xs); }
 .table-wrap { position: relative; } /* keeps the hidden "Actions" headings inside the scroll area */
 .table .chip { white-space: nowrap; }
