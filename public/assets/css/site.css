@@ -4,6 +4,17 @@
 .initials img { display: block; }
 .flh__me { display: grid; }
 @media (max-width: 1100px) { .flh__search + .flh__right { margin-left: auto; } }
+/* Small laptops: the search box gives way first, so the buttons on the right always fit */
+.flh__search { min-width: 0; }
+@media (min-width: 961px) and (max-width: 1200px) {
+  .flh__in { gap: var(--s-3); }
+  .flh__link { padding-inline: 8px; }
+  .flh__link.is-active::after { left: 8px; right: 8px; }
+}
+@media (min-width: 961px) and (max-width: 1080px) {
+  .flh__brand img { height: 18px; }
+  .flh__brand .flh__tag { display: none; }
+}
 .fl-menu form { margin: 0; }
 .field > .help.text-danger { display: block; margin-top: 6px; }
 .input[aria-invalid="true"], .select[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: var(--danger-500); }
