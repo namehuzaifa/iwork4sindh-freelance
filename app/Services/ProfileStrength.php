@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Contract;
 use App\Models\FreelancerProfile;
 use App\Support\RichText;
 
@@ -21,6 +22,7 @@ class ProfileStrength
             'employment' => $profile->experiences->isNotEmpty(),
             'education' => $profile->educations->isNotEmpty(),
             'certs' => $profile->certifications->isNotEmpty(),
+            'jobs' => Contract::where('freelancer_id', $profile->user_id)->where('status', Contract::COMPLETED)->exists(),
         ];
 
         $tasks = collect(config('marketplace.strength'))

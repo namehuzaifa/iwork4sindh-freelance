@@ -14,6 +14,7 @@ use App\Models\Offer;
 use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\Review;
+use App\Models\Service;
 use App\Models\User;
 use App\Notifications\AdminNotification;
 use App\Notifications\SiteNotification;
@@ -30,7 +31,7 @@ class Notify
     {
         $project = $proposal->project;
         self::send($project->client, new SiteNotification('offers', 'bi-envelope-paper', $proposal->freelancer->full_name,
-            "sent a proposal for “{$project->title}”", self::path('projects.proposals', ['project' => $project, 'proposal' => $proposal->id]), 'View proposal'));
+            $project->isReserved() ? "can do your order “{$project->title}” for {$proposal->amount_label}. Accept it to start" : "sent a proposal for “{$project->title}”", self::path('projects.proposals', ['project' => $project, 'proposal' => $proposal->id]), 'View proposal'));
     }
 
     public static function invited(Invitation $invitation): void
@@ -38,6 +39,27 @@ class Notify
         $project = $invitation->project;
         self::send($invitation->freelancer, new SiteNotification('offers', 'bi-person-plus', $project->client->display_name,
             "invited you to apply to “{$project->title}”", self::path('proposals', ['tab' => 'invites']), 'View invitation'));
+    }
+
+    /** A client ordered a package of a service. */
+    public static function serviceOrdered(Invitation $invitation): void
+    {
+        $project = $invitation->project;
+        self::send($invitation->freelancer, new SiteNotification('offers', 'bi-bag-check', $project->client->display_name,
+            "ordered “{$project->title}” for {$project->budget_label}", self::path('projects.show', $project), 'Answer the order', green: true));
+    }
+
+    public static function orderDeclined(Invitation $invitation): void
+    {
+        $project = $invitation->project;
+        self::send($project->client, new SiteNotification('offers', 'bi-x-circle', $invitation->freelancer->full_name,
+            "cannot take your order “{$project->title}”. Reason: ".Str::limit((string) $invitation->decline_reason, 160), self::path('projects.show', $project), 'See what you can do'));
+    }
+
+    public static function serviceRemoved(Service $service, string $reason): void
+    {
+        self::send($service->user, new SiteNotification('account', 'bi-exclamation-triangle', null,
+            "Your service “{$service->title}” was removed by the iWork4Sindh team. Reason: {$reason}", self::path('my-services'), 'Your services'));
     }
 
     public static function proposalAccepted(Contract $contract): void

@@ -11,7 +11,7 @@
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
     @if (session('error'))<x-note icon="bi-exclamation-circle" warn>{{ session('error') }}</x-note>@endif
     <div class="fl-page-head"><div><h1 class="break-anywhere">{{ $project->title }}</h1><p>Posted {{ $project->created_at->diffForHumans() }} · {{ $project->type_label }}: <b class="fl-amount">{{ $project->budget_label }}</b> · {{ $project->duration_label }}</p></div>
-      <div class="row"><a class="btn btn-outline btn-sm" href="{{ route('projects.show', $project) }}"><i class="bi bi-eye"></i>View post</a>@if ($project->isOpen())<a class="btn btn-outline btn-sm" href="{{ route('find-talent', ['cat' => $project->category?->slug]) }}"><i class="bi bi-person-plus"></i>Invite freelancers</a>@endif</div>
+      <div class="row"><a class="btn btn-outline btn-sm" href="{{ route('projects.show', $project) }}"><i class="bi bi-eye"></i>View post</a>@if ($project->isOpen() && ! $project->isReserved())<a class="btn btn-outline btn-sm" href="{{ route('find-talent', ['cat' => $project->category?->slug]) }}"><i class="bi bi-person-plus"></i>Invite freelancers</a>@endif</div>
     </div>
     @if ($project->isHired() && $project->contract)<x-note icon="bi-person-check">You hired a freelancer for this project. <a href="{{ route('contracts.show', $project->contract) }}">Open the contract</a></x-note>
     @elseif (! $project->isOpen())<x-note icon="bi-lock" warn>This project is closed, so you cannot hire. Open it again from your dashboard to continue hiring.</x-note>@endif
@@ -22,7 +22,9 @@
     </nav>
     @if ($proposals->isEmpty())
       <div class="card">
-        @if ($tab === 'all')
+        @if ($tab === 'all' && $project->isReserved())
+          <x-empty icon="bi-hourglass-split" title="No answer yet" :text="'You ordered this from '.$project->forFreelancer->full_name.'. The answer appears here.'"><a class="btn btn-outline btn-sm" href="{{ route('projects.show', $project) }}">View your order</a></x-empty>
+        @elseif ($tab === 'all')
           <x-empty icon="bi-inbox" title="No proposals yet" text="Freelancers who apply appear here. Invite freelancers to get proposals sooner."><a class="btn btn-primary btn-sm" href="{{ route('find-talent') }}">Invite freelancers</a></x-empty>
         @else
           <x-empty icon="bi-inbox" title="Nothing here" text="Proposals you shortlist or archive appear in these tabs." />
@@ -52,6 +54,7 @@
               <small>{{ \App\Support\Money::format($f->freelancerProfile?->hourly_rate ?? 0, $f->freelancerProfile?->rate_currency ?? 'PKR') }}/hr profile rate · {{ $f->freelancerProfile?->level_label }}</small></div></div>
             <a class="link-arrow" href="{{ $f->profile_url }}" target="_blank" rel="noopener">Full profile <i class="bi bi-arrow-right"></i></a>
           </div>
+          @if ($f->freelancerProfile)<div class="row mt-4" style="gap:var(--s-3);flex-wrap:wrap"><x-freelancer-stats :profile="$f->freelancerProfile" :rate="false" /><x-freelancer-badge :profile="$f->freelancerProfile" /></div>@endif
           <div class="fl-split__actions mt-6">
             @if ($current->status === 'hired' && $project->contract)
               <a class="btn btn-primary" href="{{ route('contracts.show', $project->contract) }}"><i class="bi bi-kanban"></i>Open contract</a>

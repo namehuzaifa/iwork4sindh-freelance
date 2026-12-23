@@ -8,90 +8,37 @@
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const esc = FL.esc;
-  const form = $('#pfForm'), error = $('#pfError'), next = $('#pfNext'), back = $('#pfBack'), picError = $('#pfPicError');
+  const form = $('#pfForm'), error = $('#pfError'), next = $('#pfNext'), back = $('#pfBack');
   const LAST = 3;
-  let step = 1, dirty = false, busy = 0, finished = false;
+  let step = 1, dirty = false, finished = false, cover = null;
 
   /* Each picture: { url, name (a saved file) or file (a new one), crop: {x, y, w} once chosen, width, height } */
-  let pictures = P.pictures.map(p => ({ ...p }));
-  let cover = pictures[P.cover] || pictures[0] || null;
+  const box = FL.pictures($('#pfPictures'), {
+    pictures: P.pictures, max: P.maxPictures,
+    onChange: () => { dirty = true; error.textContent = ''; },
+    onRemove: (gone) => { if (gone === cover) cover = null; },
+    onBusy: (busy) => { next.disabled = busy; },
+  });
+  const { pictures } = box;
+  cover = pictures[P.cover] || pictures[0] || null;
   if (cover && P.crop) cover.crop = { x: Number(P.crop.x), y: Number(P.crop.y), w: Number(P.crop.w) };
 
   const skills = FL.skillPicker($('#pfSkills'), { skills: P.skills, max: P.maxSkills, suggestions: () => P.suggestions, onChange: () => { dirty = true; } });
-
-  /* ---------- Pictures ---------- */
-  const list = $('#pfPics');
-  const drawPictures = () => {
-    $('#pfCount').textContent = `(${pictures.length} of ${P.maxPictures})`;
-    $('#pfDrop').hidden = pictures.length >= P.maxPictures;
-    list.innerHTML = pictures.map((p, i) => `<figure class="fl-pf__pic" draggable="true" data-i="${i}"><img src="${esc(p.url)}" alt="Picture ${i + 1}" draggable="false"><span class="fl-pf__n">${i + 1}</span>
-      <figcaption><button type="button" data-move="-1" aria-label="Move picture ${i + 1} earlier"${i ? '' : ' disabled'}><i class="bi bi-arrow-left"></i></button><button type="button" data-move="1" aria-label="Move picture ${i + 1} later"${i < pictures.length - 1 ? '' : ' disabled'}><i class="bi bi-arrow-right"></i></button><button type="button" data-remove aria-label="Remove picture ${i + 1}"><i class="bi bi-trash3"></i></button></figcaption></figure>`).join('');
-  };
-  const move = (from, to) => { pictures.splice(to, 0, pictures.splice(from, 1)[0]); dirty = true; drawPictures(); };
-  const addPictures = async (files) => {
-    picError.textContent = '';
-    const room = P.maxPictures - pictures.length, chosen = [...files];
-    if (chosen.length > room) picError.textContent = `A project can have up to ${P.maxPictures} pictures. Only the first ${room} of these were added.`;
-    busy++;
-    next.disabled = true;
-    for (const file of chosen.slice(0, room)) {
-      try {
-        const small = await FL.shrinkImage(file, 1600, { screenshot: true });
-        pictures.push({ file: small, url: URL.createObjectURL(small) });
-        dirty = true;
-        error.textContent = '';
-        drawPictures();
-      } catch (err) { picError.textContent = `${file.name}: ${err.message}`; }
-    }
-    busy--;
-    next.disabled = busy > 0;
-  };
-  $('#pfFiles').addEventListener('change', (e) => { addPictures(e.target.files).then(() => { e.target.value = ''; }); });
-  const drop = $('#pfDrop');
-  ['dragenter', 'dragover'].forEach(name => drop.addEventListener(name, (e) => { e.preventDefault(); drop.classList.add('is-over'); }));
-  ['dragleave', 'drop'].forEach(name => drop.addEventListener(name, (e) => { e.preventDefault(); drop.classList.remove('is-over'); }));
-  drop.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) addPictures(e.dataTransfer.files); });
-  list.addEventListener('click', (e) => {
-    const i = Number(e.target.closest('[data-i]')?.dataset.i), arrow = e.target.closest('[data-move]');
-    if (arrow) {
-      const to = i + Number(arrow.dataset.move);
-      move(i, to);
-      ($(`[data-i="${to}"] [data-move="${arrow.dataset.move}"]:not(:disabled)`, list) || $(`[data-i="${to}"] [data-move]:not(:disabled)`, list))?.focus();
-    }
-    if (e.target.closest('[data-remove]')) {
-      const [gone] = pictures.splice(i, 1);
-      if (gone === cover) cover = null;
-      if (gone.file) URL.revokeObjectURL(gone.url);
-      picError.textContent = '';
-      dirty = true;
-      drawPictures();
-    }
-  });
-  let dragged = null;
-  list.addEventListener('dragstart', (e) => { dragged = Number(e.target.closest('[data-i]').dataset.i); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); });
-  list.addEventListener('dragover', (e) => { if (dragged !== null) e.preventDefault(); });
-  list.addEventListener('drop', (e) => {
-    const target = e.target.closest('[data-i]');
-    if (dragged === null || !target) return;
-    e.preventDefault();
-    move(dragged, Number(target.dataset.i));
-  });
-  list.addEventListener('dragend', () => { dragged = null; });
 
   /* ---------- Preview: the same blocks as the public page (freelancer/portfolio.blade.php) ---------- */
   const values = () => ({
     title: $('#pfTitle').value.trim(), role: $('#pfRole').value.trim(), description: $('#pfDescription').value, url: $('#pfUrl').value.trim(), skills: skills.values(),
   });
   const drawPreview = () => {
-    const v = values(), box = $('#pfPreview');
-    box.innerHTML = `<div class="fl-work__info"><div class="card"><h2 class="fl-work__title break-anywhere">${esc(v.title)}</h2>
+    const v = values(), preview = $('#pfPreview');
+    preview.innerHTML = `<div class="fl-work__info"><div class="card"><h2 class="fl-work__title break-anywhere">${esc(v.title)}</h2>
         ${v.role ? `<p class="fl-work__role"><span>My role</span>${esc(v.role)}</p>` : ''}
         ${FL.text($('#pfDescription')) ? '<h3>Project description</h3><div class="rich break-anywhere" data-text></div>' : ''}
         ${v.skills.length ? `<h3>Skills and deliverables</h3><div class="fl-skills">${v.skills.map(s => `<span class="chip chip--sm">${esc(s)}</span>`).join('')}</div>` : ''}
         ${v.url ? `<p class="fl-work__link break-anywhere"><i class="bi bi-link-45deg"></i>${esc(v.url)}</p>` : ''}
         <p class="help mt-6 mb-0">Published on ${esc(P.today)}</p></div></div>
       <div class="fl-work__pics">${pictures.map((p, i) => `<img src="${esc(p.url)}" alt="Picture ${i + 1}">`).join('') || '<div class="card text-muted">No pictures added. Clients can open your link.</div>'}</div>`;
-    const text = $('[data-text]', box);
+    const text = $('[data-text]', preview);
     // The editor's own content: it only ever holds the simple tags the editor allows
     if (text) { const area = $('#pfDescription').editor; if (area) text.append(...[...area.childNodes].map(n => n.cloneNode(true))); else text.textContent = v.description; }
   };
@@ -205,13 +152,12 @@
     next.disabled = true;
     back.disabled = true;
     next.innerHTML = '<i class="bi bi-hourglass-split"></i>Publishing…';
-    const v = values(), files = pictures.filter(p => p.file);
+    const v = values();
     try {
       const answer = await FL.request(P.id ? 'PUT' : 'POST', P.saveUrl, {
         ...v,
         skills: v.skills.length ? v.skills : '',
-        images: files.map(p => p.file),
-        order: pictures.length ? pictures.map(p => p.name || `new:${files.indexOf(p)}`) : '',
+        ...box.fields(),
         ...(cover?.crop && pictures.includes(cover) ? { cover: pictures.indexOf(cover), crop: cover.crop } : {}),
       });
       finished = true;
@@ -229,7 +175,7 @@
   form.addEventListener('input', () => { dirty = true; error.textContent = ''; });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (busy) return;
+    if (box.busy()) return;
     fixUrl();
     const [message, field] = problem() || [];
     if (message) {
@@ -245,6 +191,5 @@
   window.addEventListener('beforeunload', (e) => { if (dirty && !finished) e.preventDefault(); });
 
   history.replaceState({ step: 1 }, '');
-  drawPictures();
   show(1, false);
 })();

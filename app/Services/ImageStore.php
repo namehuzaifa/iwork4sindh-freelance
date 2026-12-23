@@ -83,6 +83,28 @@ class ImageStore
         return ['x' => (1 - $w) / 2, 'y' => 0, 'w' => $w];
     }
 
+    /**
+     * The pictures of an entry in their new order. $order names each one: the file name of a saved picture, or "new:0"
+     * for the first new file. Only pictures of this very entry, or files sent now, count: anything else is left out,
+     * and the others keep their position in $order.
+     *
+     * @param  array<int, string>  $saved
+     * @param  array<int, UploadedFile>  $files
+     * @param  array<int, string>  $order
+     * @return array<int, string>
+     */
+    public function arrange(array $saved, array $files, array $order, string $folder): array
+    {
+        $files = array_values($files);
+        $saved = collect($saved)->keyBy(fn ($path) => basename($path));
+
+        return array_filter(array_map(function (string $name) use ($files, $saved, $folder) {
+            $file = str_starts_with($name, 'new:') ? ($files[(int) substr($name, 4)] ?? null) : null;
+
+            return $file ? $this->put($file, $folder, 1600, 'images', 4000) : $saved->get($name);
+        }, array_values($order)));
+    }
+
     private function save(GdImage $image, string $folder): string
     {
         ob_start();

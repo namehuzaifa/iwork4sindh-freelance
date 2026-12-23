@@ -59,6 +59,14 @@ return [
     /* Find Talent: hourly rates in US dollars, [from, to). */
     'rate_bands' => ['under-10' => [0, 10], '10-25' => [10, 25], 'over-25' => [25, null]],
 
+    /* Find Talent: "at least this many stars". A freelancer is "Top rated" from this average and number of reviews. */
+    'rating_filter' => ['4.5' => '4.5 and up', '4' => '4 and up', '3' => '3 and up'],
+    'top_rated' => ['rating' => 4.5, 'reviews' => 3],
+
+    /* Services: price filter in US dollars, [from, to), and delivery times in days */
+    'service_bands' => ['under-25' => [0, 25], '25-50' => [25, 50], '50-100' => [50, 100], 'over-100' => [100, null]],
+    'delivery_times' => ['3' => 'Up to 3 days', '7' => 'Up to 7 days', '14' => 'Up to 14 days'],
+
     /* Proposals */
     'proposal_durations' => [
         'under_1_week' => 'Less than 1 week', '1_to_2_weeks' => '1 to 2 weeks', '2_to_4_weeks' => '2 to 4 weeks',
@@ -78,13 +86,14 @@ return [
     /* Profile strength: points add up to 100. Identity verification joins this list with the KYC module. */
     'strength' => [
         'photo' => ['label' => 'Add a profile photo', 'points' => 10, 'section' => 'photo'],
-        'title' => ['label' => 'Title, rate & location', 'points' => 15, 'section' => 'intro'],
+        'title' => ['label' => 'Title, rate & location', 'points' => 10, 'section' => 'intro'],
         'overview' => ['label' => 'Write an overview', 'points' => 15, 'section' => 'overview'],
-        'skills' => ['label' => 'Add at least 5 skills', 'points' => 15, 'section' => 'skills'],
+        'skills' => ['label' => 'Add at least 5 skills', 'points' => 10, 'section' => 'skills'],
         'portfolio' => ['label' => 'Add 3 portfolio projects', 'points' => 15, 'section' => 'portfolio'],
         'employment' => ['label' => 'Add employment history', 'points' => 10, 'section' => 'employment'],
         'education' => ['label' => 'Add education', 'points' => 10, 'section' => 'education'],
         'certs' => ['label' => 'Add a certification', 'points' => 10, 'section' => 'certs'],
+        'jobs' => ['label' => 'Complete your first job', 'points' => 10, 'section' => null], // not a part of the profile to fill in
     ],
 
     'limits' => [
@@ -92,6 +101,7 @@ return [
         'project_skills' => 10,
         'files' => 5, 'files_mb' => 25,                     // attachments of a project or a proposal
         'milestones' => 20,
+        'services' => 10, 'service_packages' => 3, 'service_features' => 10, 'service_images' => 5, 'service_skills' => 5, 'service_faqs' => 6,
         'experiences' => 20, 'educations' => 10, 'certifications' => 20, 'languages' => 15,
     ],
 

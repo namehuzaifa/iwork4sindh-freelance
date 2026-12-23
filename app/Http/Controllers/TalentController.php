@@ -20,7 +20,7 @@ class TalentController extends Controller
             'active' => $search->active($filters, $categories),
             'categoryNames' => $categories->pluck('name', 'slug')->prepend('All categories', ''),
             'found' => $search->counts($filters, $categories, $request->user()),
-            'profiles' => $search->query($filters, $request->user())->with(['user', 'skills'])->paginate(12)->withQueryString(),
+            'profiles' => $search->order($search->query($filters, $request->user()), $filters['sort'])->with(['user', 'skills'])->paginate(12)->withQueryString(),
         ]);
     }
 }

@@ -241,13 +241,30 @@
         <div class="section-head">
           <div>
             <div class="eyebrow">Talent</div>
-            <h2>Meet our freelancers</h2>
+            <h2>{{ $topRated ? 'Top rated freelancers' : 'Meet our freelancers' }}</h2>
+            @if ($topRated)<p>Rated by clients who hired them here.</p>@endif
           </div>
-          <a class="btn btn-outline btn-sm" href="{{ route('find-talent') }}">Browse talent <i class="bi bi-arrow-right"></i></a>
+          <a class="btn btn-outline btn-sm" href="{{ route('find-talent', $topRated ? ['sort' => 'rating'] : []) }}">Browse talent <i class="bi bi-arrow-right"></i></a>
         </div>
         <div class="grid grid-3">
           @foreach ($topTalent as $profile)<x-freelancer-card :profile="$profile" />@endforeach
         </div>
+      </div>
+    </section>
+    @endif
+
+    @if ($services->count() >= 3)
+    <!-- ====================== 9. Services =================== -->
+    <section class="hx-page">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="eyebrow">Services</div>
+            <h2>Ready to order, at a fixed price</h2>
+          </div>
+          <a class="btn btn-outline btn-sm" href="{{ route('services') }}">Browse services <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="grid grid-4">@foreach ($services as $service)<x-service-card :service="$service" />@endforeach</div>
       </div>
     </section>
     @endif

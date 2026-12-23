@@ -5,12 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Conversation;
 use App\Models\Offer;
 use App\Models\Project;
+use App\Support\DeclineReason;
 use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
@@ -77,17 +76,7 @@ class OfferController extends Controller
     {
         $user = $request->user();
         $offer = $user->offers()->where('status', Offer::PENDING)->findOrFail($id);
-        $data = $request->validateWithBag('decline', [
-            'reason_code' => ['required', Rule::in(array_keys(Offer::DECLINE_REASONS))],
-            'reason' => ['nullable', 'required_if:reason_code,other', 'string', 'max:250'],
-        ], [
-            'reason_code.*' => 'Please choose why you are declining, so the client knows.',
-            'reason.required_if' => 'Please tell the client your reason.',
-            'reason.max' => 'Please keep the reason under 250 characters.',
-        ]);
-        $details = Str::squish($data['reason'] ?? '');
-        $reason = $data['reason_code'] === 'other' ? $details : Offer::DECLINE_REASONS[$data['reason_code']].($details !== '' ? ": {$details}" : '');
-        $offer->forceFill(['status' => Offer::DECLINED, 'decline_reason' => Str::limit($reason, 297), 'responded_at' => now()])->save();
+        $offer->forceFill(['status' => Offer::DECLINED, 'decline_reason' => DeclineReason::from($request), 'responded_at' => now()])->save();
         Conversation::where('project_id', $offer->project_id)->where('freelancer_id', $offer->freelancer_id)->first()
             ?->note("{$user->full_name} declined the offer “{$offer->title}”. Reason: {$offer->decline_reason}");
         Notify::offerDeclined($offer->setRelation('freelancer', $user));

@@ -271,7 +271,7 @@
       $('#nextLevel').innerHTML = s.next
         ? `Reach <strong>${s.next.target}%</strong> to become <strong>${esc(s.next.label)}</strong> and rank higher.`
         : '<strong>All-Star profile!</strong> Complete profiles rank higher in search.';
-      $('#checklist').innerHTML = s.tasks.map(t => `<li class="${t.done ? 'is-done' : ''}"><i class="bi ${t.done ? 'bi-check-circle-fill' : 'bi-circle'}"></i>${esc(t.label)}${t.done ? '' : t.section === 'photo' ? `<label for="photoInput" class="fl-pts" style="cursor:pointer">+${t.points}%</label>` : `<button type="button" data-edit="${t.section}">+${t.points}%</button>`}</li>`).join('');
+      $('#checklist').innerHTML = s.tasks.map(t => `<li class="${t.done ? 'is-done' : ''}"><i class="bi ${t.done ? 'bi-check-circle-fill' : 'bi-circle'}"></i>${esc(t.label)}${t.done ? '' : t.section === 'photo' ? `<label for="photoInput" class="fl-pts" style="cursor:pointer">+${t.points}%</label>` : !t.section ? `<span class="fl-pts">+${t.points}%</span>` : `<button type="button" data-edit="${t.section}">+${t.points}%</button>`}</li>`).join('');
       $$('[data-points]').forEach(el => {
         const task = s.tasks.find(t => t.key === el.dataset.points);
         el.hidden = !task || task.done;

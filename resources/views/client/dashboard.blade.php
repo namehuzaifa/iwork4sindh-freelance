@@ -45,15 +45,18 @@
         @else
           @forelse ($projects as $project)
             <div class="fl-row">
-              <div class="break-anywhere"><h3><a href="{{ route($project->isOpen() ? 'projects.proposals' : 'projects.show', $project) }}">{{ $project->title }}</a></h3>
+              <div class="break-anywhere"><h3><a href="{{ route($project->isOpen() && ! $project->isReserved() ? 'projects.proposals' : 'projects.show', $project) }}">{{ $project->title }}</a></h3>
                 <div class="fl-row__meta">
                   <span class="fl-status fl-status--{{ $project->isOpen() ? 'open' : ($project->isRemoved() ? 'bad' : 'done') }}">{{ $project->isRemoved() ? 'Removed by our team' : \App\Models\Project::STATUSES[$project->status] }}</span>
+                  @if ($project->isReserved())<span><i class="bi bi-bag-check"></i> Ordered from {{ $project->forFreelancer?->full_name }}</span>@endif
                   <span>Posted {{ $project->created_at->diffForHumans() }}</span><span class="fl-amount">{{ $project->budget_label }}</span><span>{{ $project->type_label }}</span>
                 </div>
                 @if ($project->isRemoved())<p class="help mb-0 mt-2 break-anywhere">Reason: {{ $project->removed_reason }}</p>@endif
               </div>
               <div class="fl-row__actions">
-                @if ($project->isOpen())
+                @if ($project->isReserved())
+                  <a class="btn btn-sm {{ $project->isOpen() && $project->proposals_count ? 'btn-primary' : 'btn-outline' }}" href="{{ route($project->isOpen() && $project->proposals_count ? 'projects.proposals' : 'projects.show', $project) }}">{{ $project->isOpen() && $project->proposals_count ? 'Review the answer' : 'View order' }}</a>
+                @elseif ($project->isOpen())
                   <div class="fl-row__nums"><div><strong>{{ $project->proposals_count }}</strong><span>{{ Str::plural('Proposal', $project->proposals_count) }}</span></div><div><strong>{{ $project->shortlisted_count }}</strong><span>Shortlisted</span></div></div>
                   <a class="btn btn-primary btn-sm" href="{{ route('projects.proposals', $project) }}">Review proposals</a>
                   <a class="btn btn-outline btn-sm" href="{{ route('projects.edit', $project) }}">Edit</a>

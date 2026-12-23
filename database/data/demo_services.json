@@ -1,0 +1,277 @@
+[
+  {
+    "freelancer": "ali",
+    "category": "dev",
+    "title": "I will build a Laravel website for your business",
+    "currency": "PKR",
+    "skills": [
+      "Laravel",
+      "PHP",
+      "MySQL"
+    ],
+    "description": "<p>I build fast, simple websites that your team can update without a developer.</p><p><strong>What you get</strong></p><ul><li>A design that fits your brand and works on every phone</li><li>An admin panel in plain language</li><li>Help with hosting and launch</li></ul><p>I send progress every few days, so there are no surprises at the end.</p>",
+    "packages": [
+      {
+        "name": "Basic",
+        "description": "A one-page website with a contact form",
+        "price": 25000,
+        "days": 7,
+        "revisions": 1,
+        "features": [
+          "Works on phones",
+          "Contact form"
+        ]
+      },
+      {
+        "name": "Standard",
+        "description": "Up to 6 pages with an admin panel",
+        "price": 60000,
+        "days": 14,
+        "revisions": 2,
+        "features": [
+          "Works on phones",
+          "Contact form",
+          "Admin panel"
+        ]
+      },
+      {
+        "name": "Premium",
+        "description": "An online shop with cart and orders",
+        "price": 140000,
+        "days": 30,
+        "revisions": null,
+        "features": [
+          "Works on phones",
+          "Contact form",
+          "Admin panel",
+          "Online shop",
+          "30 days of support"
+        ]
+      }
+    ],
+    "features": [
+      "Works on phones",
+      "Contact form",
+      "Admin panel",
+      "Online shop",
+      "30 days of support"
+    ],
+    "needs": "<ul><li>Your logo and colours</li><li>The texts and photos for each page</li><li>One or two websites you like</li></ul>",
+    "faqs": [
+      {
+        "question": "Do you also set up hosting?",
+        "answer": "Yes. I help you choose a plan and put the website online."
+      },
+      {
+        "question": "Can the website be in Sindhi or Urdu?",
+        "answer": "Yes, both, also side by side with English."
+      }
+    ]
+  },
+  {
+    "freelancer": "ali",
+    "category": "dev",
+    "title": "I will fix bugs in your PHP or Laravel application",
+    "currency": "PKR",
+    "skills": [
+      "PHP",
+      "Laravel"
+    ],
+    "description": "<p>Something broke after an update? Send me the error and access to the code, and I will find the cause and fix it. You get a short note about what was wrong and how to avoid it.</p>",
+    "packages": [
+      {
+        "name": "One bug",
+        "description": "One problem found and fixed",
+        "price": 5000,
+        "days": 2,
+        "revisions": 1,
+        "features": []
+      }
+    ],
+    "features": [],
+    "needs": "A description of the problem and how to repeat it",
+    "faqs": []
+  },
+  {
+    "freelancer": "sana",
+    "category": "design",
+    "title": "I will design a logo for your shop or brand",
+    "currency": "PKR",
+    "skills": [
+      "Logo Design",
+      "Branding",
+      "Adobe Illustrator"
+    ],
+    "description": "<p>A logo that works on a sign, a business card and a phone screen. I start with your story, draw first ideas by hand and then finish the one you like on the computer.</p><p>You own the final files completely.</p>",
+    "packages": [
+      {
+        "name": "Basic",
+        "description": "One logo idea in PNG",
+        "price": 6000,
+        "days": 3,
+        "revisions": 1,
+        "features": [
+          "PNG file"
+        ]
+      },
+      {
+        "name": "Standard",
+        "description": "Three ideas and all files",
+        "price": 12000,
+        "days": 5,
+        "revisions": 3,
+        "features": [
+          "PNG file",
+          "Source file",
+          "Colour guide"
+        ]
+      },
+      {
+        "name": "Premium",
+        "description": "Logo, cards and social media kit",
+        "price": 22000,
+        "days": 8,
+        "revisions": null,
+        "features": [
+          "PNG file",
+          "Source file",
+          "Colour guide",
+          "Business card",
+          "Social media kit"
+        ]
+      }
+    ],
+    "features": [
+      "PNG file",
+      "Source file",
+      "Colour guide",
+      "Business card",
+      "Social media kit"
+    ],
+    "needs": "The name of your brand, what you sell, and two logos you like",
+    "faqs": [
+      {
+        "question": "What if I do not like the first ideas?",
+        "answer": "Tell me what does not fit, and I draw new ones. That is what the revisions are for."
+      }
+    ]
+  },
+  {
+    "freelancer": "sana",
+    "category": "design",
+    "title": "I will photograph your products on a clean background",
+    "currency": "PKR",
+    "skills": [
+      "Photography",
+      "Photo Editing"
+    ],
+    "description": "<p>Sharp, honest photos that show the real colour and texture of your products. I work in my studio in daylight and edit every photo by hand. Clothes, crafts, food and cosmetics.</p>",
+    "packages": [
+      {
+        "name": "10 photos",
+        "description": "Ten edited photos",
+        "price": 8000,
+        "days": 4,
+        "revisions": 1,
+        "features": [
+          "White background"
+        ]
+      },
+      {
+        "name": "30 photos",
+        "description": "Thirty edited photos and close-ups",
+        "price": 20000,
+        "days": 7,
+        "revisions": 2,
+        "features": [
+          "White background",
+          "Close-ups"
+        ]
+      }
+    ],
+    "features": [
+      "White background",
+      "Close-ups"
+    ],
+    "needs": "The products, delivered to my studio",
+    "faqs": []
+  },
+  {
+    "freelancer": "omar",
+    "category": "writing",
+    "title": "I will write product descriptions in English and Arabic",
+    "currency": "USD",
+    "skills": [
+      "Copywriting",
+      "Arabic",
+      "Translation"
+    ],
+    "description": "<p>Descriptions that answer the questions buyers have and are easy to find in search. Every text is written by hand in both languages, not translated by a machine.</p>",
+    "packages": [
+      {
+        "name": "10 products",
+        "description": "Ten descriptions in both languages",
+        "price": 40,
+        "days": 3,
+        "revisions": 1,
+        "features": []
+      },
+      {
+        "name": "50 products",
+        "description": "Fifty descriptions in both languages",
+        "price": 160,
+        "days": 10,
+        "revisions": 2,
+        "features": [
+          "Search keywords"
+        ]
+      }
+    ],
+    "features": [
+      "Search keywords"
+    ],
+    "needs": "A list of the products with photos",
+    "faqs": []
+  },
+  {
+    "freelancer": "zainab",
+    "category": "data",
+    "title": "I will turn your spreadsheets into a clear dashboard",
+    "currency": "PKR",
+    "skills": [
+      "Excel",
+      "Power BI",
+      "Data Analysis"
+    ],
+    "description": "<p>You have the numbers, but no time to look through them every week. I build one page that shows what matters: sales, stock, costs and trends. It updates when you add new rows.</p>",
+    "packages": [
+      {
+        "name": "Starter",
+        "description": "One dashboard from one spreadsheet",
+        "price": 15000,
+        "days": 5,
+        "revisions": 1,
+        "features": [
+          "Training call"
+        ]
+      },
+      {
+        "name": "Business",
+        "description": "Up to four sources in one dashboard",
+        "price": 38000,
+        "days": 12,
+        "revisions": 3,
+        "features": [
+          "Training call",
+          "Automatic updates"
+        ]
+      }
+    ],
+    "features": [
+      "Training call",
+      "Automatic updates"
+    ],
+    "needs": "A sample of your spreadsheets, without private data",
+    "faqs": []
+  }
+]

@@ -42,7 +42,7 @@ Create an empty database called `iwork4sindh_freelance_test`, then run `php arti
 | `routes/web.php`, `routes/admin.php` | Website and admin panel addresses |
 | `config/undertaking.php` | The undertaking both sides sign, by version and language |
 | `config/marketplace.php` | Lists and limits (experience levels, currencies, exchange rates, upload counts, code expiry) |
-| `app/Services` | Sign-up codes, Google check, image storage, profile strength, project and talent search |
+| `app/Services` | Sign-up codes, Google check, image storage, profile strength, project, talent and service search |
 | `app/Support` | Validation shared between forms (`ProfileRules`, `FileRules` for attachments), `Notify` (who is told about what) and small helpers for money, months and phone numbers |
 | `resources/views/layouts` | Page shells: `app` (home, profiles, dashboards), `site` (contact, FAQ, legal pages), `auth`, `admin`, all on `base` |
 | `resources/views/components` | Shared pieces of pages. Filters: `filters` (search bar and panel), `filter-group`, `filter-pills`, `country-filter`; the numbers in them come from `App\Support\FilterCounts`. Admin lists use `admin/search` |
@@ -67,14 +67,19 @@ Users and admins are separate: two tables, two logins (`web` and `admin` guards)
 | 9 | Messages, live with Pusher | Done |
 | 10 | Notifications (on the site and by email), settings, two-step login, reviews on profiles | Done |
 | 11 | Admin contracts and reviews, security review, launch preparation | Done. Going live needs the server details |
+| 12 | Services: fixed-price packages that clients order | Done |
 
-The admin panel has a screen for each part of the site: users, projects, contracts (a super admin can read a contract's chat to settle a complaint; each read is logged), reviews (hide one with a reason), categories, skills, contact messages, admins and the activity log. Moderators see everything except admins, the activity log, the users export and chats.
+The admin panel has a screen for each part of the site: users, projects, services (remove one with a reason, or bring it back), contracts (a super admin can read a contract's chat to settle a complaint; each read is logged), reviews (hide one with a reason), categories, skills, contact messages, admins and the activity log. Moderators see everything except admins, the activity log, the users export and chats.
 
 Freelancers choose who can see their profile (`visibility`: everyone, signed-in users only, or only the clients they work with or sent a bid to). The introduction video is a YouTube link, not an upload. A portfolio project has its own page and its own editor (`public/assets/js/portfolio.js`): details, preview, thumbnail; the server cuts the thumbnail (`ImageStore::thumbnail()`). Linked accounts are only links the freelancer typed: the site does not check them, and says so.
 
 A "Pakistan only" project (`talent_scope`) is shown only to freelancers whose profile says they are based in Pakistan, and to its client. Every list of projects uses `Project::open()->shownTo($viewer)` and every single project `isVisibleTo($viewer)`. The country is what the freelancer entered: nothing checks it until KYC is built.
 
 A project with a hired freelancer is open only to its client and that freelancer (`Project::isVisibleTo()`). Everyone else is sent to Find Work.
+
+**Services.** A freelancer describes work they do often, with 1 to 3 packages (price, delivery days, revisions), pictures and questions (`/my-services`, `App\Models\Service`). When a client orders a package, `ServiceOrderController` posts a project that is reserved for that freelancer (`projects.for_freelancer_id`) and sends an invitation. From there it is the normal flow: the freelancer answers with a bid that is already filled in, the client accepts it, both sign, and only then the contract and the chat start. The project keeps a copy of the package as it was ordered (`Project::isReserved()`), so later changes to the service do not touch it. Nobody else sees a reserved project. If the freelancer says no, the client can open it to all freelancers. Lists of open projects must leave reserved ones out (`whereNull('for_freelancer_id')`).
+
+**Numbers on a freelancer.** Jobs done, rating and "Top rated" come from finished contracts and visible reviews, never from what the freelancer typed: `FreelancerProfile::withStats()` for lists and `App\Services\FreelancerFacts` for the profile page. The limits for "Top rated" are in `config/marketplace.php`. The home page shows freelancers rated 4 and up, in full rows of three, once there are at least three; until then the most complete profiles.
 
 **Undertaking.** The freelancer signs the "Freelancing User Undertaking" with a bid, the client when accepting it; contracts from before it existed ask each side to sign. The text (English, Urdu, Sindhi) is in `config/undertaking.php`. Never edit a version that people have signed: add a new one and set `current`. The form is `<x-undertaking>`, a signature is drawn (saved as the lines of an SVG path) or typed, and the date is the server's. Both sides and admins can open it as one A4 page to print or save as PDF; a signature is never shown to anyone else.
 

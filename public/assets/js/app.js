@@ -390,6 +390,15 @@ window.FL = window.FL || {};
     $$('[data-panel]', set).forEach(p => { p.hidden = p.dataset.panel !== tab.dataset.tab; });
   });
 
+  /* ---------- Pictures: [data-gallery] > a > img, and buttons with data-picture="address" ---------- */
+  document.addEventListener('click', (e) => {
+    const button = e.target.closest('[data-gallery] [data-picture]');
+    if (!button) return;
+    const gallery = button.closest('[data-gallery]'), link = $('a', gallery);
+    link.href = $('img', link).src = button.dataset.picture;
+    $$('[data-picture]', gallery).forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+  });
+
   /* ---------- Forms ---------- */
   document.addEventListener('click', (e) => {
     const toggle = e.target.closest('[data-pw-toggle]');

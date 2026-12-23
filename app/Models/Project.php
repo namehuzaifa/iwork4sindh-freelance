@@ -45,7 +45,7 @@ class Project extends Model
     protected function casts(): array
     {
         return [
-            'budget_min' => 'float', 'budget_max' => 'float', 'is_featured' => 'boolean',
+            'budget_min' => 'float', 'budget_max' => 'float', 'is_featured' => 'boolean', 'package' => 'array',
             'closed_at' => 'datetime', 'removed_at' => 'datetime',
         ];
     }
@@ -75,6 +75,18 @@ class Project extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /** The service this project was ordered from; it may be deleted since. The ordered package is in "package". */
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class);
+    }
+
+    /** An order waits for this freelancer's answer: nobody else sees the project. */
+    public function forFreelancer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'for_freelancer_id');
     }
 
     public function skills(): BelongsToMany
@@ -132,12 +144,17 @@ class Project extends Model
         $query->where('projects.status', self::OPEN)->whereHas('client', fn ($client) => $client->visible());
     }
 
-    /** Leaves out "Pakistan only" projects, unless the viewer is a freelancer in Pakistan or posted the project. */
+    /**
+     * Leaves out orders for another freelancer, and "Pakistan only" projects unless the viewer is a freelancer in
+     * Pakistan. The person who posted a project always sees it.
+     */
     public function scopeShownTo(Builder $query, ?User $viewer): void
     {
+        $query->where(fn (Builder $q) => $q->whereNull('projects.for_freelancer_id')
+            ->when($viewer, fn (Builder $q) => $q->orWhere('projects.for_freelancer_id', $viewer->id)->orWhere('projects.user_id', $viewer->id)));
         if (! $viewer?->seesPakistanOnly()) {
             $query->where(fn (Builder $q) => $q->where('projects.talent_scope', '!=', self::PAKISTAN_ONLY)
-                ->when($viewer, fn (Builder $q) => $q->orWhere('projects.user_id', $viewer->id)));
+                ->when($viewer, fn (Builder $q) => $q->orWhere('projects.user_id', $viewer->id)->orWhere('projects.for_freelancer_id', $viewer->id)));
         }
     }
 
@@ -156,6 +173,12 @@ class Project extends Model
         return $this->status === self::HIRED;
     }
 
+    /** Ordered from a service, and still only for the freelancer who offers it. */
+    public function isReserved(): bool
+    {
+        return $this->for_freelancer_id !== null;
+    }
+
     /** Not removed, and the account of the client is active. */
     public function isLive(): bool
     {
@@ -165,7 +188,8 @@ class Project extends Model
     /**
      * Closed projects stay readable for people who have the link. Once someone is hired, only the client and that
      * freelancer can open the project. Removed ones are only for their owner. "Pakistan only" projects are for
-     * freelancers in Pakistan, and for someone who sent a bid before the client chose that.
+     * freelancers in Pakistan, and for someone who sent a bid before the client chose that. An order is for the
+     * freelancer who offers the service.
      */
     public function isVisibleTo(?User $user): bool
     {
@@ -173,6 +197,7 @@ class Project extends Model
             $user?->id === $this->user_id => true,
             ! $this->isLive() => false,
             $this->isHired() => $user !== null && $this->contract?->freelancer_id === $user->id,
+            $this->isReserved() => $this->for_freelancer_id === $user?->id,
             $this->talent_scope !== self::PAKISTAN_ONLY => true,
             default => $user !== null && ($user->seesPakistanOnly()
                 || $user->proposals()->where('project_id', $this->id)->where('status', '!=', Proposal::WITHDRAWN)->exists()),
@@ -181,7 +206,7 @@ class Project extends Model
 
     public function acceptsFreelancersFrom(?string $countryCode): bool
     {
-        return $this->talent_scope !== self::PAKISTAN_ONLY || $countryCode === 'PK';
+        return $this->isReserved() || $this->talent_scope !== self::PAKISTAN_ONLY || $countryCode === 'PK';
     }
 
     /** "Rs 35,000" or "Rs 1,200 – Rs 2,000/hr" */

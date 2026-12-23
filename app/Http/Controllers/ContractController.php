@@ -7,6 +7,7 @@ use App\Models\ContractReport;
 use App\Models\Conversation;
 use App\Models\Review;
 use App\Models\User;
+use App\Services\ProfileStrength;
 use App\Support\Notify;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -69,6 +70,9 @@ class ContractController extends Controller
         $contract->load(['client.clientProfile', 'freelancer', 'conversation']);
         $keep = (int) config('marketplace.chat_keep_days');
         $contract->conversation?->note("{$user->display_name} ended the contract. This chat is now closed. You can read it until ".now()->addDays($keep)->format('j M Y').', then its messages and the files shared in it are deleted.');
+        if ($profile = $contract->freelancer->freelancerProfile) {
+            app(ProfileStrength::class)->refresh($profile); // a finished job counts
+        }
         Notify::contractEnded($contract, $user);
         $this->saveReview($contract, $user, $data);
 

@@ -68,25 +68,6 @@
   </div>
 </section>
 @if ($offer->isPending() && ! $isClient)
-  <div class="modal" id="declineModal" @unless ($errors->decline->any()) hidden @endunless role="dialog" aria-modal="true" aria-labelledby="dcTitle">
-    <div class="modal__box">
-      <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
-      <h2 id="dcTitle">Decline this offer?</h2><p class="text-muted">The client sees your reason. Your proposal stays with them.</p>
-      <form method="post" action="{{ route('offers.decline', $offer->id) }}" data-once>
-        @csrf
-        <fieldset class="field"><legend class="label">Why are you declining? <span class="req">*</span></legend>
-          <div class="fl-reasons">
-            @foreach (\App\Models\Offer::DECLINE_REASONS as $code => $text)
-              <label class="check"><input type="radio" name="reason_code" value="{{ $code }}" required @checked(old('reason_code') === $code)> {{ $text }}</label>
-            @endforeach
-          </div>
-          @error('reason_code', 'decline')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror
-        </fieldset>
-        <div class="field"><label class="label" for="dcReason">Tell the client more <span class="help">(optional, needed for “Another reason”)</span></label><textarea class="textarea" id="dcReason" name="reason" rows="3" maxlength="250" placeholder="e.g. I can do it for Rs 60,000 in three weeks">{{ old('reason') }}</textarea>
-          @error('reason', 'decline')<span class="help text-danger" role="alert">{{ $message }}</span>@enderror</div>
-        <div class="form-actions"><button class="btn btn-ghost" type="button" data-modal-close>Cancel</button><button class="btn btn-primary" type="submit">Decline offer</button></div>
-      </form>
-    </div>
-  </div>
+  <x-decline-modal :action="route('offers.decline', $offer->id)" title="Decline this offer?" text="The client sees your reason. Your proposal stays with them." submit="Decline offer" />
 @endif
 @endsection

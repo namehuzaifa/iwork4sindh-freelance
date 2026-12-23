@@ -17,7 +17,7 @@
 @section('content')
 <section class="fl-wrap">
   <div class="container">
-    <div class="fl-page-head"><div><h1>Edit profile</h1><p>Keep your profile complete — it’s how clients find and trust you.</p></div><a class="btn btn-outline btn-sm" href="{{ $user->profile_url }}"><i class="bi bi-eye"></i>View public profile</a></div>
+    <div class="fl-page-head"><div><h1>Edit profile</h1><p>Keep your profile complete — it’s how clients find and trust you.</p></div><div class="row"><a class="btn btn-outline btn-sm" href="{{ route('my-services') }}"><i class="bi bi-box-seam"></i>Your services</a><a class="btn btn-outline btn-sm" href="{{ $user->profile_url }}"><i class="bi bi-eye"></i>View public profile</a></div></div>
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
     <div class="fl-layout fl-layout--right">
       <div class="stack">

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Project;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
@@ -20,11 +21,14 @@ class SitemapController extends Controller
     public function sitemap(): Response
     {
         $xml = Cache::remember('sitemap.xml', now()->addHour(), function () {
-            $urls = collect(['home', 'find-work', 'find-talent', 'guide', 'faq', 'contact', 'terms', 'privacy'])
+            $urls = collect(['home', 'find-work', 'find-talent', 'services', 'guide', 'faq', 'contact', 'terms', 'privacy'])
                 ->map(fn (string $name) => [route($name), null]);
 
             $urls = $urls->concat(Project::open()->shownTo(null)->latest('id')->limit(5000)->get(['slug', 'updated_at'])
                 ->map(fn (Project $p) => [route('projects.show', $p->slug), $p->updated_at]));
+
+            $urls = $urls->concat(Service::listed(null)->latest('id')->limit(5000)->get(['id', 'slug', 'updated_at'])
+                ->map(fn (Service $s) => [$s->url, $s->updated_at]));
 
             $urls = $urls->concat(User::visible()->where('role', User::FREELANCER)->whereHas('freelancerProfile', fn ($q) => $q->listed(null))
                 ->latest('id')->limit(5000)->get(['id', 'role', 'slug', 'updated_at'])

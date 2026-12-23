@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\User;
 use App\Rules\TextLength;
+use App\Support\DeclineReason;
 use App\Support\Notify;
 use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +29,7 @@ class InvitationController extends Controller
         $fail = fn (string $message) => throw ValidationException::withMessages(['project' => $message])->errorBag('invite');
         $name = $freelancer->full_name;
 
-        $project = $request->user()->projects()->where('status', Project::OPEN)->find($data['project']) ?? $fail('Choose one of your open projects.');
+        $project = $request->user()->projects()->where('status', Project::OPEN)->whereNull('for_freelancer_id')->find($data['project']) ?? $fail('Choose one of your open projects.');
         if (! $project->acceptsFreelancersFrom($freelancer->country_code)) {
             $fail('This project is only for freelancers based in Pakistan.');
         }
@@ -46,11 +47,19 @@ class InvitationController extends Controller
         return redirect($freelancer->profile_url)->with('status', "Invitation sent. {$name} can now send you a proposal for “{$project->title}”.");
     }
 
+    /** The client of an order waits for the answer, so there "no" needs a reason. */
     public function decline(Request $request, int $id): RedirectResponse
     {
-        $request->user()->invitations()->where('status', Invitation::PENDING)->findOrFail($id)
-            ->forceFill(['status' => Invitation::DECLINED, 'declined_at' => now()])->save();
+        $user = $request->user();
+        $invitation = $user->invitations()->where('status', Invitation::PENDING)->with('project.client')->findOrFail($id);
+        $order = $invitation->project->for_freelancer_id === $user->id;
+        $reason = $order ? DeclineReason::from($request) : null;
+        $invitation->forceFill(['status' => Invitation::DECLINED, 'decline_reason' => $reason, 'declined_at' => now()])->save();
+        if (! $order) {
+            return back()->with('status', 'Invitation declined. The client will not see it as a proposal.');
+        }
+        Notify::orderDeclined($invitation->setRelation('freelancer', $user));
 
-        return back()->with('status', 'Invitation declined. The client will not see it as a proposal.');
+        return redirect()->route('proposals')->with('status', "You declined the order. {$invitation->project->client->display_name} sees your reason.");
     }
 }

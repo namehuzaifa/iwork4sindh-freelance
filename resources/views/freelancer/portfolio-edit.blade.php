@@ -18,12 +18,10 @@
           <div class="field"><span class="label">Skills and deliverables <span class="help">(up to {{ $limits['portfolio_skills'] }})</span></span><div id="pfSkills"></div></div>
           <div class="field"><label class="label" for="pfUrl">Link to the project <span class="help">(optional)</span></label><input class="input" type="url" id="pfUrl" maxlength="500" value="{{ $item->url }}" placeholder="https://"></div>
         </div>
-        <div class="card">
-          <h2 class="card-title">Pictures <span class="text-muted" id="pfCount"></span></h2>
+        <div class="card" id="pfPictures">
+          <h2 class="card-title">Pictures <span class="text-muted" data-pics-count></span></h2>
           <p class="help">Add up to {{ $limits['portfolio_images'] }} screenshots or photos. 5 or more show your work best. Drag them, or use the arrows, to change the order.</p>
-          <div class="fl-pf__pics" id="pfPics"></div>
-          <label class="fl-drop mt-4" id="pfDrop"><i class="bi bi-cloud-arrow-up"></i><strong>Add pictures</strong><span>Choose or drop several JPG, PNG or WebP files at once</span><input type="file" class="sr-only" id="pfFiles" accept="image/*" multiple></label>
-          <p class="help text-danger mb-0 mt-2" id="pfPicError" role="alert"></p>
+          <x-picture-box />
         </div>
       </div>
       <div data-pf-step="2" hidden><div class="fl-work" id="pfPreview"></div></div>
@@ -72,5 +70,6 @@
   ];
 @endphp
 <script>window.PORTFOLIO = @json($data);</script>
+<script src="{{ asset_v('js/pictures.js') }}"></script>
 <script src="{{ asset_v('js/portfolio.js') }}"></script>
 @endpush

@@ -21,6 +21,11 @@ class Invitation extends Model
         return ['declined_at' => 'datetime'];
     }
 
+    public function isPending(): bool
+    {
+        return $this->status === self::PENDING;
+    }
+
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);

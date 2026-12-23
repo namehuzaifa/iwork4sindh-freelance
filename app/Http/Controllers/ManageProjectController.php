@@ -41,7 +41,7 @@ class ManageProjectController extends Controller
     public function edit(Request $request, Project $project): View
     {
         $this->authorizeOwner($request, $project);
-        abort_if($project->isHired(), 403, 'You hired a freelancer for this project, so it can no longer be changed.');
+        $this->authorizeChange($project);
 
         return $this->form($project->load(['skills', 'category', 'attachments']));
     }
@@ -49,7 +49,7 @@ class ManageProjectController extends Controller
     public function update(ProjectRequest $request, Project $project): JsonResponse
     {
         $this->authorizeOwner($request, $project);
-        abort_if($project->isHired(), 403, 'You hired a freelancer for this project, so it can no longer be changed.');
+        $this->authorizeChange($project);
         $this->save($request, $project);
         $request->session()->flash('status', 'Your changes are saved.');
 
@@ -64,7 +64,7 @@ class ManageProjectController extends Controller
             $project->closePendingOffers();
         }
 
-        return back()->with('status', 'The project is closed. Freelancers no longer see it in search, and offers nobody answered can no longer be accepted.');
+        return back()->with('status', $project->isReserved() ? 'Your order is cancelled.' : 'The project is closed. Freelancers no longer see it in search, and offers nobody answered can no longer be accepted.');
     }
 
     public function reopen(Request $request, Project $project): RedirectResponse
@@ -75,6 +75,12 @@ class ManageProjectController extends Controller
         }
 
         return back()->with('status', 'The project is open again.');
+    }
+
+    private function authorizeChange(Project $project): void
+    {
+        abort_if($project->isHired(), 403, 'You hired a freelancer for this project, so it can no longer be changed.');
+        abort_if($project->isReserved(), 403, 'You ordered this at a fixed price, so it cannot be changed. You can cancel it and order again.');
     }
 
     private function form(Project $project): View

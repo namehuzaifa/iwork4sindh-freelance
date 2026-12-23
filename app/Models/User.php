@@ -97,6 +97,12 @@ class User extends Authenticatable
         return $this->hasMany(Project::class);
     }
 
+    /** Services a freelancer offers. */
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class);
+    }
+
     /** Projects a freelancer saved for later. */
     public function savedProjects(): BelongsToMany
     {

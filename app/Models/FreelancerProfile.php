@@ -28,9 +28,12 @@ class FreelancerProfile extends Model
 
     protected $attributes = ['visibility' => self::VISIBLE_TO_ALL];
 
+    /** Rating, reviews and finished jobs, see stats() */
+    private ?array $stats = null;
+
     protected function casts(): array
     {
-        return ['online_schedule' => 'array', 'links' => 'array', 'hourly_rate' => 'float', 'strength' => 'integer', 'away_until' => 'date'];
+        return ['rating' => 'float', 'reviews_count' => 'integer', 'jobs_count' => 'integer', 'online_schedule' => 'array', 'links' => 'array', 'hourly_rate' => 'float', 'strength' => 'integer', 'away_until' => 'date'];
     }
 
     public function user(): BelongsTo
@@ -86,6 +89,51 @@ class FreelancerProfile extends Model
     public function scopeListed(Builder $query, ?User $viewer): void
     {
         $query->whereIn('visibility', $viewer ? [self::VISIBLE_TO_ALL, self::VISIBLE_TO_MEMBERS] : [self::VISIBLE_TO_ALL]);
+    }
+
+    /** Average stars as people see them, rounded to one decimal; null without reviews. */
+    private static function ratingQuery(): Builder
+    {
+        return Review::visible()->whereColumn('reviews.reviewee_id', 'freelancer_profiles.user_id')->selectRaw('round(avg(reviews.rating), 1)');
+    }
+
+    /** Adds rating, reviews_count and jobs_count (finished contracts), so cards need no query of their own. */
+    public function scopeWithStats(Builder $query): void
+    {
+        $query->addSelect([
+            'rating' => self::ratingQuery(),
+            'reviews_count' => Review::visible()->whereColumn('reviews.reviewee_id', 'freelancer_profiles.user_id')->selectRaw('count(*)'),
+            'jobs_count' => Contract::whereColumn('contracts.freelancer_id', 'freelancer_profiles.user_id')->where('contracts.status', Contract::COMPLETED)->selectRaw('count(*)'),
+        ]);
+    }
+
+    public function scopeRatedAtLeast(Builder $query, float $stars): void
+    {
+        $query->where(self::ratingQuery(), '>=', $stars);
+    }
+
+    /** Best rated first; a 5.0 from many clients comes before a 5.0 from one. Without reviews: last. Needs withStats(). */
+    public function scopeBestRated(Builder $query): void
+    {
+        $query->orderByRaw('reviews_count > 0 desc')->orderByRaw('(coalesce(rating, 0) * reviews_count + 12) / (reviews_count + 3) desc')->orderByDesc('jobs_count');
+    }
+
+    /** @return array{rating: float, reviews: int, jobs: int} */
+    public function stats(): array
+    {
+        if ($this->stats === null) {
+            $row = array_key_exists('jobs_count', $this->attributes) ? $this : static::withStats()->find($this->id);
+            $this->stats = ['rating' => (float) $row?->rating, 'reviews' => (int) $row?->reviews_count, 'jobs' => (int) $row?->jobs_count];
+        }
+
+        return $this->stats;
+    }
+
+    public function isTopRated(): bool
+    {
+        $needs = config('marketplace.top_rated');
+
+        return $this->stats()['rating'] >= $needs['rating'] && $this->stats()['reviews'] >= $needs['reviews'];
     }
 
     /** A private profile stays open to its owner and to clients this freelancer applied to or works with. */

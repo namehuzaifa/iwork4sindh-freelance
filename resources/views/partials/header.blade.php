@@ -7,7 +7,8 @@
           ['Find Work', [
               ['Find work', 'Projects matched to your skills', 'find-work', 'bi-search'],
               ['Saved projects', 'Projects you saved for later', 'saved', 'bi-heart'],
-              ['Proposals', 'Track your proposals and invitations', 'proposals', 'bi-file-earmark-text'],
+              ['Proposals', 'Your proposals, invitations and orders', 'proposals', 'bi-file-earmark-text'],
+              ['Your services', 'Offer work at a fixed price', 'my-services', 'bi-box-seam'],
               ['Your profile', 'Improve your profile to get hired faster', 'freelancer.profile.edit', 'bi-person-vcard'],
           ]],
           ['My Jobs', [
@@ -19,6 +20,7 @@
           ['Hire Talent', [
               ['Post a project', 'Describe your project and get proposals', 'post-project', 'bi-plus-square'],
               ['Search talent', 'Find and invite freelancers', 'find-talent', 'bi-people'],
+              ['Browse services', 'Fixed prices, ready to order', 'services', 'bi-bag-check'],
               ['Saved talent', 'Freelancers you bookmarked', 'saved', 'bi-heart'],
           ]],
           ['Manage Work', [
@@ -30,6 +32,7 @@
           ['Find Talent', [
               ['Post a project & get proposals', 'Tell us what you need — freelancers can apply', 'signup', 'bi-megaphone', ['role' => 'client']],
               ['Browse talent', 'Search freelancers by skill, rating and country', 'find-talent', 'bi-people'],
+              ['Browse services', 'Fixed prices, ready to order', 'services', 'bi-bag-check'],
           ]],
           ['Find Work', [
               ['Find projects', 'Browse the latest freelance projects worldwide', 'find-work', 'bi-search'],
@@ -76,7 +79,7 @@
         <input id="flQ" name="q" type="search" placeholder="{{ $me ? ($me->isClient() ? 'Search talent' : 'Search projects') : 'Search' }}">
         @guest
           <label class="sr-only" for="flWhat">Search in</label>
-          <select id="flWhat"><option value="{{ route('find-talent') }}">Talent</option><option value="{{ route('find-work') }}">Projects</option></select>
+          <select id="flWhat"><option value="{{ route('find-talent') }}">Talent</option><option value="{{ route('services') }}">Services</option><option value="{{ route('find-work') }}">Projects</option></select>
         @endguest
       </form>
     @endunless

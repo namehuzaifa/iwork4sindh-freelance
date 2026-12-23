@@ -11,9 +11,11 @@
     <div class="fl-page-head"><div><h1>Find Talent</h1><p>Freelancers from Pakistan and around the world.</p></div>
       @unless ($me?->isFreelancer())<a class="btn btn-outline btn-sm" href="{{ $me ? route('post-project') : route('signup', ['role' => 'client']) }}"><i class="bi bi-plus-lg"></i>Post a project</a>@endunless
     </div>
+    <x-talent-tabs current="find-talent" />
     <form id="filters" action="{{ route('find-talent') }}" data-live="results" autocomplete="off">
       <x-filters :action="route('find-talent')" :query="$filters['q']" placeholder="Search by skill, title, name or city" label="Search freelancers" :active="$active" :total="$profiles->total()" noun="freelancer">
         <x-filter-group title="Category" wide><x-filter-pills name="cat" one :options="$categoryNames" :selected="$categoryNames->has($filters['cat']) ? $filters['cat'] : ''" :counts="$found['cat']" /></x-filter-group>
+        <x-filter-group title="Rating by clients"><x-filter-pills name="rating" one :options="['' => 'Any rating'] + config('marketplace.rating_filter')" :selected="$filters['rating']" /></x-filter-group>
         <x-filter-group title="Hourly rate" note="Rupees are approximate"><x-band-filter name="rate" bands="rate_bands" :selected="$filters['rate']" per="/hr" /></x-filter-group>
         <x-filter-group title="Experience level"><x-filter-pills name="level" :options="config('marketplace.levels')" :selected="$filters['level']" /></x-filter-group>
         <x-filter-group title="Location"><x-country-filter :counts="$found['country']" :selected="$filters['country']" found="Freelancers found in" /></x-filter-group>

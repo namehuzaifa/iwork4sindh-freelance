@@ -53,7 +53,7 @@ class ProjectSearch
 
     public function query(array $filters, ?User $viewer = null): Builder
     {
-        $query = Project::open()->shownTo($viewer);
+        $query = Project::open()->shownTo($viewer)->whereNull('for_freelancer_id'); // orders are answered from "Proposals"
 
         // Every word has to appear somewhere: in the title, the description or a skill.
         foreach (array_slice(preg_split('/\s+/u', $filters['q'], -1, PREG_SPLIT_NO_EMPTY), 0, 6) as $word) {

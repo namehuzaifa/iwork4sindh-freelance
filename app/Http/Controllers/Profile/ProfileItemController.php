@@ -162,20 +162,15 @@ class ProfileItemController extends Controller
             ['images.*' => 'picture', 'skills.*' => 'skill', 'url' => 'link'] + ProfileRules::names());
 
         $files = array_values($request->file('images') ?? []);
-        $saved = collect($item?->images ?? [])->keyBy(fn ($path) => basename($path));
-        $order = $request->has('order') ? ($data['order'] ?? []) : [...$saved->keys(), ...array_map(fn ($i) => "new:{$i}", array_keys($files))];
+        $saved = $item?->images ?? [];
+        $order = $request->has('order') ? ($data['order'] ?? []) : [...array_map('basename', $saved), ...array_map(fn ($i) => "new:{$i}", array_keys($files))];
         if (count($order) > $max) {
             throw ValidationException::withMessages(['images' => "You can add up to {$max} pictures."]);
         }
 
-        $images = [];
-        foreach ($order as $name) {
-            // Only pictures of this very entry, or files sent now: anything else is left out
-            $file = str_starts_with($name, 'new:') ? ($files[(int) substr($name, 4)] ?? null) : null;
-            $images[] = $file ? $this->images->put($file, 'portfolio', 1600, 'images', 4000) : $saved->get($name);
-        }
+        $images = $this->images->arrange($saved, $files, $order, 'portfolio');
         $cover = $images[$data['cover'] ?? -1] ?? null;
-        $images = array_values(array_filter($images));
+        $images = array_values($images);
 
         return ['images' => $images] + $this->thumbnail($item, $images, $cover, $data['crop'] ?? null)
             + array_diff_key($data, array_flip(['images', 'order', 'cover', 'crop']));

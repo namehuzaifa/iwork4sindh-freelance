@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Contract;
 use App\Models\FreelancerProfile;
 use App\Models\Invitation;
 use App\Models\Project;
 use App\Models\Proposal;
+use App\Models\Service;
 use App\Models\User;
+use App\Services\FreelancerFacts;
+use App\Services\ProfileStrength;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -16,7 +18,7 @@ use Illuminate\View\View;
 
 class PublicProfileController extends Controller
 {
-    public function freelancer(Request $request, string $slug): View|RedirectResponse
+    public function freelancer(Request $request, FreelancerFacts $facts, ProfileStrength $strength, string $slug): View|RedirectResponse
     {
         $user = $this->find($slug, User::FREELANCER);
         $me = $request->user();
@@ -24,13 +26,25 @@ class PublicProfileController extends Controller
             return $answer;
         }
         $profile = $user->freelancerProfile->load(FreelancerProfile::DETAILS);
+        $own = (bool) $me?->is($user);
 
         return view('freelancer.show', [
-            'user' => $user, 'profile' => $profile, 'own' => (bool) $me?->is($user),
-            'completed' => Contract::where('freelancer_id', $user->id)->where('status', Contract::COMPLETED)->count(),
+            'user' => $user, 'profile' => $profile, 'own' => $own,
+            'facts' => $facts->for($user),
+            'todo' => $own ? array_filter($strength->for($profile)['tasks'], fn ($task) => ! $task['done']) : [],
+            'services' => $user->services()->where('status', Service::ACTIVE)->withStats()->with(Service::CARD)->latest('id')->get(),
+            'similar' => $own ? collect() : $this->similar($profile, $me),
             'inviteProjects' => $me?->isClient() ? $this->inviteProjects($me, $user) : collect(),
             'reviews' => $this->reviews($user),
         ]);
+    }
+
+    /** Other freelancers in the same category, the best rated first. */
+    private function similar(FreelancerProfile $profile, ?User $viewer): Collection
+    {
+        return FreelancerProfile::listed($viewer)->whereHas('user', fn ($q) => $q->visible())->whereKeyNot($profile->id)
+            ->where('category_id', $profile->category_id)->where('availability', '!=', 'unavailable')
+            ->withStats()->with(['user', 'skills'])->bestRated()->orderByDesc('strength')->latest('id')->limit(3)->get();
     }
 
     /** One portfolio project with all its details. */
@@ -71,7 +85,7 @@ class PublicProfileController extends Controller
 
         return view('client.show', [
             'user' => $user, 'profile' => $profile, 'own' => $own,
-            'projects' => $user->projects()->open()->shownTo($request->user())->with(Project::CARD)->latest()->latest('id')->paginate(10),
+            'projects' => $user->projects()->open()->shownTo($request->user())->whereNull('for_freelancer_id')->with(Project::CARD)->latest()->latest('id')->paginate(10),
             'reviews' => $this->reviews($user),
         ]);
     }
@@ -84,7 +98,7 @@ class PublicProfileController extends Controller
     /** The client's open projects, each with a note when the freelancer is already invited or applied. */
     private function inviteProjects(User $client, User $freelancer): Collection
     {
-        $projects = $client->projects()->where('status', Project::OPEN)->latest()->latest('id')->get(['id', 'title', 'talent_scope']);
+        $projects = $client->projects()->where('status', Project::OPEN)->whereNull('for_freelancer_id')->latest()->latest('id')->get(['id', 'title', 'talent_scope']);
         $invited = Invitation::where('freelancer_id', $freelancer->id)->whereIn('project_id', $projects->modelKeys())->pluck('project_id');
         $applied = Proposal::where('user_id', $freelancer->id)->where('status', '!=', Proposal::WITHDRAWN)->whereIn('project_id', $projects->modelKeys())->pluck('project_id');
 

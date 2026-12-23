@@ -83,7 +83,7 @@ class AdminModerationTest extends TestCase
         $this->assertTrue($client->notifications()->where('data->text', 'like', '%was hidden from profiles%')->exists(), 'The reviewer is told why');
 
         // Gone from the profile and the rating; the workspace says so
-        $this->browser()->get($freelancer->profile_url)->assertDontSee('Call me on')->assertSee('No reviews yet');
+        $this->browser()->get($freelancer->profile_url)->assertDontSee('Call me on')->assertDontSee('What clients say')->assertSee('Job completed');
         $this->assertSame([0.0, 0], $freelancer->fresh()->ratingSummary());
         $this->browser($client)->get("/workspace/{$contract->id}")->assertSee('Hidden from profiles by the iWork4Sindh team');
 

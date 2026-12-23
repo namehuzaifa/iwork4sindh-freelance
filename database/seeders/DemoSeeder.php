@@ -9,12 +9,16 @@ use App\Models\Country;
 use App\Models\Invitation;
 use App\Models\Message;
 use App\Models\Milestone;
+use App\Models\Offer;
 use App\Models\Project;
 use App\Models\Proposal;
+use App\Models\Review;
 use App\Models\User;
 use App\Services\ProfileStrength;
 use App\Support\Notify;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -81,6 +85,8 @@ class DemoSeeder extends Seeder
 
         $this->projects();
         $this->hiring();
+        $this->finishedJobs($strength);
+        $this->services();
     }
 
     private function projects(): void
@@ -202,6 +208,81 @@ class DemoSeeder extends Seeder
         $offer->save();
 
         return $offer->setRelation('project', $proposal->project)->setRelation('freelancer', $proposal->freelancer)->startContract($proposal->project->client);
+    }
+
+    /** Work that ended well, so profiles, "Top rated" and the rating filter have something to show. */
+    private function finishedJobs(ProfileStrength $strength): void
+    {
+        $jobs = [ // freelancer, client, title, amount in rupees, weeks ago, on time, stars, comment
+            ['ali', 'gulfmart', 'Online catalogue for a grocery wholesaler', 85000, 30, true, 5, 'Ali understood what we needed after one call. The catalogue is fast, and our staff can update it without help.'],
+            ['ali', 'brightlearn', 'Student portal with fee vouchers', 140000, 21, true, 5, 'Clear updates every week and clean work. He also trained our accountant to use it.'],
+            ['ali', 'gulfmart', 'Delivery tracking for the catalogue', 60000, 12, true, 5, 'Our second project with Ali, and again it was done on time.'],
+            ['ali', 'sef', 'Survey website for district offices', 48000, 6, false, 4, 'Good result. It took a few days longer than planned, but he told us early.'],
+            ['sana', 'individual', 'Logo and packaging for a honey brand', 28000, 18, true, 5, 'Beautiful work. The jars look like they belong in a big store.'],
+            ['sana', 'sjp', 'Event photos and social media posts', 35000, 10, true, 5, 'Very professional on the day, and the edited photos came the next morning.'],
+            ['sana', 'individual', 'Menu design for a tea house', 12000, 4, true, 4, 'Nice design, and quick with the changes I asked for.'],
+            ['ayesha', 'brightlearn', 'Quiz app for grade 8 science', 95000, 15, true, 5, 'The children love it. Ayesha tested everything with us before the launch.'],
+            ['ayesha', 'sef', 'Bug fixes for a teacher attendance app', 30000, 8, true, 4, 'Fixed all the points on our list.'],
+            ['zainab', 'gulfmart', 'Monthly sales dashboard', 45000, 9, true, 5, 'Now we can see which products sell in which area. Very useful.'],
+        ];
+        foreach ($jobs as [$who, $by, $title, $amount, $weeks, $onTime, $stars, $comment]) {
+            $freelancer = User::where('email', "{$who}@demo.test")->first();
+            $client = User::where('email', "{$by}@demo.test")->first();
+            if (! $freelancer?->freelancerProfile || ! $client || $client->projects()->where('title', $title)->exists()) {
+                continue;
+            }
+            [$start, $end] = [now()->subWeeks($weeks), now()->subWeeks($weeks - 3)];
+            $project = $client->projects()->make([
+                'category_id' => $freelancer->freelancerProfile->category_id, 'title' => $title, 'description' => "{$title}. Finished on iWork4Sindh.",
+                'budget_type' => 'fixed', 'currency' => 'PKR', 'budget_min' => $amount, 'size' => 'small', 'duration' => 'under_1_month',
+                'experience_level' => 'intermediate', 'commitment' => 'part_time', 'talent_scope' => 'worldwide',
+            ]);
+            $project->forceFill(['status' => Project::HIRED, 'created_at' => $start])->save();
+            $terms = [
+                'project_id' => $project->id, 'freelancer_id' => $freelancer->id, 'title' => $title, 'scope' => 'As described in the project.',
+                'budget_type' => 'fixed', 'currency' => 'PKR', 'amount' => $amount, 'start_date' => $start, 'created_at' => $start,
+            ];
+            ($offer = new Offer)->forceFill($terms + ['status' => Offer::ACCEPTED, 'responded_at' => $start])->save();
+            ($contract = new Contract)->forceFill($terms + ['offer_id' => $offer->id, 'client_id' => $client->id, 'status' => Contract::COMPLETED, 'ended_at' => $end])->save();
+            $contract->milestones()->make(['position' => 1, 'title' => $title, 'amount' => $amount, 'due_on' => $onTime ? $end : $end->copy()->subDays(4)])
+                ->forceFill(['status' => Milestone::APPROVED, 'submitted_at' => $end->copy()->subDay(), 'approved_at' => $end])->save();
+            (new Review)->forceFill(['contract_id' => $contract->id, 'reviewer_id' => $client->id, 'reviewee_id' => $freelancer->id, 'rating' => $stars, 'comment' => $comment, 'created_at' => $end])->save();
+            $strength->refresh($freelancer->freelancerProfile);
+        }
+    }
+
+    private function services(): void
+    {
+        foreach ($this->data('demo_services') as $i => $item) {
+            $freelancer = User::where('email', "{$item['freelancer']}@demo.test")->first();
+            if (! $freelancer || $freelancer->services()->where('title', $item['title'])->exists()) {
+                continue;
+            }
+            $service = $freelancer->services()->make(Arr::except($item, ['freelancer', 'category']) + [
+                'price_from' => min(array_column($item['packages'], 'price')), 'days_from' => min(array_column($item['packages'], 'days')),
+                'images' => array_map(fn (int $n) => $this->picture($i * 47 + $n * 25), [0, 1, 2]),
+            ]);
+            $service->category_id = Category::where('slug', $item['category'])->value('id');
+            $service->save();
+        }
+    }
+
+    /** A plain coloured picture. $hue: 0 to 360. */
+    private function picture(int $hue): string
+    {
+        $image = imagecreatetruecolor(1200, 900);
+        for ($y = 0; $y < 900; $y++) {
+            $colour = array_map(fn (int $shift) => (int) (120 + 70 * sin(deg2rad($hue + $shift + $y / 12))), [0, 120, 240]);
+            imageline($image, 0, $y, 1200, $y, imagecolorallocate($image, ...$colour));
+        }
+        foreach ([[900, 250, 520], [260, 700, 380], [620, 480, 160]] as [$x, $y, $size]) {
+            imagefilledellipse($image, $x, $y, $size, $size, imagecolorallocatealpha($image, 255, 255, 255, 100));
+        }
+        ob_start();
+        imagewebp($image, null, 80);
+        Storage::disk('public')->put($path = 'services/'.Str::uuid().'.webp', (string) ob_get_clean());
+
+        return $path;
     }
 
     private function account(string $role, string $id, string $first, string $last, string $country, string $city, int $daysAgo): ?User

@@ -20,7 +20,7 @@ class SavedProjectController extends Controller
                     ->where('saved_freelancers.user_id', $request->user()->id)
                     ->listed($request->user())->whereHas('user', fn ($user) => $user->visible())
                     ->orderByDesc('saved_freelancers.created_at')->orderByDesc('freelancer_profiles.id')
-                    ->select('freelancer_profiles.*')->paginate(12),
+                    ->select('freelancer_profiles.*')->withStats()->paginate(12),
             ]);
         }
 

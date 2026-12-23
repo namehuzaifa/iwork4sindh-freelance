@@ -58,7 +58,7 @@ class ProjectController extends Controller
     {
         $user = $request->user();
         if (! $project->isVisibleTo($user)) {
-            abort_unless($project->isHired() || $project->isLive(), 404);
+            abort_unless($project->isHired() || ($project->isLive() && ! $project->isReserved()), 404);
 
             // An old link or bookmark, or a "Pakistan only" project
             return match (true) {
@@ -71,15 +71,29 @@ class ProjectController extends Controller
         $mine = $user?->isFreelancer() ? $user->proposals()->where('project_id', $project->id)->where('status', '!=', Proposal::WITHDRAWN)->first() : null;
 
         return view('projects.show', [
-            'project' => $project->load([...Project::CARD, 'category', 'attachments', 'contract']),
+            'project' => $project->load([...Project::CARD, 'category', 'attachments', 'contract', 'service', 'forFreelancer']),
+            'order' => $project->isReserved() && $project->isOpen() && $project->user_id === $user?->id ? $this->orderState($project) : null,
             'client' => $project->client,
             'own' => $project->user_id === $user?->id,
             'proposalCount' => $project->proposals()->received()->count(),
             'myProposal' => $mine,
             'invitation' => $user?->isFreelancer() && ! $mine ? $user->invitations()->where('project_id', $project->id)->where('status', Invitation::PENDING)->first() : null,
-            'similar' => Project::open()->shownTo($user)->whereKeyNot($project->id)->with(Project::CARD)
+            'similar' => $project->isReserved() ? collect() : Project::open()->shownTo($user)->whereNull('for_freelancer_id')->whereKeyNot($project->id)->with(Project::CARD)
                 ->orderByRaw('category_id = ? desc', [$project->category_id])->latest()->latest('id')->limit(2)->get(),
         ]);
+    }
+
+    /** What the client of an order waits for: [state, invitation, bid]. States: waiting, declined, withdrawn, answered. */
+    private function orderState(Project $project): array
+    {
+        $bid = $project->proposals()->where('user_id', $project->for_freelancer_id)->first();
+        $invitation = $project->invitations()->where('freelancer_id', $project->for_freelancer_id)->first();
+
+        return [match (true) {
+            $bid !== null => $bid->status === Proposal::WITHDRAWN ? 'withdrawn' : 'answered',
+            $invitation?->isPending() => 'waiting',
+            default => 'declined',
+        }, $invitation, $bid];
     }
 
     /** Attachments are for signed-in people who can see the project, and for admins. */

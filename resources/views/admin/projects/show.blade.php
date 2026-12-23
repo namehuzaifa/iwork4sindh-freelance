@@ -23,6 +23,7 @@
       <div class="row-between mb-6"><h2 class="card-title mb-0">Details</h2><div class="row"><x-admin.project-status :project="$project" /></div></div>
       <dl class="adm-dl">
         <dt>Client</dt><dd><a href="{{ route('admin.users.show', $project->client) }}">{{ $project->client->display_name }}</a> <span class="text-muted">{{ $project->client->email }}</span></dd>
+        @if ($project->package)<dt>Ordered service</dt><dd>@if ($project->service_id)<a href="{{ route('admin.services.show', $project->service_id) }}">{{ $project->package['service'] }}</a>@else{{ $project->package['service'] }}@endif <span class="text-muted">{{ $project->package['name'] }} package{{ $project->forFreelancer ? ', from '.$project->forFreelancer->full_name : ', now open to all freelancers' }}</span></dd>@endif
         <dt>Category</dt><dd>{{ $project->category->name }}</dd>
         <dt>Budget</dt><dd>{{ $project->type_label }}: {{ $project->budget_label }}</dd>
         <dt>Scope</dt><dd>{{ implode(' · ', [$project->size_label, $project->duration_label, $project->commitment_label, $project->level_label]) }}</dd>

@@ -14,7 +14,7 @@ class ClientFacts
 {
     public function for(User $client): array
     {
-        $projects = $client->projects()->where('status', '!=', Project::REMOVED)->withExists('contract')->get(['id', 'status']);
+        $projects = $client->projects()->where('status', '!=', Project::REMOVED)->withExists('contract')->get(['id', 'status', 'for_freelancer_id']);
         $contracts = Contract::where('client_id', $client->id)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
         [$rating, $reviews] = $client->ratingSummary();
 
@@ -22,7 +22,7 @@ class ClientFacts
             'rating' => $rating,
             'reviews' => $reviews,
             'posted' => $projects->count(),
-            'open' => $projects->where('status', Project::OPEN)->count(),
+            'open' => $projects->where('status', Project::OPEN)->whereNull('for_freelancer_id')->count(), // an order is not open to others
             'hires' => (int) $contracts->sum(),
             'active' => (int) $contracts->get(Contract::ACTIVE, 0),
             'hireRate' => $projects->isEmpty() ? null : (int) round($projects->where('contract_exists', true)->count() / $projects->count() * 100),

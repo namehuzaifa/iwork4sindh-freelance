@@ -26,12 +26,17 @@
 
       <div data-panel="invites" @if ($tab !== 'invites') hidden @endif>
         @forelse ($lists['invites'] as $invitation)
-          <x-work-row :project="$invitation->project" status="Invitation" tone="progress">
-            <x-slot:meta><span>Budget: <b class="fl-amount">{{ $invitation->project->budget_label }}</b></span><span>Invited {{ $invitation->created_at->diffForHumans() }}</span></x-slot:meta>
+          @php $order = $invitation->project->isReserved(); @endphp
+          <x-work-row :project="$invitation->project" :status="$order ? 'Order' : 'Invitation'" :tone="$order ? 'open' : 'progress'">
+            <x-slot:meta><span>{{ $order ? 'Total' : 'Budget' }}: <b class="fl-amount">{{ $invitation->project->budget_label }}</b></span><span>{{ $order ? 'Ordered' : 'Invited' }} {{ $invitation->created_at->diffForHumans() }}</span></x-slot:meta>
             @if ($invitation->message)<p class="help mt-2 mb-0">“{{ \App\Support\RichText::excerpt($invitation->message, 300) }}”</p>@endif
             <x-slot:actions>
-              <form method="post" action="{{ route('invitations.decline', $invitation->id) }}" data-confirm="Decline this invitation?">@csrf<button class="btn btn-ghost btn-sm" type="submit">Decline</button></form>
-              <a class="btn btn-soft btn-sm" href="{{ route('proposals.create', $invitation->project) }}">Send proposal</a>
+              @if ($order)
+                <a class="btn btn-primary btn-sm" href="{{ route('projects.show', $invitation->project) }}">Answer the order</a>
+              @else
+                <form method="post" action="{{ route('invitations.decline', $invitation->id) }}" data-confirm="Decline this invitation?">@csrf<button class="btn btn-ghost btn-sm" type="submit">Decline</button></form>
+                <a class="btn btn-soft btn-sm" href="{{ route('proposals.create', $invitation->project) }}">Send proposal</a>
+              @endif
             </x-slot:actions>
           </x-work-row>
         @empty

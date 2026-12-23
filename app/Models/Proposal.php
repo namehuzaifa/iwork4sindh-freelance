@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 /** A freelancer applies to a project: a price, a timeline and a cover letter. */
 class Proposal extends Model
@@ -87,7 +88,28 @@ class Proposal extends Model
             return [];
         }
 
-        return $this->milestones ?: [['title' => self::ONE_PAYMENT, 'amount' => $this->amount, 'due_on' => null]];
+        return $this->milestones ?: [['title' => self::ONE_PAYMENT, 'amount' => $this->amount, 'due_on' => $this->deliveryDate()?->toDateString()]];
+    }
+
+    /** An order: the package's delivery time counts from the start, unless the freelancer chose another duration. */
+    public function deliveryDate(): ?Carbon
+    {
+        $days = $this->project->package['days'] ?? null;
+
+        return $days && $this->duration === self::durationFor($days) ? $this->start_date->max(today())->addDays($days) : null;
+    }
+
+    /** The choice of "Estimated duration" that a number of days falls in. */
+    public static function durationFor(int $days): string
+    {
+        return match (true) {
+            $days < 7 => 'under_1_week',
+            $days <= 14 => '1_to_2_weeks',
+            $days <= 30 => '2_to_4_weeks',
+            $days <= 90 => '1_to_3_months',
+            $days <= 180 => '3_to_6_months',
+            default => 'over_6_months',
+        };
     }
 
     /** Changes whenever the freelancer changes the price or timeline, so a client never accepts terms they did not see. */

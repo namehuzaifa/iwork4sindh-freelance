@@ -9,6 +9,7 @@ use App\Models\Offer;
 use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\ProposalAttachment;
+use App\Models\Service;
 use App\Models\Undertaking;
 use App\Models\User;
 use App\Support\Notify;
@@ -67,7 +68,21 @@ class ProposalController extends Controller
         return view('proposals.create', [
             'project' => $project->load(['client.clientProfile', 'skills']),
             'invitation' => $user->invitations()->where('project_id', $project->id)->where('status', Invitation::PENDING)->first(),
+            'draft' => $project->isReserved() ? $this->draft($project) : [],
         ]);
+    }
+
+    /** An order is answered with what the package promised; the freelancer can still change it. */
+    private function draft(Project $project): array
+    {
+        $package = $project->package;
+        $has = [Service::daysLabel($package['days']).' delivery', Service::revisionsLabel($package['revisions']), ...$package['features']];
+
+        return [
+            'duration' => Proposal::durationFor($package['days']),
+            'cover_letter' => "Hello {$project->client->display_name}! Thank you for your order. I can do this for the price of the {$package['name']} package.\n\nIt includes:\n"
+                .implode("\n", array_map(fn ($line) => "- {$line}", $has)),
+        ];
     }
 
     public function store(ProposalRequest $request, Project $project): JsonResponse
@@ -96,7 +111,9 @@ class ProposalController extends Controller
         $old?->attachments->each->delete(); // the rows went with the old proposal; this removes the files
         Notify::proposalReceived($proposal->setRelation('project', $project->load('client'))->setRelation('freelancer', $user));
 
-        $request->session()->flash('status', 'Your proposal has been sent. The client sees it together with your profile.');
+        $request->session()->flash('status', $project->isReserved()
+            ? "Your answer is sent. The contract starts as soon as {$project->client->display_name} accepts it."
+            : 'Your proposal has been sent. The client sees it together with your profile.');
 
         return response()->json(['redirect' => route('proposals', ['tab' => 'active'])]);
     }
@@ -207,6 +224,7 @@ class ProposalController extends Controller
     {
         return match (true) {
             ! $project->isLive(), ! $project->isOpen() => 'This project is no longer accepting proposals.',
+            $project->isReserved() && $project->for_freelancer_id !== $user->id => 'The client ordered this from another freelancer.',
             ! $project->acceptsFreelancersFrom($user->country_code) => 'This project is only for freelancers based in Pakistan.',
             default => null,
         };

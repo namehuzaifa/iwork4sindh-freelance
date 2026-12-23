@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
 /** Search, filters and order of "Find Talent". */
 class TalentSearch
 {
-    public const SORTS = ['best' => 'Best match', 'rate_low' => 'Rate: low to high', 'rate_high' => 'Rate: high to low', 'newest' => 'Newest'];
+    public const SORTS = ['best' => 'Best match', 'rating' => 'Top rated', 'jobs' => 'Most jobs done', 'rate_low' => 'Rate: low to high', 'rate_high' => 'Rate: high to low', 'newest' => 'Newest'];
 
     /** Reads the filters from the address. Anything unknown is ignored. */
     public function filters(Request $request): array
@@ -30,6 +30,7 @@ class TalentSearch
             'country' => Country::options()->has($text('country')) ? $text('country') : '',
             'rate' => $list('rate', array_keys(config('marketplace.rate_bands'))),
             'level' => $list('level', array_keys(config('marketplace.levels'))),
+            'rating' => array_key_exists($text('rating'), config('marketplace.rating_filter')) ? $text('rating') : '',
             'available' => $request->query('available') === '1',
             'sort' => array_key_exists($text('sort'), self::SORTS) ? $text('sort') : 'best',
         ];
@@ -57,10 +58,11 @@ class TalentSearch
             $query->whereHas('user', fn ($user) => $user->where('country_code', $filters['country']));
         }
         $query->when($filters['level'], fn ($q, $levels) => $q->whereIn('experience_level', $levels));
+        $query->when($filters['rating'], fn ($q, $stars) => $q->ratedAtLeast((float) $stars));
         $query->when($filters['available'], fn ($q) => $q->where('availability', '!=', 'unavailable'));
         $query->when($filters['rate'], fn ($q, $bands) => $this->whereRate($q, $bands));
 
-        return $this->order($query, $filters['sort']);
+        return $query;
     }
 
     /** The numbers next to the filters: [category slug => results] ('' for all) and [country code => results]. */
@@ -80,19 +82,28 @@ class TalentSearch
             'country' => fn ($value) => Country::nameFor($value),
             'rate' => fn ($value) => Money::band(config("marketplace.rate_bands.{$value}"), per: '/hr'),
             'level' => fn ($value) => config("marketplace.levels.{$value}"),
+            'rating' => fn ($value) => 'Rated '.config('marketplace.rating_filter')[$value],
             'available' => fn () => 'Available now',
         ]);
     }
 
-    private function order(Builder $query, string $sort): Builder
+    /** Also adds the numbers on the cards: rating, reviews and jobs. */
+    public function order(Builder $query, string $sort): Builder
     {
+        $query->withStats();
         if (in_array($sort, ['rate_low', 'rate_high'], true)) {
             // Rates are compared in rupees, so $10 sorts above Rs 2,000.
             $cases = collect(config('marketplace.currencies'))->map(fn ($c, $code) => 'when ? then ?')->implode(' ');
             $bindings = collect(config('marketplace.currencies'))->flatMap(fn ($c, $code) => [$code, $c['pkr']])->all();
             $query->orderByRaw("hourly_rate * (case rate_currency {$cases} else 1 end) ".($sort === 'rate_low' ? 'asc' : 'desc'), $bindings);
         } elseif ($sort === 'best') {
-            $query->orderByRaw("availability = 'unavailable'")->orderByDesc('strength');
+            // A complete profile counts most; finished jobs and stars above 3 lift it, stars below 3 lower it
+            $query->orderByRaw("availability = 'unavailable'")
+                ->orderByRaw('strength + least(jobs_count, 20) + if(reviews_count > 0, (rating - 3) * 10, 0) desc');
+        } elseif ($sort === 'rating') {
+            $query->bestRated();
+        } elseif ($sort === 'jobs') {
+            $query->orderByDesc('jobs_count')->orderByDesc('rating');
         }
 
         return $query->latest('id');

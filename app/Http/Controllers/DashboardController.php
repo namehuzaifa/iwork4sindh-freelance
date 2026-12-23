@@ -44,12 +44,13 @@ class DashboardController extends Controller
                 'contracts' => Contract::of($user)->where('status', Contract::ACTIVE)->count(),
             ],
             'contracts' => $this->activeContracts($user),
+            'services' => $user->services()->count(),
             // Approved milestones per currency: the site takes no payments, so this is work the clients accepted
             'earnings' => Milestone::join('contracts', 'contracts.id', '=', 'milestones.contract_id')
                 ->where('contracts.freelancer_id', $user->id)->where('milestones.status', Milestone::APPROVED)
                 ->groupBy('contracts.currency')->selectRaw('contracts.currency, sum(milestones.amount) as total')
                 ->pluck('total', 'currency')->sortDesc(),
-            'matches' => $search->bestFirst(Project::open()->shownTo($user)->whereNotIn('id', $applied), $user)->with(Project::CARD)->limit(3)->get(),
+            'matches' => $search->bestFirst(Project::open()->shownTo($user)->whereNull('for_freelancer_id')->whereNotIn('id', $applied), $user)->with(Project::CARD)->limit(3)->get(),
         ]);
     }
 
@@ -70,7 +71,7 @@ class DashboardController extends Controller
                 'progress' => Contract::of($user)->where('status', Contract::ACTIVE)->count(),
             ],
             'projects' => $tab === 'progress' ? null : $user->projects()
-                ->whereIn('status', $tab === 'open' ? [Project::OPEN] : [Project::CLOSED, Project::REMOVED])
+                ->whereIn('status', $tab === 'open' ? [Project::OPEN] : [Project::CLOSED, Project::REMOVED])->with('forFreelancer')
                 ->withCount(['proposals' => $received, 'proposals as shortlisted_count' => fn ($q) => $received($q)->whereNotNull('shortlisted_at')])
                 ->latest()->latest('id')->paginate(10)->withQueryString(),
             'contracts' => $tab === 'progress' ? $this->activeContracts($user) : collect(),

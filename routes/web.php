@@ -17,6 +17,7 @@ use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ManageProjectController;
 use App\Http\Controllers\MilestoneController;
+use App\Http\Controllers\MyServiceController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\Profile\ClientProfileController;
@@ -28,6 +29,8 @@ use App\Http\Controllers\ProposalController;
 use App\Http\Controllers\PublicProfileController;
 use App\Http\Controllers\SavedProjectController;
 use App\Http\Controllers\SavedTalentController;
+use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\ServiceOrderController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\TalentController;
@@ -59,6 +62,8 @@ Route::get('/proposal-files/{attachment}', [ProposalController::class, 'file'])-
 Route::get('/workspace-files/{id}', [ContractFileController::class, 'download'])->name('contracts.file');
 Route::get('/report-files/{id}', [ContractReportController::class, 'download'])->name('reports.file');
 Route::get('/find-talent', [TalentController::class, 'index'])->name('find-talent');
+Route::get('/services', [ServiceController::class, 'index'])->name('services');
+Route::get('/services/{slug}', [ServiceController::class, 'show'])->name('services.show');
 
 /* ---------- Sign up, log in ----------
    Limits are per internet address and 10 minutes. The last word gives each form its own counter: without it Laravel
@@ -127,6 +132,10 @@ Route::middleware('auth')->group(function () {
         Route::delete('/freelancers/{slug}/save', [SavedTalentController::class, 'destroy'])->name('talent.unsave');
         Route::post('/freelancers/{slug}/invite', [InvitationController::class, 'store'])->middleware('throttle:60,60,invite')->name('talent.invite');
 
+        Route::get('/services/{slug}/order', [ServiceOrderController::class, 'create'])->name('services.order');
+        Route::post('/services/{slug}/order', [ServiceOrderController::class, 'store'])->middleware('throttle:20,60,service-order')->name('services.order.store');
+        Route::post('/projects/{project:slug}/open', [ServiceOrderController::class, 'open'])->name('projects.open');
+
         Route::get('/projects/{project:slug}/proposals', [ProjectProposalController::class, 'index'])->name('projects.proposals');
         Route::post('/proposals/{id}/shortlist', [ProjectProposalController::class, 'shortlist'])->name('proposals.shortlist');
         Route::post('/proposals/{id}/archive', [ProjectProposalController::class, 'archive'])->name('proposals.archive');
@@ -140,6 +149,14 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:freelancer')->group(function () {
         Route::put('/projects/{project:slug}/save', [SavedProjectController::class, 'store'])->name('projects.save');
         Route::delete('/projects/{project:slug}/save', [SavedProjectController::class, 'destroy'])->name('projects.unsave');
+
+        Route::get('/my-services', [MyServiceController::class, 'index'])->name('my-services');
+        Route::get('/my-services/create', [MyServiceController::class, 'create'])->name('my-services.create');
+        Route::post('/my-services', [MyServiceController::class, 'store'])->middleware('throttle:30,60,service')->name('my-services.store');
+        Route::get('/my-services/{id}/edit', [MyServiceController::class, 'edit'])->name('my-services.edit');
+        Route::put('/my-services/{id}', [MyServiceController::class, 'update'])->middleware('throttle:60,60,service-edit')->name('my-services.update');
+        Route::post('/my-services/{id}/toggle', [MyServiceController::class, 'toggle'])->name('my-services.toggle');
+        Route::delete('/my-services/{id}', [MyServiceController::class, 'destroy'])->name('my-services.destroy');
 
         Route::get('/proposals', [ProposalController::class, 'index'])->name('proposals');
         Route::get('/projects/{project:slug}/proposal', [ProposalController::class, 'create'])->name('proposals.create');

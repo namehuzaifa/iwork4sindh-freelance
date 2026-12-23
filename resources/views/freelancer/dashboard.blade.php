@@ -49,10 +49,14 @@
         @endif
       </div>
       <aside class="fl-side">
+        <div class="card"><h2 class="card-title tag-title"><i class="bi bi-box-seam text-primary"></i> Your services</h2>
+          @if ($services)<p class="text-muted">You offer {{ $services }} {{ Str::plural('service', $services) }}. Clients can order {{ $services === 1 ? 'it' : 'them' }} at a fixed price.</p><a class="btn btn-outline btn-block btn-sm" href="{{ route('my-services') }}">Manage services</a>
+          @else<p class="text-muted">Offer your work at a fixed price. Clients can order it without posting a project first.</p><a class="btn btn-primary btn-block btn-sm" href="{{ route('my-services.create') }}"><i class="bi bi-plus-lg"></i>Offer your first service</a>@endif
+        </div>
         <div class="card">
           <div class="fl-complete"><div class="fl-ring" style="--p:{{ $strength['percent'] }}"><span>{{ $strength['percent'] }}%</span></div><div><strong>Profile strength</strong><p class="help mb-0">Level: {{ $strength['level'] }}. Complete profiles rank higher in search.</p></div></div>
           @if ($todo->isNotEmpty())
-            <ul class="fl-strength mt-4">@foreach ($todo->take(4) as $task)<li><i class="bi bi-circle"></i>{{ $task['label'] }}<a class="fl-pts" href="{{ route('freelancer.profile.edit') }}#sec-{{ $task['section'] === 'photo' ? 'intro' : $task['section'] }}">+{{ $task['points'] }}%</a></li>@endforeach</ul>
+            <ul class="fl-strength mt-4">@foreach ($todo->take(4) as $task)<li><i class="bi bi-circle"></i>{{ $task['label'] }}<a class="fl-pts" href="{{ $task['section'] ? route('freelancer.profile.edit').'#sec-'.($task['section'] === 'photo' ? 'intro' : $task['section']) : route('find-work') }}">+{{ $task['points'] }}%</a></li>@endforeach</ul>
           @endif
           <a class="btn btn-soft btn-block btn-sm mt-4" href="{{ route('freelancer.profile.edit') }}">{{ $todo->isEmpty() ? 'Edit profile' : 'Improve profile' }}</a>
         </div>

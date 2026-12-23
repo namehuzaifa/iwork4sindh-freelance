@@ -9,6 +9,7 @@
       ['Dashboard', 'admin.dashboard', 'admin.dashboard', 'bi-grid-1x2', 0, false],
       ['Users', 'admin.users.index', 'admin.users.*', 'bi-people', 0, false],
       ['Projects', 'admin.projects.index', 'admin.projects.*', 'bi-megaphone', 0, false],
+      ['Services', 'admin.services.index', 'admin.services.*', 'bi-box-seam', 0, false],
       ['Contracts', 'admin.contracts.index', 'admin.contracts.*', 'bi-kanban', 0, false],
       ['Reports', 'admin.reports.index', 'admin.reports.*', 'bi-shield-exclamation', \App\Models\ContractReport::where('status', 'new')->count(), false],
       ['Reviews', 'admin.reviews.index', 'admin.reviews.*', 'bi-star', 0, false],
