@@ -61,7 +61,7 @@
     <x-admin.kpi label="Active contracts" icon="bi-kanban" :value="number_format($contracts_['active'] ?? 0)" :note="number_format($contracts_['completed'] ?? 0).' completed · '.number_format($contracts_['cancelled'] ?? 0).' cancelled'" :url="$tabUrl('contracts')" />
     <x-admin.kpi label="Milestones approved" icon="bi-check2-circle" :value="number_format($n['milestones']['approved']).' of '.number_format($n['milestones']['all'])" :note="number_format($n['milestones']['working']).' in progress · '.number_format($n['milestones']['later']).' not started'" :url="$tabUrl('payments')" />
     <x-admin.kpi :label="$isClient ? 'Work to review' : 'Waiting for approval'" icon="bi-hourglass-split" :value="number_format($n['milestones']['waiting'])" :note="$n['overdue'] ? $n['overdue'].' '.Str::plural('milestone', $n['overdue']).' past the date' : 'Nothing is late'" :tone="$n['overdue'] ? 'bad' : null" :url="$tabUrl('payments')" />
-    <x-admin.kpi :label="$isClient ? 'Paid' : 'Earned'" icon="bi-cash-stack" :value="Money::list($n['paid'])" :note="$n['open'] ? Money::list($n['open']).' still to approve' : 'approved milestones'" :url="$tabUrl('earnings')" />
+    <x-admin.kpi :label="$isClient ? 'Paid' : 'Earned'" icon="bi-cash-stack" :value="Money::total($n['stages']['approved']['amounts'])" :note="Money::parts($n['stages']['approved']['amounts']) ?? 'work that '.($isClient ? 'this client' : 'clients').' approved'" :url="$tabUrl('earnings')" />
     <x-admin.kpi label="Rating" icon="bi-star" :value="$reviewCount ? number_format($rating, 1) : '—'" :note="$reviewCount ? 'from '.$reviewCount.' '.Str::plural('review', $reviewCount) : 'No reviews yet'" :url="$tabUrl('reviews')" />
   </div>
   <div class="adm-cols">
@@ -74,7 +74,7 @@
       </section>
     </div>
     <aside class="stack">
-      <section class="card"><h2 class="card-title">{{ $isClient ? 'Paid' : 'Earned' }} per month</h2><p class="adm-sub">Approved milestones, about, in rupees.</p><x-admin.chart :rows="$n['months']->all()" :series="[[$isClient ? 'Paid' : 'Earned', 'one']]" money first="Month" /></section>
+      <section class="card"><h2 class="card-title">{{ $isClient ? 'Paid' : 'Earned' }} per month</h2><p class="adm-sub">Work that was approved, in rupees.</p><x-admin.chart :rows="$n['months']->all()" :series="[[$isClient ? 'Paid' : 'Earned', 'one']]" money first="Month" /></section>
     </aside>
   </div>
 @elseif ($tab === 'projects')
@@ -87,22 +87,23 @@
 @elseif ($tab === 'earnings')
   @php $top = $earned->first(fn ($c) => $c->earned > 0); $month = $n['months']->last(); @endphp
   <div class="nums">
-    <x-admin.kpi :label="$isClient ? 'Total paid' : 'Total earned'" icon="bi-cash-stack" :value="Money::list($totals['earned'])" :note="count($totals['earned']) > 1 ? 'about '.Money::format(round($totals['rupees']['earned']), 'PKR').' together' : $totals['steps'].' approved '.Str::plural('milestone', $totals['steps'])" />
+    <x-admin.kpi :label="$isClient ? 'Total paid' : 'Total earned'" icon="bi-cash-stack" :value="Money::total($totals['earned'])" :note="Money::parts($totals['earned']) ?? $totals['steps'].' approved '.Str::plural('milestone', $totals['steps'])" />
     <x-admin.kpi label="Average per project" icon="bi-calculator" :value="Money::format($totals['paid_projects'] ? round($totals['rupees']['earned'] / $totals['paid_projects']) : 0, 'PKR')" :note="$totals['paid_projects'].' of '.$totals['projects'].' '.Str::plural('project', $totals['projects']).($isClient ? ' paid for' : ' earned something')" />
     <x-admin.kpi label="Largest project" icon="bi-trophy" :value="$top ? Money::format($top->earned, $top->currency) : '—'" :note="$top ? Str::limit($top->title, 60) : 'Nothing approved yet'" :url="$top ? route('admin.contracts.show', $top) : null" />
-    <x-admin.kpi label="This month" icon="bi-calendar3" :value="Money::format($month['values'][0], 'PKR')" :note="$month['label'].', about, in rupees'" />
+    <x-admin.kpi label="This month" icon="bi-calendar3" :value="Money::format($month['values'][0], 'PKR')" :note="$month['label']" />
   </div>
   @if ($earned->isEmpty())<div class="card"><x-empty icon="bi-cash-stack" title="No projects yet" text="A project appears here when a client accepts a bid." /></div>@else
     <section class="card card--flush"><div class="card__head"><h2>{{ $isClient ? 'Paid' : 'Earned' }} per project</h2></div><x-admin.earnings :contracts="$earned" :totals="$totals" :client="! $isClient" :freelancer="$isClient" />{{ $earned->links() }}</section>
-    <section class="card"><h2 class="card-title">{{ $isClient ? 'Paid' : 'Earned' }} per month</h2><p class="adm-sub">Approved milestones, about, in rupees.</p><x-admin.chart :rows="$n['months']->all()" :series="[[$isClient ? 'Paid' : 'Earned', 'one']]" money first="Month" /></section>
+    <section class="card"><h2 class="card-title">{{ $isClient ? 'Paid' : 'Earned' }} per month</h2><p class="adm-sub">Work that was approved, in rupees.</p><x-admin.chart :rows="$n['months']->all()" :series="[[$isClient ? 'Paid' : 'Earned', 'one']]" money first="Month" /></section>
   @endif
 @elseif ($tab === 'payments')
-  <div class="nums">
-    <x-admin.kpi :label="$isClient ? 'Paid' : 'Earned'" icon="bi-cash-stack" :value="Money::list($n['paid'])" :note="$n['milestones']['approved'].' approved '.Str::plural('milestone', $n['milestones']['approved'])" />
-    <x-admin.kpi label="Still to approve" icon="bi-hourglass-split" :value="Money::list($n['open'])" note="in contracts that are running" />
-    <x-admin.kpi :label="$isClient ? 'Work to review' : 'Waiting for approval'" icon="bi-eye" :value="number_format($n['milestones']['waiting'])" :note="Str::plural('milestone', $n['milestones']['waiting'])" />
-    <x-admin.kpi label="Past the date" icon="bi-calendar-x" :value="number_format($n['overdue'])" :note="Str::plural('milestone', $n['overdue'])" :tone="$n['overdue'] ? 'bad' : null" />
-  </div>
+  <x-admin.stages title="All milestones together" :stages="[
+    ['approved', $isClient ? 'Paid' : 'Earned', 'The client approved this work.', $n['stages']['approved'], null, false],
+    ['submitted', 'Waiting for review', 'Work is sent. The client has not answered yet.', $n['stages']['submitted'], null, false],
+    ['working', 'In progress', 'The freelancer is doing it now.', $n['stages']['working'], null, false],
+    ['pending', 'Not started', 'Comes after the milestone before it.', $n['stages']['pending'], null, false],
+  ]" />
+  @if ($n['overdue'])<div class="adm-alert adm-alert--bad"><i class="bi bi-calendar-x"></i><div>{{ $n['overdue'] }} {{ Str::plural('milestone', $n['overdue']) }} {{ $n['overdue'] === 1 ? 'is' : 'are' }} past the date.</div></div>@endif
   <div class="card card--flush">@if ($milestones->isEmpty())<x-empty icon="bi-cash-stack" title="No milestones yet" text="Fixed-price contracts have milestones; hourly contracts do not." />@else<x-admin.milestones :milestones="$milestones" :client="! $isClient" :freelancer="$isClient" />{{ $milestones->links() }}@endif</div>
 @elseif ($tab === 'services')
   <div class="card card--flush">@if ($services->isEmpty())<x-empty icon="bi-box-seam" title="No services" text="Services are what a freelancer offers at a fixed price." />@else

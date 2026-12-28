@@ -18,22 +18,15 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class PaymentController extends Controller
 {
     /** Filter: value => label */
-    public const STATES = ['approved' => 'Approved', 'submitted' => 'Waiting for review', 'working' => 'In progress', 'pending' => 'Not started', 'overdue' => 'Past the date', 'stopped' => 'Not finished'];
+    public const STATES = ['approved' => 'Approved', 'submitted' => 'Waiting for review', 'working' => 'In progress', 'pending' => 'Not started', 'overdue' => 'Past the date', 'stopped' => 'Stopped with the contract'];
 
     public function index(Request $request): View
     {
-        $all = $this->filtered($request, false)->selectRaw('milestones.status as step, contracts.status as contract, contracts.currency, count(*) as total, sum(milestones.amount) as amount, sum('.People::rupees().') as rupees')
+        $rows = $this->filtered($request, false)->selectRaw('milestones.status as step, contracts.status as contract, contracts.currency, count(*) as total, sum(milestones.amount) as amount')
             ->groupBy('milestones.status', 'contracts.status', 'contracts.currency')->toBase()->get();
-        $running = $all->where('contract', Contract::ACTIVE);
-        $sums = [
-            'Approved' => $all->where('step', Milestone::APPROVED),
-            'Waiting for review' => $running->where('step', Milestone::SUBMITTED),
-            'In progress' => $running->whereIn('step', [Milestone::ACTIVE, Milestone::CHANGES]),
-            'Not started' => $running->where('step', Milestone::PENDING),
-        ];
 
         return view('admin.payments', [
-            'sums' => array_map(fn ($rows) => ['count' => (int) $rows->sum('total'), 'rupees' => (float) $rows->sum('rupees'), 'amounts' => $rows->groupBy('currency')->map(fn ($r) => (float) $r->sum('amount'))->sortKeysDesc()->all()], $sums),
+            'stages' => People::stages($rows),
             'milestones' => $this->filtered($request)->select('milestones.*')->with(['contract.client.clientProfile', 'contract.freelancer'])
                 ->when($request->query('status') === 'overdue', fn ($q) => $q->orderBy('milestones.due_on'), fn ($q) => $q->orderByRaw('coalesce(milestones.approved_at, milestones.submitted_at, milestones.created_at) desc'))
                 ->orderByDesc('milestones.id')->paginate(25)->withQueryString(),

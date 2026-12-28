@@ -1,26 +1,29 @@
 @extends('layouts.admin')
 @section('title', 'Earnings')
-@section('subtitle', 'What each project earned, and the total. Earned is what the client approved; the website moves no money.')
+@section('subtitle', 'How much freelancers earned, project by project. Clients pay freelancers directly, not through this website.')
 @use('App\Support\Money')
 @php
   $views = \App\Http\Controllers\Admin\EarningController::VIEWS;
   $rs = fn ($value) => Money::format(round($value), 'PKR');
   $keep = request()->only(['q', 'status', 'currency', 'from', 'to']);
-  $about = fn (string $key) => count($totals[$key]) > 1 ? 'about '.$rs($totals['rupees'][$key]).' together' : null;
   $average = $totals['paid_projects'] ? $totals['rupees']['earned'] / $totals['paid_projects'] : 0;
 @endphp
 @section('actions')
   @if (auth('admin')->user()->isSuper())<a class="btn btn-outline btn-sm" href="{{ route('admin.earnings.export', $keep + ['by' => $by]) }}"><i class="bi bi-download"></i>Download CSV</a>@endif
 @endsection
 @section('content')
-<div class="nums">
-  <x-admin.kpi label="Total earned" icon="bi-cash-stack" :value="Money::list($totals['earned'])" :note="implode(' · ', array_filter([$about('earned'), number_format($totals['steps']).' '.Str::plural('milestone', $totals['steps']).' approved']))" />
-  <x-admin.kpi label="Waiting for clients" icon="bi-hourglass-split" :value="Money::list($totals['waiting'])" :note="$about('waiting') ?? 'sent, not approved yet'" :url="route('admin.payments.index', ['status' => 'submitted'])" />
-  <x-admin.kpi label="Still to do" icon="bi-tools" :value="Money::list($totals['to_do'])" :note="$about('to_do') ?? 'in contracts that are running'" />
-  <x-admin.kpi label="Average per project" icon="bi-calculator" :value="$rs($average)" :note="number_format($totals['paid_projects']).' of '.number_format($totals['projects']).' '.Str::plural('project', $totals['projects']).' earned something'" />
-</div>
+@php
+  // Between two dates only "earned" has a meaning; the rest is about today
+  $dated = request()->filled('from') || request()->filled('to');
+  $stages = [['approved', 'Earned', 'The client approved this work.', ['amounts' => $totals['earned'], 'count' => $totals['steps']], route('admin.payments.index', ['status' => 'approved']), false]];
+  if (! $dated) {
+      $stages[] = ['submitted', 'Waiting for review', 'Work is sent. The client has not answered yet.', ['amounts' => $totals['waiting']], route('admin.payments.index', ['status' => 'submitted']), false];
+      $stages[] = ['working', 'Left to do', 'The freelancer is still working on it, or starts later.', ['amounts' => $totals['to_do']], null, false];
+  }
+@endphp
+<x-admin.stages title="All projects together" :stages="$stages" />
 
-<section class="card"><h2 class="card-title">Earned per month</h2><p class="adm-sub">All projects of the last 12 months, about, in rupees.</p><x-admin.chart :rows="$months->all()" :series="[['Earned', 'one']]" money first="Month" /></section>
+<section class="card"><h2 class="card-title">Earned per month</h2><p class="adm-sub">The last 12 months, in rupees.</p><x-admin.chart :rows="$months->all()" :series="[['Earned', 'one']]" money first="Month" /></section>
 
 <div class="card card--flush">
   <nav class="adm-tabs" aria-label="Earnings">@foreach ($views as $key => [$label])<a href="{{ route('admin.earnings', $keep + ($key === 'project' ? [] : ['by' => $key])) }}" @class(['is-active' => $key === $by]) @if ($key === $by) aria-current="page" @endif>{{ $label }}</a>@endforeach</nav>
@@ -41,7 +44,7 @@
     {{ $contracts->links() }}
   @else
     <div class="table-wrap"><table class="table table--money">
-      <thead><tr><th>{{ $by === 'client' ? 'Client' : 'Freelancer' }}</th><th class="num">Projects</th><th class="num">Milestones approved</th><th class="num">{{ $by === 'client' ? 'Paid' : 'Earned' }}</th><th>Share of all</th><th class="num">Average per project</th><th class="num">Waiting</th><th class="num">To do</th><th>Last approved</th></tr></thead>
+      <thead><tr><th>{{ $by === 'client' ? 'Client' : 'Freelancer' }}</th><th class="num">Projects</th><th class="num">Milestones approved</th><th class="num">{{ $by === 'client' ? 'Paid' : 'Earned' }}</th><th>Share of all</th><th class="num">Average per project</th><th class="num">Waiting for review</th><th class="num">Left to do</th><th>Last approved</th></tr></thead>
       <tbody>
         @foreach ($rows as $row)
           @php $person = $people[$row->person]; $share = $totals['rupees']['earned'] ? 100 * $row->earned / $totals['rupees']['earned'] : 0; @endphp
@@ -60,7 +63,7 @@
       </tbody>
       <tfoot><tr><th scope="row">Total</th><td class="num">{{ number_format($totals['projects']) }}</td><td class="num">{{ number_format($totals['steps']) }}</td><td class="num">{{ $rs($totals['rupees']['earned']) }}</td><td></td><td class="num">{{ $rs($average) }}</td><td class="num">{{ $rs($totals['rupees']['waiting']) }}</td><td class="num">{{ $rs($totals['rupees']['to_do']) }}</td><td></td></tr></tfoot>
     </table></div>
-    <p class="adm-count">Amounts are about, in rupees.</p>
+    <p class="adm-count">All amounts are in rupees.</p>
     {{ $rows->links() }}
   @endif
 </div>

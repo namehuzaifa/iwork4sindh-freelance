@@ -90,8 +90,7 @@ class People
         $steps = self::milestones()->where("contracts.{$side}", $user->id)
             ->selectRaw('milestones.status as step, contracts.status as contract, contracts.currency, count(*) as total, sum(milestones.amount) as amount')
             ->groupBy('milestones.status', 'contracts.status', 'contracts.currency')->toBase()->get();
-        $running = $steps->where('contract', Contract::ACTIVE)->where('step', '!=', Milestone::APPROVED);
-        $byCurrency = fn (Collection $rows) => $rows->groupBy('currency')->map(fn ($group) => (float) $group->sum('amount'))->sortKeysDesc()->all();
+        $stages = self::stages($steps);
         $bids = $user->isClient()
             ? Proposal::whereHas('project', fn ($q) => $q->where('user_id', $user->id))->where('proposals.status', '!=', Proposal::WITHDRAWN)
             : $user->proposals()->getQuery();
@@ -100,19 +99,39 @@ class People
             'contracts' => Contract::where($side, $user->id)->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
             'milestones' => [
                 'all' => (int) $steps->sum('total'),
-                'approved' => (int) $steps->where('step', Milestone::APPROVED)->sum('total'),
-                'waiting' => (int) $running->where('step', Milestone::SUBMITTED)->sum('total'),
-                'working' => (int) $running->whereIn('step', [Milestone::ACTIVE, Milestone::CHANGES])->sum('total'),
-                'later' => (int) $running->where('step', Milestone::PENDING)->sum('total'),
+                'approved' => $stages['approved']['count'],
+                'waiting' => $stages['submitted']['count'],
+                'working' => $stages['working']['count'],
+                'later' => $stages['pending']['count'],
             ],
-            'paid' => $byCurrency($steps->where('step', Milestone::APPROVED)),
-            'open' => $byCurrency($running),
+            'stages' => $stages,
             'overdue' => self::overdue()->where("contracts.{$side}", $user->id)->count(),
             'bids' => self::bidCounts($bids),
             'projects' => $user->isClient() ? $user->projects()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->all() : [],
             'invitations' => $user->isClient() ? $user->projects()->withCount('invitations')->get(['id'])->sum('invitations_count') : $user->invitations()->count(),
             'months' => self::months(self::milestones()->where("contracts.{$side}", $user->id)),
         ];
+    }
+
+    /**
+     * How far milestones are, with their money. What was left when a contract stopped is in none of them.
+     *
+     * @param  Collection  $rows  milestones() grouped by status, contract status and currency: step, contract, currency, total, amount
+     * @return array<string, array{count: int, amounts: array<string, float>}> approved, submitted, working, pending
+     */
+    public static function stages(Collection $rows): array
+    {
+        $running = $rows->where('contract', Contract::ACTIVE);
+
+        return array_map(fn (Collection $stage) => [
+            'count' => (int) $stage->sum('total'),
+            'amounts' => $stage->groupBy('currency')->map(fn ($group) => (float) $group->sum('amount'))->all(),
+        ], [
+            'approved' => $rows->where('step', Milestone::APPROVED),
+            'submitted' => $running->where('step', Milestone::SUBMITTED),
+            'working' => $running->whereIn('step', [Milestone::ACTIVE, Milestone::CHANGES]),
+            'pending' => $running->where('step', Milestone::PENDING),
+        ]);
     }
 
     /**

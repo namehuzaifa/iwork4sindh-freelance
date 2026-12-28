@@ -3,11 +3,12 @@
   $text = fn (string $section) => html_entity_decode((string) $__env->yieldContent($section), ENT_QUOTES | ENT_HTML5); // sections are escaped already
   $seo = $inAdmin ? null : \App\Support\Seo::head(request(), trim($text('title')), trim($text('description')));
   $theme = $inAdmin ? '' : \App\Support\Theme::css();
+  $isDark = $inAdmin && request()->cookie('admin_theme') === 'dark'; // set by the button in the admin panel (admin.js)
   $look = app(\App\Support\Site::class);
   $track = $inAdmin ? null : fn (string $key) => site($key) ?: null;
 @endphp
 <!doctype html>
-<html lang="en">
+<html lang="en"{!! $isDark ? ' data-theme="dark"' : '' !!}>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

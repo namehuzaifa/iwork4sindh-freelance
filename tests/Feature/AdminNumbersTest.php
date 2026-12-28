@@ -94,7 +94,7 @@ class AdminNumbersTest extends TestCase
         foreach (['overview', 'projects', 'bids', 'contracts', 'earnings', 'payments', 'reviews', 'profile', 'history'] as $tab) {
             $this->get("/admin/users/{$this->client->id}?tab={$tab}")->assertOk();
         }
-        $this->get("/admin/users/{$this->sana->id}?tab=earnings")->assertSee('Earned per project')->assertSee('Shop website')->assertSee('Total of 3 projects')->assertSee('$100 + Rs 10,000')->assertDontSee('Stopped app');
+        $this->get("/admin/users/{$this->sana->id}?tab=earnings")->assertSee('Earned per project')->assertSee('Shop website')->assertSee('Total of 3 projects')->assertSee('Rs 37,600')->assertSee('Rs 10,000 + $100')->assertDontSee('Stopped app');
         $this->get("/admin/users/{$this->client->id}?tab=earnings")->assertSee('Paid per project')->assertSee('Total of 4 projects')->assertSee('Stopped app');
 
         $numbers = People::numbers($this->sana);
@@ -119,9 +119,21 @@ class AdminNumbersTest extends TestCase
         $this->get('/admin/freelancers?sort=earned&busy=active')->assertSee('Sana')->assertDontSee('Ali Khan');
         $this->get('/admin/projects?q=Ali+Khan')->assertSee('Hired freelancer')->assertSee('Stopped app')->assertDontSee('Shop website');
         $this->get("/admin/bids/{$bid->id}")->assertOk()->assertSee($bid->project->title)->assertSee('I have done this kind of work');
+        $this->get('/admin/payments')->assertSee('All milestones together')->assertSee('Rs 39,600')->assertSee('Rs 12,000 + $100')->assertSee('$1 = Rs 276');
+        $this->get('/admin/payments?currency=PKR')->assertSee('Rs 12,000')->assertDontSee('$1 = Rs');
+        $this->get('/admin/earnings')->assertSee('stages__bar', false)->assertSee('Left to do')->assertSee('Rs 12,000 + $100');
+        $this->get('/admin/earnings?from='.today()->subDays(10)->toDateString())->assertDontSee('stages__bar', false);
         $this->get('/admin/payments?status=overdue')->assertSee('Shop website')->assertDontSee('Stopped app');
         $this->get('/admin/search?q=Sana')->assertOk()->assertSee('Shop website')->assertSee($bid->project->title);
         $this->get('/admin/search')->assertOk();
+    }
+
+    public function test_light_and_dark(): void
+    {
+        $this->get('/admin')->assertOk()->assertSee('id="admTheme"', false)->assertDontSee('data-theme="dark"', false);
+        $this->withUnencryptedCookie('admin_theme', 'dark')->get('/admin')->assertOk()->assertSee('<html lang="en" data-theme="dark">', false);
+        $this->withUnencryptedCookie('admin_theme', '"><script>')->get('/admin')->assertOk()->assertDontSee('data-theme', false);
+        $this->browser()->withUnencryptedCookie('admin_theme', 'dark')->get('/')->assertOk()->assertDontSee('data-theme', false);
     }
 
     public function test_lists_as_files_for_excel(): void

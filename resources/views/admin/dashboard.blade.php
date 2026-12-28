@@ -19,9 +19,9 @@
       ['bi-people', number_format($now['users']), 'Accounts', number_format($now['freelancers']).' freelancers · '.number_format($now['clients']).' clients', route('admin.users.index')],
       ['bi-broadcast', number_format($now['online']), 'Online now', null, route('admin.users.index', ['status' => 'online'])],
       ['bi-megaphone', number_format($now['open_projects']), 'Open projects', number_format($now['waiting_bids']).' '.Str::plural('bid', $now['waiting_bids']).' waiting', route('admin.projects.index', ['status' => 'open'])],
-      ['bi-kanban', number_format($now['active_contracts']), 'Contracts in progress', 'about '.$rs($now['open_value']).' still to approve', route('admin.contracts.index', ['status' => 'active'])],
-      ['bi-hourglass-split', number_format($now['to_review']), 'Waiting for clients', 'milestones to review', route('admin.payments.index', ['status' => 'submitted'])],
-      ['bi-cash-stack', $rs($now['paid_ever']), 'Earned so far', 'all projects together, about', route('admin.earnings')],
+      ['bi-kanban', number_format($now['active_contracts']), 'Contracts in progress', $rs($now['open_value']).' of work not finished', route('admin.contracts.index', ['status' => 'active'])],
+      ['bi-hourglass-split', number_format($now['to_review']), 'Waiting for clients', 'to approve the work', route('admin.payments.index', ['status' => 'submitted'])],
+      ['bi-cash-stack', $rs($now['paid_ever']), 'Earned so far', 'all projects together', route('admin.earnings')],
   ] as [$icon, $value, $label, $note, $url])
     <a href="{{ $url }}"><i class="bi {{ $icon }}"></i><div><span>{{ $label }}</span><strong>{{ $value }}</strong>@if ($note)<small>{{ $note }}</small>@endif</div></a>
   @endforeach
@@ -50,7 +50,7 @@
 </div>
 
 <div class="adm-grid">
-  <section class="card"><h2 class="card-title">Approved payments</h2><p class="adm-sub">Amounts of milestones that clients approved, about, in rupees. Clients pay freelancers themselves.</p><x-admin.chart :rows="$rows('paid')" :series="[['Approved', 'one']]" money :first="$first" /></section>
+  <section class="card"><h2 class="card-title">Approved payments</h2><p class="adm-sub">Work that clients approved, in rupees. Clients pay freelancers directly.</p><x-admin.chart :rows="$rows('paid')" :series="[['Approved', 'one']]" money :first="$first" /></section>
   <section class="card"><h2 class="card-title">New accounts</h2><p class="adm-sub">People who signed up.</p><x-admin.chart :rows="$rows('freelancers', 'clients')" :series="[['Freelancers', 'freelancers'], ['Clients', 'clients']]" :first="$first" /></section>
   <section class="card"><h2 class="card-title">Projects posted</h2><p class="adm-sub">By clients.</p><x-admin.chart :rows="$rows('projects')" :series="[['Projects', 'one']]" :first="$first" /></section>
   <section class="card"><h2 class="card-title">Bids sent</h2><p class="adm-sub">By freelancers.</p><x-admin.chart :rows="$rows('bids')" :series="[['Bids', 'one']]" :first="$first" /></section>

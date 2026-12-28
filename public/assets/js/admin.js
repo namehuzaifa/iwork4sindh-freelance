@@ -12,6 +12,18 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setSide(false); });
   }
 
+  /* ---------- Light or dark ----------
+     A cookie, so the server sends the next page in the right colours at once */
+  const theme = $('#admTheme');
+  if (theme) {
+    theme.addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+      theme.setAttribute('aria-pressed', String(dark));
+      document.cookie = `admin_theme=${dark ? 'dark' : 'light'}; path=/admin; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
+    });
+  }
+
   /* ---------- Dialogs ----------
      values: { field: value, _action: form address, $text: { key: "shown text" } } */
   const fill = (modal, values) => {

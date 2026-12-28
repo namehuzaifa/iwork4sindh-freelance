@@ -3,6 +3,7 @@
 @push('styles')<link rel="stylesheet" href="{{ asset_v('css/admin.css') }}">@endpush
 @push('scripts')<script src="{{ asset_v('js/admin.js') }}"></script>@endpush
 @php
+  $site = app(\App\Support\Site::class);
   $me = auth('admin')->user();
   $super = $me->isSuper();
   $person = request()->routeIs('admin.users.show') ? request()->route('user')?->role : null; // whose page is open
@@ -48,7 +49,7 @@
 @section('body')
 <div class="adm">
   <aside class="adm__side" id="admSide">
-    <a class="adm__brand" href="{{ route('admin.dashboard') }}"><img src="{{ app(\App\Support\Site::class)->image('logo') }}" alt="{{ site('name') }}"><span>Admin</span></a>
+    <a class="adm__brand" href="{{ route('admin.dashboard') }}"><img class="is-light-logo" src="{{ $site->image('logo') }}" alt="{{ site('name') }}"><img @class(['is-dark-logo', 'is-white' => $site->has('logo') && ! $site->has('logo_dark')]) src="{{ $site->image($site->has('logo_dark') ? 'logo_dark' : 'logo') }}" alt="{{ site('name') }}"><span>Admin</span></a>
     <nav aria-label="Admin">
       @foreach (array_filter($menu) as $part => $items)
         @if ($part)<h2>{{ $part }}</h2>@endif
@@ -64,6 +65,7 @@
     <header class="adm__top">
       <button class="btn btn-ghost btn-icon adm__burger" type="button" id="admBurger" aria-label="Open menu" aria-expanded="false" aria-controls="admSide"><i class="bi bi-list"></i></button>
       <form class="adm__search" action="{{ route('admin.search') }}" role="search"><i class="bi bi-search"></i><label class="sr-only" for="admSearch">Search people, projects, bids and contracts</label><input id="admSearch" name="q" type="search" placeholder="Search people, projects, bids, contracts" value="{{ request()->routeIs('admin.search') ? request('q') : '' }}"></form>
+      <button class="flh__icon adm__theme" type="button" id="admTheme" aria-label="Dark mode" aria-pressed="{{ request()->cookie('admin_theme') === 'dark' ? 'true' : 'false' }}" title="Light or dark"><i class="bi bi-moon"></i><i class="bi bi-sun"></i></button>
       @php $unreadNotices = $me->unreadNotifications()->count(); @endphp
       <a class="flh__icon" href="{{ route('admin.notifications') }}" aria-label="Notifications{{ $unreadNotices ? " ({$unreadNotices} new)" : '' }}"><i class="bi bi-bell"></i>@if ($unreadNotices)<span class="fl-dot"></span>@endif</a>
       <div class="fl-menu-wrap">

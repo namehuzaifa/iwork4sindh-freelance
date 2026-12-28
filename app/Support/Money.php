@@ -37,6 +37,26 @@ class Money
         return collect($amounts)->filter()->map(fn ($amount, $currency) => self::format(round((float) $amount, 2), $currency))->implode(' + ') ?: self::format(0, 'PKR');
     }
 
+    /** The same as one number in rupees, with the exchange rates of the settings. @param  iterable<string, float|int>  $amounts */
+    public static function total(iterable $amounts): string
+    {
+        return self::format(round(collect($amounts)->map(fn ($amount, $currency) => self::convert((float) $amount, $currency, 'PKR'))->sum()), 'PKR');
+    }
+
+    /** What stands behind total() when it is not only rupees: "Rs 25,000 + $40". @param  iterable<string, float|int>  $amounts */
+    public static function parts(iterable $amounts): ?string
+    {
+        $amounts = collect($amounts)->filter();
+
+        return $amounts->except('PKR')->isEmpty() ? null : self::list($amounts->sortKeysUsing(fn ($a, $b) => [$b === 'PKR', $a] <=> [$a === 'PKR', $b]));
+    }
+
+    /** "$1 = Rs 276" for each foreign currency in the amounts. @param  iterable<string>  $currencies */
+    public static function rates(iterable $currencies): string
+    {
+        return collect($currencies)->unique()->reject('PKR')->sort()->map(fn ($code) => self::format(1, $code).' = '.self::format((float) config("marketplace.currencies.{$code}.pkr"), 'PKR'))->implode(', ');
+    }
+
     /** SQL for the approximate value in rupees of an amount and its currency (both are column names), to sort and add up. */
     public static function rupeesSql(string $amount, string $currency): string
     {

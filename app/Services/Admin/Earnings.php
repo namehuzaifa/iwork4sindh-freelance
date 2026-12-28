@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 class Earnings
 {
     /** Orders of the list of projects: value => label */
-    public const SORTS = ['earned' => 'Earned most', 'agreed' => 'Highest price', 'waiting' => 'Most waiting', 'new' => 'Newest first'];
+    public const SORTS = ['earned' => 'Earned most', 'agreed' => 'Highest price', 'waiting' => 'Most waiting for review', 'new' => 'Newest first'];
 
     /**
      * Contracts with the columns earned, paid_steps and last_paid (between the dates, when given), waiting, to_do, all_steps and done_steps.

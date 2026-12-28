@@ -1,9 +1,8 @@
 @props(['contracts', 'totals', 'client' => true, 'freelancer' => true])
 {{-- Money of each project (App\Services\Admin\Earnings::contracts()), with what all of them add up to in the last line. --}}
 @use('App\Support\Money')
-@php $isMixed = count($totals['agreed'] + $totals['earned']) > 1; @endphp
 <div class="table-wrap"><table class="table table--money">
-  <thead><tr><th>Project</th>@if ($client)<th>Client</th>@endif @if ($freelancer)<th>Freelancer</th>@endif<th>Status</th><th class="num">Agreed</th><th class="num">{{ $freelancer && ! $client ? 'Paid' : 'Earned' }}</th><th class="num">Waiting</th><th class="num">To do</th><th>Milestones</th></tr></thead>
+  <thead><tr><th>Project</th>@if ($client)<th>Client</th>@endif @if ($freelancer)<th>Freelancer</th>@endif<th>Status</th><th class="num">Price</th><th class="num">{{ $freelancer && ! $client ? 'Paid' : 'Earned' }}</th><th class="num">Waiting for review</th><th class="num">Left to do</th><th>Milestones</th></tr></thead>
   <tbody>
     @foreach ($contracts as $contract)
       @php $cell = fn (float $amount) => $amount ? Money::format($amount, $contract->currency) : '—'; @endphp
@@ -22,7 +21,7 @@
   </tbody>
   <tfoot><tr>
     <th colspan="{{ 2 + (int) $client + (int) $freelancer }}" scope="row">Total of {{ number_format($totals['projects']) }} {{ Str::plural('project', $totals['projects']) }}</th>
-    @foreach (['agreed', 'earned', 'waiting', 'to_do'] as $key)<td class="num">{{ Money::list($totals[$key]) }}@if ($isMixed && count($totals[$key]) > 1)<small>about {{ Money::format(round($totals['rupees'][$key]), 'PKR') }}</small>@endif</td>@endforeach
+    @foreach (['agreed', 'earned', 'waiting', 'to_do'] as $key)<td class="num">{{ Money::total($totals[$key]) }}@if ($parts = Money::parts($totals[$key]))<small>{{ $parts }}</small>@endif</td>@endforeach
     <td>{{ number_format($totals['steps']) }} approved</td>
   </tr></tfoot>
 </table></div>
