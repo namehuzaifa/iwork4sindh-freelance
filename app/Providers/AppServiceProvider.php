@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Models\UserActivity;
 use App\Support\Site;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -28,11 +29,15 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(function (Login $event) {
             if ($event->user instanceof User) {
                 User::whereKey($event->user->id)->update(['last_seen_at' => now()]);
+                $event->user->last_login_at // empty the first time: the end of signing up
+                    ? UserActivity::record('account.logged_in', 'Logged in'.(request()->routeIs('google.store') ? ' with Google' : ''), user: $event->user)
+                    : UserActivity::record('account.signed_up', "Signed up as a {$event->user->role}".($event->user->google_id ? ' with Google' : ''), user: $event->user);
             }
         });
         Event::listen(function (Logout $event) {
             if ($event->user instanceof User) {
                 User::whereKey($event->user->id)->update(['last_seen_at' => now(), 'signed_out_at' => now()]);
+                UserActivity::record('account.logged_out', 'Logged out', user: $event->user);
             }
         });
         // Behind Cloudflare or a load balancer: trust it, so limits per visitor see the visitor's address and not the proxy's

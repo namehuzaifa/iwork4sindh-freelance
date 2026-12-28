@@ -12,10 +12,10 @@ use App\Models\Proposal;
 use App\Models\Review;
 use App\Models\Skill;
 use App\Models\User;
+use App\Models\UserActivity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 /** The numbers of the admin dashboard, for a period that ends today and compared with the period before it. */
 class Overview
@@ -157,19 +157,10 @@ class Overview
             ->orderByDesc('projects_count')->orderByDesc('freelancers_count')->orderBy('name')->get();
     }
 
-    /** The latest things that happened, newest first: [icon, text, detail, address, time]. */
+    /** The latest work and new accounts, newest first. */
     public function feed(int $limit = 12): Collection
     {
-        $money = fn (Milestone $m) => $m->amount_label;
-
-        return collect()
-            ->concat(User::with('clientProfile')->latest('id')->limit($limit)->get()->map(fn (User $u) => ['bi-person-plus', "{$u->display_name} signed up", ucfirst($u->role), route('admin.users.show', $u), $u->created_at]))
-            ->concat(Project::with('client.clientProfile')->latest('id')->limit($limit)->get()->map(fn (Project $p) => ['bi-megaphone', "{$p->client->display_name} posted a project", $p->title, route('admin.projects.show', $p), $p->created_at]))
-            ->concat(Proposal::with(['freelancer', 'project'])->latest('id')->limit($limit)->get()->map(fn (Proposal $b) => ['bi-send', "{$b->freelancer->full_name} sent a bid of {$b->amount_label}", $b->project->title, route('admin.bids.show', $b), $b->created_at]))
-            ->concat(Contract::with(['client.clientProfile', 'freelancer'])->latest('id')->limit($limit)->get()->map(fn (Contract $c) => ['bi-person-check', "{$c->client->display_name} hired {$c->freelancer->full_name}", $c->title, route('admin.contracts.show', $c), $c->created_at]))
-            ->concat(Milestone::with(['contract.client.clientProfile'])->whereNotNull('approved_at')->latest('approved_at')->limit($limit)->get()->map(fn (Milestone $m) => ['bi-check2-circle', "{$m->contract->client->display_name} approved {$money($m)}", $m->title.' · '.$m->contract->title, route('admin.contracts.show', $m->contract_id), $m->approved_at]))
-            ->concat(Contract::with(['client.clientProfile'])->whereNotNull('ended_at')->latest('ended_at')->limit($limit)->get()->map(fn (Contract $c) => [$c->status === Contract::CANCELLED ? 'bi-x-octagon' : 'bi-flag', 'Contract '.Str::lower($c->status_label), $c->title, route('admin.contracts.show', $c), $c->ended_at]))
-            ->sortByDesc(fn ($item) => $item[4])->take($limit)->values();
+        return UserActivity::with(['user.clientProfile', 'subject'])->important()->latest('id')->limit($limit)->get();
     }
 
     /** One number per day from the database, added up per column; days before the period count as "before". */

@@ -6,6 +6,7 @@ use App\Models\Invitation;
 use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\User;
+use App\Models\UserActivity;
 use App\Rules\TextLength;
 use App\Support\DeclineReason;
 use App\Support\Notify;
@@ -41,6 +42,7 @@ class InvitationController extends Controller
             $fail($invitation->status === Invitation::DECLINED ? "{$name} declined an invitation to this project." : "{$name} is already invited to this project.");
         }
         $invitation->fill(['message' => $data['message'] ?? null])->save();
+        UserActivity::record('bid.invited', "Invited {$name} to “{$project->title}”", $project);
         Notify::invited($invitation->setRelation('project', $project->setRelation('client', $request->user()))->setRelation('freelancer', $freelancer));
 
         // Not back(): the card's link adds ?invite=1, which would open the form again.
@@ -55,6 +57,7 @@ class InvitationController extends Controller
         $order = $invitation->project->for_freelancer_id === $user->id;
         $reason = $order ? DeclineReason::from($request) : null;
         $invitation->forceFill(['status' => Invitation::DECLINED, 'decline_reason' => $reason, 'declined_at' => now()])->save();
+        UserActivity::record('bid.declined', 'Declined the '.($order ? 'order' : 'invitation to')." “{$invitation->project->title}”".($reason ? ". Reason: {$reason}" : ''), $invitation->project);
         if (! $order) {
             return back()->with('status', 'Invitation declined. The client will not see it as a proposal.');
         }

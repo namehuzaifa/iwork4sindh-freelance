@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Contract;
 use App\Models\Undertaking;
+use App\Models\UserActivity;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,7 @@ class UndertakingController extends Controller
         $request->validate(Undertaking::rules(), Undertaking::messages());
         try {
             $contract->undertakings()->save(Undertaking::by($user, $request));
+            UserActivity::record('contract.signed', "Signed the undertaking of “{$contract->title}”", $contract);
         } catch (UniqueConstraintViolationException) {
             // Already signed, e.g. in another tab: the first signature counts
         }

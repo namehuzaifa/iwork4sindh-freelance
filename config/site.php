@@ -148,6 +148,7 @@ return [
             'How long things are kept' => [
                 'chat_days' => ['number', 'Days a chat stays after its contract ended', 30, ['required' => true, 'min' => 1, 'max' => 365, 'config' => 'marketplace.chat_keep_days', 'help' => 'Then its messages and files are deleted for good.']],
                 'notice_days' => ['number', 'Days a notification stays', 10, ['required' => true, 'min' => 1, 'max' => 365, 'config' => 'marketplace.notifications_keep_days']],
+                'activity_days' => ['number', 'Days the activity of users stays in the log', 365, ['required' => true, 'min' => 30, 'max' => 3650, 'config' => 'marketplace.activity_keep_days', 'help' => 'Logins, bids, projects and the rest, with the IP address. What admins do is never deleted.']],
                 'report_days' => ['number', 'Days a contract can be reported after it ended', 30, ['required' => true, 'min' => 1, 'max' => 365, 'config' => 'marketplace.report_days']],
             ],
         ]],

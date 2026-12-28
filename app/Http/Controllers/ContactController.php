@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ContactMessage;
+use App\Models\UserActivity;
 use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class ContactController extends Controller
 
         // "website" is a hidden field that only bots fill in. They get the same answer, but nothing is saved.
         if (! $request->filled('website')) {
+            UserActivity::record('account.contacted', "Sent a message to support: “{$data['subject']}”");
             Notify::contactMessage(ContactMessage::create($data + ['user_id' => $request->user()?->id, 'ip_address' => $request->ip()]));
         }
 

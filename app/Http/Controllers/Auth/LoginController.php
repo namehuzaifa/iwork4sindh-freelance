@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\UserActivity;
 use App\Services\OtpService;
 use App\Support\Phone;
 use Illuminate\Http\RedirectResponse;
@@ -103,6 +104,12 @@ class LoginController extends Controller
             Hash::make($password); // same response time whether or not the account exists
         }
 
-        return $users->filter(fn (User $user) => Hash::check($password, $user->password))->values()->all();
+        $matches = $users->filter(fn (User $user) => Hash::check($password, $user->password))->values();
+        if ($matches->isEmpty() && $users->isNotEmpty()) {
+            // After the answer is sent, so the time it takes does not tell whether the account exists
+            defer(fn () => $users->each(fn (User $user) => UserActivity::record('account.login_failed', 'Someone tried to log in with a wrong password', user: $user)))->always();
+        }
+
+        return $matches->all();
     }
 }

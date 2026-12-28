@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\ProjectAttachment;
 use App\Models\Service;
 use App\Models\User;
+use App\Models\UserActivity;
 use App\Rules\TextLength;
 use App\Support\FileRules;
 use App\Support\Notify;
@@ -82,6 +83,7 @@ class ServiceOrderController extends Controller
             return $result;
         }
         $project = $result->project->setRelation('client', $client);
+        UserActivity::record('service.ordered', "Ordered “{$project->title}” from {$service->user->full_name} for {$project->budget_label}", $project);
         Notify::serviceOrdered($result->setRelation('freelancer', $service->user));
 
         return redirect()->route('projects.show', $project)->with('status', "Your order is sent. We will tell you as soon as {$service->user->first_name} answers.");
@@ -94,6 +96,7 @@ class ServiceOrderController extends Controller
         abort_unless($project->isReserved() && $project->isOpen(), 403, 'This order is no longer waiting for an answer.');
         $title = Str::ucfirst(preg_replace('/^i will (?=.{10})/i', '', $project->title)); // "I will" was the freelancer speaking
         $project->forceFill(['for_freelancer_id' => null, 'title' => $title, 'created_at' => now()])->save(); // new for everyone else
+        UserActivity::record('project.opened', "Opened the order “{$title}” to all freelancers", $project);
 
         return redirect()->route('projects.show', $project)->with('status', 'Your project is open now. All freelancers can find it and send you a bid.');
     }

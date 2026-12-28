@@ -78,6 +78,7 @@ Users and admins are separate: two tables, two logins (`web` and `admin` guards)
 - *Earnings* (`App\Services\Admin\Earnings`) lists what each project earned, with a total, per project, freelancer or client, and between two dates. "Earned" is the sum of approved milestones: the website moves no money. Hourly contracts have no milestones, so nothing is recorded for them. Totals over several currencies are also shown in rupees, using the exchange rates of the settings.
 - *Trust*: reports, reviews (hide one with a reason), contact messages.
 - *Website*: settings, SEO, custom code, categories, skills. *Admins* and the activity log.
+- *Activity log*: what freelancers and clients do (logins, profile changes, projects, bids, milestones, services, reports) and, in a second tab, what admins do. Code records a step with `UserActivity::record()` or `AdminActivity::record()`; the steps of a contract come from `Contract::record()`. Chat messages are not in it. Entries of users are deleted after a year (Site settings > Marketplace); those of admins stay.
 
 Moderators see everything except settings, SEO, custom code, admins, the activity log, the downloads and chats.
 
@@ -127,7 +128,7 @@ In `.env`:
 - The `PUSHER_` keys and `BROADCAST_CONNECTION=pusher` for instant chat (optional)
 - `TRUSTED_PROXIES` only when the site sits behind Cloudflare or a load balancer: its addresses, or `*`. Without it the limits on logins and forms count every visitor as the proxy
 
-One cron job, every minute, sends queued emails and runs the daily jobs: old email codes, notifications of users and admins after 10 days (`notifications_keep_days`), freelancers whose "Not available until" date has come (`freelancers:available-again`), and the messages and chat files of a contract's chat 30 days after the contract ended (`chats:purge`; both sides see the date in the closed chat, and `chat_keep_days` in `config/marketplace.php` sets the days). Without the cron, emails stay in the queue and old chats are never deleted:
+One cron job, every minute, sends queued emails and runs the daily jobs: old email codes, activity of users after a year, notifications of users and admins after 10 days (`notifications_keep_days`), freelancers whose "Not available until" date has come (`freelancers:available-again`), and the messages and chat files of a contract's chat 30 days after the contract ended (`chats:purge`; both sides see the date in the closed chat, and `chat_keep_days` in `config/marketplace.php` sets the days). Without the cron, emails stay in the queue and old chats are never deleted:
 
 ```
 * * * * * cd /path/to/iwork4sindh-freelance && php artisan schedule:run >> /dev/null 2>&1

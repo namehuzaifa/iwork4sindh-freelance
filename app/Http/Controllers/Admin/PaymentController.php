@@ -8,12 +8,11 @@ use App\Models\Contract;
 use App\Models\Milestone;
 use App\Services\Admin\People;
 use App\Support\Csv;
+use App\Support\Day;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Throwable;
 
 /** All milestones with their amounts: what was approved, what is being worked on, what is late. */
 class PaymentController extends Controller
@@ -57,13 +56,6 @@ class PaymentController extends Controller
     private function filtered(Request $request, bool $withStatus = true): Builder
     {
         $search = trim((string) $request->query('q'));
-        $date = function (string $key) use ($request): ?Carbon {
-            try {
-                return $request->filled($key) ? Carbon::createFromFormat('!Y-m-d', (string) $request->query($key)) : null;
-            } catch (Throwable) {
-                return null;
-            }
-        };
 
         return People::milestones()
             ->when($search !== '', function ($query) use ($search) {
@@ -85,7 +77,7 @@ class PaymentController extends Controller
             ->when(array_key_exists((string) $request->query('currency'), config('marketplace.currencies')), fn ($q) => $q->where('contracts.currency', $request->query('currency')))
             ->when((int) $request->query('user'), fn ($q, $id) => $q->where(fn ($w) => $w->where('contracts.client_id', $id)->orWhere('contracts.freelancer_id', $id)))
             // Dates are those of the approval
-            ->when($date('from'), fn ($q, $day) => $q->where('milestones.approved_at', '>=', $day))
-            ->when($date('to'), fn ($q, $day) => $q->where('milestones.approved_at', '<', $day->addDay()));
+            ->when(Day::from($request, 'from'), fn ($q, $day) => $q->where('milestones.approved_at', '>=', $day))
+            ->when(Day::from($request, 'to'), fn ($q, $day) => $q->where('milestones.approved_at', '<', $day->addDay()));
     }
 }

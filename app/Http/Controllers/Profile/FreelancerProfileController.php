@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Profile;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\FreelancerProfile;
+use App\Models\UserActivity;
 use App\Services\FreelancerProfileData;
 use App\Services\ImageStore;
 use App\Services\ProfileStrength;
@@ -18,6 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -74,6 +76,8 @@ class FreelancerProfileController extends Controller
             $this->strength->refresh($profile);
         });
 
+        UserActivity::record('profile.created', 'Created the freelancer profile');
+
         return response()->json(['redirect' => route('dashboard', ['welcome' => 1])]);
     }
 
@@ -100,7 +104,7 @@ class FreelancerProfileController extends Controller
             $profile->update($this->introColumns($data));
         });
 
-        return $this->saved($profile);
+        return $this->saved($profile, 'Changed the headline, rate, availability or location');
     }
 
     public function updateOverview(Request $request): JsonResponse
@@ -109,7 +113,7 @@ class FreelancerProfileController extends Controller
         RichText::prepare($request, ['overview']);
         $profile->update($request->validate(ProfileRules::overview()));
 
-        return $this->saved($profile);
+        return $this->saved($profile, 'Changed the overview');
     }
 
     public function updateSkills(Request $request): JsonResponse
@@ -117,7 +121,7 @@ class FreelancerProfileController extends Controller
         $profile = $this->profile($request);
         $profile->syncSkillNames($request->validate(ProfileRules::skills(), [], ProfileRules::names())['skills']);
 
-        return $this->saved($profile);
+        return $this->saved($profile, 'Changed the skills');
     }
 
     public function updateSettings(Request $request): JsonResponse
@@ -127,7 +131,7 @@ class FreelancerProfileController extends Controller
         $profile->update(['visibility' => $data['visibility'], 'project_preference' => $data['project_preference'] === 'both' ? null : $data['project_preference']]);
         Cache::forget('sitemap.xml'); // a hidden profile leaves the sitemap at once
 
-        return $this->saved($profile);
+        return $this->saved($profile, 'Changed who can see the profile: '.Str::lower(config("marketplace.visibility.{$data['visibility']}.0", $data['visibility'])));
     }
 
     /** A YouTube link; empty removes the video. */
@@ -144,7 +148,7 @@ class FreelancerProfileController extends Controller
         }
         $profile->update(['video_id' => $id]);
 
-        return $this->saved($profile);
+        return $this->saved($profile, $id ? 'Added or changed the introduction video' : 'Removed the introduction video');
     }
 
     public function updateLinks(Request $request): JsonResponse
@@ -160,7 +164,7 @@ class FreelancerProfileController extends Controller
         }
         $profile->update(['links' => $links ?: null]);
 
-        return $this->saved($profile);
+        return $this->saved($profile, 'Changed the linked accounts');
     }
 
     public function updatePhoto(Request $request): JsonResponse
@@ -172,7 +176,7 @@ class FreelancerProfileController extends Controller
         $profile->update(['photo_path' => $this->images->put($request->file('photo'), 'avatars', 512)]);
         $this->images->delete($old);
 
-        return $this->saved($profile);
+        return $this->saved($profile, 'Changed the photo');
     }
 
     public function destroyPhoto(Request $request): JsonResponse
@@ -181,7 +185,7 @@ class FreelancerProfileController extends Controller
         $this->images->delete($profile->photo_path);
         $profile->update(['photo_path' => null]);
 
-        return $this->saved($profile);
+        return $this->saved($profile, 'Removed the photo');
     }
 
     private function introColumns(array $data): array
@@ -203,9 +207,10 @@ class FreelancerProfileController extends Controller
         return $request->user()->freelancerProfile ?? abort(404);
     }
 
-    private function saved(FreelancerProfile $profile): JsonResponse
+    private function saved(FreelancerProfile $profile, string $what): JsonResponse
     {
         $this->strength->refresh($profile);
+        UserActivity::record('profile.updated', $what);
 
         return response()->json($this->data->toArray($profile));
     }

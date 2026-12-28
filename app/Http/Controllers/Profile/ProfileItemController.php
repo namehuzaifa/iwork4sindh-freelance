@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Certification;
 use App\Models\FreelancerProfile;
 use App\Models\PortfolioItem;
+use App\Models\UserActivity;
 use App\Services\FreelancerProfileData;
 use App\Services\ImageStore;
 use App\Services\ProfileStrength;
@@ -49,6 +50,7 @@ class ProfileItemController extends Controller
         }
 
         $item = $this->items($profile, $type)->create($this->input($request, $type, $profile));
+        $this->log('Added', $type, $item);
 
         return $this->saved($profile, $item);
     }
@@ -59,6 +61,7 @@ class ProfileItemController extends Controller
         $item = $this->items($profile, $type)->findOrFail($id);
         $old = $item instanceof PortfolioItem ? $item->paths : [];
         $item->update($this->input($request, $type, $profile, $item));
+        $this->log('Changed', $type, $item);
         if ($item instanceof PortfolioItem) {
             $this->images->delete(...array_diff($old, $item->paths)); // pictures that were taken out or replaced
         }
@@ -71,6 +74,7 @@ class ProfileItemController extends Controller
         $profile = $this->profile($request);
         $item = $this->items($profile, $type)->findOrFail($id);
         $item->delete();
+        $this->log('Removed', $type, $item);
 
         if ($item instanceof PortfolioItem) {
             $this->images->delete(...$item->paths);
@@ -208,6 +212,13 @@ class ProfileItemController extends Controller
         }
 
         return $data;
+    }
+
+    private function log(string $verb, string $type, Model $item): void
+    {
+        $what = ['portfolio' => 'portfolio project', 'experiences' => 'job', 'educations' => 'education', 'certifications' => 'certificate', 'languages' => 'language'][$type];
+        $name = $item->title ?? $item->name ?? $item->school ?? '';
+        UserActivity::record('profile.updated', "{$verb} the {$what}".($name ? " “{$name}”" : ''));
     }
 
     private function items(FreelancerProfile $profile, string $type): HasMany

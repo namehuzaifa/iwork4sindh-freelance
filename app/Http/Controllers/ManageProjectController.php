@@ -6,6 +6,7 @@ use App\Http\Requests\ProjectRequest;
 use App\Models\Category;
 use App\Models\Project;
 use App\Models\ProjectAttachment;
+use App\Models\UserActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,8 @@ class ManageProjectController extends Controller
     public function store(ProjectRequest $request): JsonResponse
     {
         abort_unless($request->user()->hasProfile(), 403, 'Complete your client profile first.');
-        $this->save($request, $request->user()->projects()->make());
+        $this->save($request, $project = $request->user()->projects()->make());
+        UserActivity::record('project.posted', "Posted the project “{$project->title}” with a budget of {$project->budget_label}", $project);
         $request->session()->flash('status', 'Your project is live. Freelancers can find it now.');
 
         return response()->json(['redirect' => route('dashboard')]);
@@ -51,6 +53,7 @@ class ManageProjectController extends Controller
         $this->authorizeOwner($request, $project);
         $this->authorizeChange($project);
         $this->save($request, $project);
+        UserActivity::record('project.updated', "Changed the project “{$project->title}”", $project);
         $request->session()->flash('status', 'Your changes are saved.');
 
         return response()->json(['redirect' => route('projects.show', $project)]);
@@ -62,6 +65,7 @@ class ManageProjectController extends Controller
         if ($project->isOpen()) {
             $project->forceFill(['status' => Project::CLOSED, 'closed_at' => now()])->save();
             $project->closePendingOffers();
+            UserActivity::record('project.closed', ($project->isReserved() ? 'Cancelled the order' : 'Closed the project')." “{$project->title}”", $project);
         }
 
         return back()->with('status', $project->isReserved() ? 'Your order is cancelled.' : 'The project is closed. Freelancers no longer see it in search, and offers nobody answered can no longer be accepted.');
@@ -72,6 +76,7 @@ class ManageProjectController extends Controller
         $this->authorizeOwner($request, $project);
         if ($project->status === Project::CLOSED) {
             $project->forceFill(['status' => Project::OPEN, 'closed_at' => null])->save();
+            UserActivity::record('project.reopened', "Opened the project “{$project->title}” again", $project);
         }
 
         return back()->with('status', 'The project is open again.');

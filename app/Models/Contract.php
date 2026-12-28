@@ -123,6 +123,9 @@ class Contract extends Model
         $event = $this->events()->make(['type' => $type, 'data' => $data ?: null]);
         $event->user_id = $user?->id;
         $event->save();
+        if ($user) {
+            UserActivity::record("contract.{$type}", $event->describe($this), $this, $user);
+        }
     }
 
     /** An admin stops the contract, e.g. after a dispute or abuse. Both sides can still leave feedback. */

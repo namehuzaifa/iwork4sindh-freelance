@@ -12,6 +12,7 @@ use App\Models\ProposalAttachment;
 use App\Models\Service;
 use App\Models\Undertaking;
 use App\Models\User;
+use App\Models\UserActivity;
 use App\Support\Notify;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -109,6 +110,7 @@ class ProposalController extends Controller
             return [$old, $proposal];
         });
         $old?->attachments->each->delete(); // the rows went with the old proposal; this removes the files
+        UserActivity::record('bid.sent', "Sent a bid of {$proposal->amount_label} on “{$project->title}”", $proposal);
         Notify::proposalReceived($proposal->setRelation('project', $project->load('client'))->setRelation('freelancer', $user));
 
         $request->session()->flash('status', $project->isReserved()
@@ -174,6 +176,7 @@ class ProposalController extends Controller
         }
         Conversation::where('project_id', $project->id)->where('freelancer_id', $user->id)->first()
             ?->note("{$user->full_name} changed the terms of the proposal: {$proposal->amount_label}, {$proposal->duration_label}.");
+        UserActivity::record('bid.changed', "Changed the bid on “{$project->title}” to {$proposal->amount_label}", $proposal);
         Notify::proposalChanged($proposal->setRelation('freelancer', $user));
         $request->session()->flash('status', 'Your new terms were sent. The client sees them now and can accept them.');
 
@@ -188,6 +191,7 @@ class ProposalController extends Controller
             return back()->with('error', 'The client sent you an offer for this project. Accept or decline it first.');
         }
         $proposal->forceFill(['status' => Proposal::WITHDRAWN, 'withdraw_reason' => $data['reason'], 'withdrawn_at' => now()])->save();
+        UserActivity::record('bid.withdrawn', "Withdrew the bid on “{$proposal->project->title}”. Reason: {$data['reason']}", $proposal);
 
         return redirect()->route('proposals', ['tab' => 'archived'])->with('status', 'Your proposal was withdrawn. The client no longer sees it.');
     }

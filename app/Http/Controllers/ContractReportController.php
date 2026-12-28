@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Contract;
 use App\Models\ContractReport;
 use App\Models\ContractReportFile;
+use App\Models\UserActivity;
 use App\Rules\TextLength;
 use App\Support\FileRules;
 use App\Support\Notify;
@@ -56,6 +57,7 @@ class ContractReportController extends Controller
 
             return $report;
         });
+        UserActivity::record('report.sent', "Reported {$contract->otherParty($user)->display_name} on “{$contract->title}”: {$report->reason_label}", $report);
         Notify::reportReceived($report->setRelation('contract', $contract)->setRelation('reporter', $user)->setRelation('reported', $contract->otherParty($user)));
 
         return redirect()->route('contracts.show', $contract->id)

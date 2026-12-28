@@ -6,6 +6,7 @@ use App\Http\Requests\ServiceRequest;
 use App\Models\Category;
 use App\Models\Service;
 use App\Models\User;
+use App\Models\UserActivity;
 use App\Services\ImageStore;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -75,6 +76,7 @@ class MyServiceController extends Controller implements HasMiddleware
     {
         $service = $request->user()->services()->whereIn('status', [Service::ACTIVE, Service::PAUSED])->findOrFail($id);
         $service->forceFill(['status' => $service->isActive() ? Service::PAUSED : Service::ACTIVE])->save();
+        UserActivity::record('service.updated', ($service->isActive() ? 'Took live' : 'Paused')." the service “{$service->title}”", $service);
 
         return $this->list()->with('service_status', $service->isActive() ? "“{$service->title}” is live again." : "“{$service->title}” is paused. Clients cannot find or order it.");
     }
@@ -83,6 +85,7 @@ class MyServiceController extends Controller implements HasMiddleware
     {
         $service = $request->user()->services()->findOrFail($id);
         $service->delete();
+        UserActivity::record('service.deleted', "Deleted the service “{$service->title}”");
         $this->images->delete(...$service->paths);
 
         return $this->list()->with('service_status', "“{$service->title}” is deleted. Orders you already have are not affected.");
@@ -107,6 +110,7 @@ class MyServiceController extends Controller implements HasMiddleware
             $service->thumbnail = $this->images->thumbnail($images[0], $this->images->defaultCrop($images[0]), 'services');
         }
         $service->save();
+        UserActivity::record($service->wasRecentlyCreated ? 'service.created' : 'service.updated', ($service->wasRecentlyCreated ? 'Added' : 'Changed')." the service “{$service->title}”", $service);
         $this->images->delete(...array_diff($old, $service->paths)); // pictures that were taken out or replaced
         $request->session()->flash('status', $service->status === Service::PAUSED ? 'Your changes are saved. The service is still paused.' : $message);
 

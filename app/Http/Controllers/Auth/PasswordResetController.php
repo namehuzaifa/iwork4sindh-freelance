@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\UserActivity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -56,6 +57,7 @@ class PasswordResetController extends Controller
                 // Opening the emailed link proves the address belongs to this person.
                 'email_verified_at' => $user->email_verified_at ?? now(),
             ])->save();
+            UserActivity::record('account.password_reset', 'Set a new password with the “Forgot password” email', user: $user);
         });
 
         return $status === Password::PASSWORD_RESET

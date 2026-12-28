@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Profile;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClientProfile;
+use App\Models\UserActivity;
 use App\Rules\TextLength;
 use App\Services\ImageStore;
 use App\Support\ProfileRules;
@@ -55,6 +56,8 @@ class ClientProfileController extends Controller
         if ($request->hasFile('logo')) {
             $images->delete($oldLogo);
         }
+
+        UserActivity::record($isFirstTime ? 'profile.created' : 'profile.updated', $isFirstTime ? 'Created the client profile' : 'Changed the client profile');
 
         return $isFirstTime
             ? redirect()->route('dashboard', ['welcome' => 1])

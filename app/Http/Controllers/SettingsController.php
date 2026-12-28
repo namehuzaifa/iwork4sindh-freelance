@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Models\User;
+use App\Models\UserActivity;
 use App\Notifications\EmailChanged;
 use App\Services\OtpService;
 use App\Support\Notify;
@@ -53,6 +54,8 @@ class SettingsController extends Controller
             'country_code' => $data['country_code'], 'city' => $data['city'],
             'phone_country' => $data['phone_country'], 'phone' => Phone::normalize($data['phone'], $data['phone_country']),
         ])->save();
+
+        UserActivity::record('account.details', 'Changed the name, phone number or location');
 
         return to_route('settings')->with('status', 'Your account details were saved.');
     }
@@ -114,6 +117,7 @@ class SettingsController extends Controller
         // A new remember token logs out "remember me" in other browsers
         $user->forceFill(['email' => $email, 'email_verified_at' => now(), 'remember_token' => Str::random(60)])->save();
         $request->session()->forget('email_change');
+        UserActivity::record('account.email', "Changed the email address from {$old} to {$email}");
         try {
             Notification::route('mail', $old)->notify(new EmailChanged($user->first_name, $email));
         } catch (Throwable $e) {
@@ -150,6 +154,7 @@ class SettingsController extends Controller
 
         $user->forceFill(['password' => $data['password']])->save(); // other browsers are logged out (authenticateSessions)
         Notify::passwordChanged($user, $hadPassword);
+        UserActivity::record('account.password', $hadPassword ? 'Changed the password' : 'Set a password');
 
         return to_route('settings', ['tab' => 'security'])->with('status', $hadPassword
             ? 'Your password was changed. Any other browser where you were logged in has been logged out.'
@@ -168,6 +173,7 @@ class SettingsController extends Controller
         ], ['current_password.*' => 'Your password is not correct.']);
 
         $user->forceFill(['two_factor' => (bool) $data['enable']])->save();
+        UserActivity::record('account.two_step', 'Turned two-step verification '.($user->two_factor ? 'on' : 'off'));
 
         return to_route('settings', ['tab' => 'security'])->with('status', $user->two_factor
             ? 'Two-step verification is on. When you log in with your password, we will also email you a code.'

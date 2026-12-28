@@ -55,6 +55,26 @@ class ContractEvent extends Model
         };
     }
 
+    /** The same for the activity log of admins, where the name of the person stands beside it. */
+    public function describe(Contract $contract): string
+    {
+        $step = '“'.($this->data['title'] ?? '').'”';
+        $count = (int) ($this->data['count'] ?? 0);
+        $files = $count.' '.($count === 1 ? 'file' : 'files');
+
+        return match ($this->type) {
+            'started' => 'Accepted the offer for',
+            'hired' => "Hired {$contract->freelancer->full_name} for {$contract->amount_label}:",
+            'submitted' => "Submitted {$step}".($count ? " with {$files}" : '').' for review in',
+            'changes' => "Asked for changes to {$step} in",
+            'approved' => "Approved {$step} in",
+            'files' => "Shared {$files} in",
+            'ended' => 'Ended the contract',
+            'review' => 'Left feedback for',
+            default => 'Changed the contract',
+        }." “{$contract->title}”";
+    }
+
     public function getIconAttribute(): string
     {
         return self::TYPES[$this->type][0] ?? 'bi-clock-history';

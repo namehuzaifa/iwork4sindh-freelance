@@ -10,6 +10,7 @@ use App\Models\FreelancerProfile;
 use App\Models\Proposal;
 use App\Models\Review;
 use App\Models\User;
+use App\Models\UserActivity;
 use App\Services\Admin\Earnings;
 use App\Services\Admin\People;
 use App\Support\Csv;
@@ -36,8 +37,8 @@ class UserController extends Controller
     public function show(Request $request, User $user): View
     {
         $tabs = $user->isClient()
-            ? ['overview' => 'Overview', 'projects' => 'Projects', 'bids' => 'Bids received', 'contracts' => 'Contracts', 'earnings' => 'Spending', 'payments' => 'Milestones & payments', 'reviews' => 'Reviews & reports', 'profile' => 'Profile', 'history' => 'Admin history']
-            : ['overview' => 'Overview', 'bids' => 'Bids', 'contracts' => 'Contracts', 'earnings' => 'Earnings', 'payments' => 'Milestones & payments', 'services' => 'Services', 'reviews' => 'Reviews & reports', 'profile' => 'Profile', 'history' => 'Admin history'];
+            ? ['overview' => 'Overview', 'projects' => 'Projects', 'bids' => 'Bids received', 'contracts' => 'Contracts', 'earnings' => 'Spending', 'payments' => 'Milestones & payments', 'reviews' => 'Reviews & reports', 'profile' => 'Profile', 'history' => 'Activity']
+            : ['overview' => 'Overview', 'bids' => 'Bids', 'contracts' => 'Contracts', 'earnings' => 'Earnings', 'payments' => 'Milestones & payments', 'services' => 'Services', 'reviews' => 'Reviews & reports', 'profile' => 'Profile', 'history' => 'Activity'];
         $tab = isset($tabs[$request->query('tab')]) ? $request->query('tab') : 'overview';
         $user->load(['clientProfile', 'freelancerProfile']);
         $numbers = People::numbers($user);
@@ -61,7 +62,7 @@ class UserController extends Controller
                 'reports' => ContractReport::with(['contract', 'reporter.clientProfile', 'reported.clientProfile'])->where(fn ($q) => $q->where('user_id', $user->id)->orWhere('reported_user_id', $user->id))->latest('id')->limit(50)->get(),
             ],
             'profile' => ['profile' => $user->freelancerProfile?->load(FreelancerProfile::DETAILS)],
-            default => ['history' => AdminActivity::with('admin')->whereMorphedTo('subject', $user)->latest('id')->limit(100)->get()],
+            default => ['activities' => UserActivity::with('subject')->where('user_id', $user->id)->latest('id')->paginate(40)->withQueryString(), 'history' => AdminActivity::with('admin')->whereMorphedTo('subject', $user)->latest('id')->limit(100)->get()],
         });
     }
 

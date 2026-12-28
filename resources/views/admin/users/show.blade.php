@@ -172,7 +172,12 @@
     </aside>
   </div>
 @else
-  <div class="card"><x-admin.history :entries="$history" none="No admin has changed this account." /></div>
+  <div class="adm-cols">
+    <section class="card card--flush"><div class="card__head"><h2>What {{ $user->first_name }} did</h2></div>
+      @if ($activities->isEmpty())<x-empty icon="bi-clock-history" title="Nothing yet" text="Logins, bids, projects and work appear here." />@else<x-admin.activities :entries="$activities" />{{ $activities->links() }}@endif
+    </section>
+    <aside class="card"><h2 class="card-title tag-title">What admins changed</h2><x-admin.history :entries="$history" none="No admin has changed this account." /></aside>
+  </div>
 @endif
 <x-admin.modal id="suspend" title="Suspend this account" :action="route('admin.users.suspend', $user)" submit="Suspend account" danger>
   <p class="text-muted mb-0">{{ $user->full_name }} will be logged out and the public profile will be hidden. You can reactivate the account at any time.</p>

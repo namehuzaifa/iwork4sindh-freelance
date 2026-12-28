@@ -10,12 +10,11 @@ use App\Models\User;
 use App\Services\Admin\Earnings;
 use App\Services\Admin\People;
 use App\Support\Csv;
+use App\Support\Day;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Throwable;
 
 /** What every project earned, and the same added up per freelancer and per client. */
 class EarningController extends Controller
@@ -76,7 +75,7 @@ class EarningController extends Controller
         $status = (string) $request->query('status');
         $currency = $this->currency($request);
 
-        return Earnings::contracts($this->day($request, 'from'), $this->day($request, 'to')?->addDay())
+        return Earnings::contracts(Day::from($request, 'from'), Day::from($request, 'to')?->addDay())
             ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q->where('contracts.title', 'like', $like)
                 ->orWhereHas('client', fn ($u) => UserController::search($u, $search))->orWhereHas('freelancer', fn ($u) => UserController::search($u, $search))))
             ->when(array_key_exists($status, Contract::STATUSES), fn ($q) => $q->where('contracts.status', $status))
@@ -92,14 +91,5 @@ class EarningController extends Controller
     private function currency(Request $request): ?string
     {
         return array_key_exists((string) $request->query('currency'), config('marketplace.currencies')) ? (string) $request->query('currency') : null;
-    }
-
-    private function day(Request $request, string $key): ?Carbon
-    {
-        try {
-            return $request->filled($key) ? Carbon::createFromFormat('!Y-m-d', (string) $request->query($key)) : null;
-        } catch (Throwable) {
-            return null;
-        }
     }
 }

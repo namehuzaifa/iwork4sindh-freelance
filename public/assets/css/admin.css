@@ -150,6 +150,10 @@ a.num:hover { border-color: var(--primary-300); }
 .table .is-earned { color: var(--green-700); }
 .adm .table--money th, .adm .table--money td { padding-inline: 11px; }
 .table--money .adm-progress { min-width: 84px; }
+.adm-what { display: flex; align-items: flex-start; gap: 10px; min-width: 260px; }
+.adm-what .bi { flex: none; line-height: 1.5; color: var(--gray-500); }
+.adm-what .bi.is-bad { color: var(--danger-500); }
+.adm-what > :last-child { min-width: 0; overflow-wrap: anywhere; }
 .adm-paid { display: block; margin-top: 4px; font-size: var(--fs-xs); color: var(--gray-500); white-space: nowrap; }
 .adm .table--money tfoot th, .adm .table--money tfoot td { padding-block: 14px; border-top: 2px solid var(--adm-line); border-bottom: 0; background: #FAFBFC; font-size: var(--fs-sm); font-weight: 700; color: var(--gray-900); text-align: left; }
 .adm .table--money tfoot td.num { text-align: right; white-space: nowrap; }

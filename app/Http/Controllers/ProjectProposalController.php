@@ -6,6 +6,7 @@ use App\Models\Conversation;
 use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\Undertaking;
+use App\Models\UserActivity;
 use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -93,6 +94,7 @@ class ProjectProposalController extends Controller
     {
         $proposal = $this->received($request, $id);
         $proposal->forceFill(['shortlisted_at' => $proposal->shortlisted_at ? null : now()])->save();
+        UserActivity::record('bid.shortlisted', ($proposal->shortlisted_at ? 'Shortlisted' : 'Removed from the shortlist')." the bid of {$proposal->freelancer->full_name} on “{$proposal->project->title}”", $proposal);
 
         return back()->with('status', $proposal->shortlisted_at ? 'Added to your shortlist.' : 'Removed from your shortlist.');
     }
@@ -101,6 +103,7 @@ class ProjectProposalController extends Controller
     {
         $proposal = $this->received($request, $id);
         $proposal->forceFill(['archived_at' => $proposal->archived_at ? null : now()])->save();
+        UserActivity::record('bid.archived', ($proposal->archived_at ? 'Archived' : 'Took back from the archive')." the bid of {$proposal->freelancer->full_name} on “{$proposal->project->title}”", $proposal);
 
         return redirect()->route('projects.proposals', ['project' => $proposal->project, 'tab' => $proposal->archived_at ? 'archived' : null, 'proposal' => $proposal->id])
             ->with('status', $proposal->archived_at ? 'Proposal archived. The freelancer is not told.' : 'Proposal moved back to your list.');

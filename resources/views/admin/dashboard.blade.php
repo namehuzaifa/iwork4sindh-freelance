@@ -85,9 +85,9 @@
 </div>
 
 <div class="adm-grid">
-  <section class="card card--flush"><div class="card__head"><h2>Latest activity</h2></div>
-    <div class="adm-feed">@forelse ($feed as [$icon, $text, $detail, $url, $time])
-      <a class="adm-mini" href="{{ $url }}"><i class="bi {{ $icon }}"></i><div><strong>{{ $text }}</strong><small>{{ $detail }}</small></div><time datetime="{{ $time->toIso8601String() }}" title="{{ $time->format('j M Y, g:i a') }}">{{ $time->diffForHumans(short: true) }}</time></a>
+  <section class="card card--flush"><div class="card__head"><h2>Latest activity</h2>@if (auth('admin')->user()->isSuper())<a class="link-arrow" href="{{ route('admin.activity') }}">All <i class="bi bi-arrow-right"></i></a>@endif</div>
+    <div class="adm-feed">@forelse ($feed as $entry)
+      <a class="adm-mini" href="{{ $entry->url ?? route('admin.users.show', $entry->user) }}"><i class="bi {{ $entry->icon }}"></i><div><strong>{{ $entry->user->display_name }}</strong><small title="{{ $entry->description }}">{{ $entry->description }}</small></div><time datetime="{{ $entry->created_at->toIso8601String() }}" title="{{ $entry->created_at->format('j M Y, g:i a') }}">{{ $entry->created_at->diffForHumans(short: true) }}</time></a>
     @empty<x-empty icon="bi-activity" title="Nothing yet" />@endforelse</div>
   </section>
   <section class="card card--flush"><div class="card__head"><h2>Milestones past their date</h2><a class="link-arrow" href="{{ route('admin.payments.index', ['status' => 'overdue']) }}">All <i class="bi bi-arrow-right"></i></a></div>
