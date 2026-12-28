@@ -216,6 +216,12 @@ class User extends Authenticatable
             && ! $this->isAway();
     }
 
+    /** People with a page of the site open right now, also those who hide it from others: for admins only. */
+    public function scopeOnline(Builder $query): void
+    {
+        $query->where('last_seen_at', '>', now()->subSeconds(self::ONLINE_SECONDS))->where(fn ($q) => $q->whereNull('signed_out_at')->orWhereColumn('last_seen_at', '>', 'signed_out_at'));
+    }
+
     /** A freelancer who set "Not available right now" in the profile. */
     public function isAway(): bool
     {

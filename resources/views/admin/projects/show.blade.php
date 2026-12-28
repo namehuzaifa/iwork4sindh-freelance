@@ -31,19 +31,25 @@
         <dt>Skills</dt><dd>@forelse ($project->skills as $skill)<span class="chip chip--sm">{{ $skill->name }}</span> @empty — @endforelse</dd>
         <dt>Screening question</dt><dd>{{ $project->screening_question ?: '—' }}</dd>
         <dt>Attachments</dt><dd>@forelse ($project->attachments as $file)<div><a href="{{ route('projects.file', $file) }}">{{ $file->name }}</a> <span class="text-muted">{{ $file->size_label }}</span></div>@empty — @endforelse</dd>
-        <dt>Proposals</dt><dd>{{ number_format($project->proposals_count) }} received · {{ number_format($project->invitations_count) }} {{ Str::plural('invitation', $project->invitations_count) }} sent</dd>
+        <dt>Bids</dt><dd>{{ number_format($project->proposals_count) }} received · {{ number_format($project->invitations_count) }} {{ Str::plural('invitation', $project->invitations_count) }} sent</dd>
         @if ($project->contract)<dt>Hired</dt><dd><a href="{{ route('admin.users.show', $project->contract->freelancer) }}">{{ $project->contract->freelancer->full_name }}</a> · {{ $project->contract->amount_label }} · {{ $project->contract->status_label }}</dd>@endif
         <dt>Saved by</dt><dd>{{ number_format($project->saved_by_count) }} {{ Str::plural('freelancer', $project->saved_by_count) }}</dd>
         @if ($project->closed_at)<dt>Closed by client</dt><dd>{{ $project->closed_at->format('j M Y, g:i a') }}</dd>@endif
         <dt>Last changed</dt><dd>{{ $project->updated_at->format('j M Y, g:i a') }}</dd>
       </dl>
     </div>
+    <section class="card card--flush"><div class="card__head"><h2>Bids ({{ $bids->count() }})</h2></div>
+      @if ($bids->isEmpty())<x-empty icon="bi-send" title="No bids yet" />@else<x-admin.bids :bids="$bids->each->setRelation('project', $project)" :project="false" />@endif
+    </section>
     <div class="card"><h2 class="card-title">Description</h2><x-rich :value="$project->description" /></div>
   </div>
-  <aside class="card"><h2 class="card-title tag-title">Admin history</h2>
-    @if ($history->isEmpty())<p class="text-muted mb-0">No admin has changed this project.</p>@else
-      <ul class="adm-log">@foreach ($history as $entry)<li>{{ $entry->description }}<small>{{ $entry->admin?->name ?? 'Deleted admin' }} · {{ $entry->created_at->format('j M Y, g:i a') }}</small></li>@endforeach</ul>
+  <aside class="stack">
+    @if ($invitations->isNotEmpty())
+      <div class="card"><h2 class="card-title tag-title">Invited freelancers ({{ $invitations->count() }})</h2>
+        <ul class="adm-log">@foreach ($invitations as $invitation)<li><a href="{{ route('admin.users.show', $invitation->freelancer) }}">{{ $invitation->freelancer->full_name }}</a><small>{{ $bids->contains('user_id', $invitation->freelancer_id) ? 'Sent a bid' : ($invitation->isPending() ? 'No answer yet' : 'Said no') }} · {{ $invitation->created_at->format('j M Y') }}</small></li>@endforeach</ul>
+      </div>
     @endif
+    <div class="card"><h2 class="card-title tag-title">Admin history</h2><x-admin.history :entries="$history" none="No admin has changed this project." /></div>
   </aside>
 </div>
 <x-admin.modal id="remove" title="Remove this project" :action="route('admin.projects.remove', $project)" submit="Remove project" danger>

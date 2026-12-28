@@ -17,13 +17,13 @@
       <div class="container split split--top">
         <div>
           <div class="eyebrow">Who we are</div>
-          <h2>Discover the Latest Govt Jobs and Career Paths in Pakistan</h2>
-          <p>We at iWork4Sindh are dedicated to assisting job seekers in locating suitable openings and establishing prosperous careers. Our platform, created by the Government of Sindh’s Information Department, offers free access to thousands of jobs in Pakistan, including the most recent government and private sector openings.</p>
-          <p>We value openness. There are no hidden fees or subscriptions — just a dependable, quick, and easily navigable job portal that links employers and job seekers. By giving us your opinions and recommendations, you help us keep creating a platform that genuinely empowers young people in Sindh and beyond.</p>
+          @if (site('contact_title'))<h2>{{ site('contact_title') }}</h2>@endif
+          {!! \App\Support\RichText::html(site('contact_text')) !!}
           <div class="contact-tiles mt-8">
-            <a class="card card-hover contact-tile" href="tel:021-99336078"><span class="icon-box"><i class="bi bi-telephone"></i></span><div><strong>Call us</strong><span>021-99336078</span></div></a>
-            <a class="card card-hover contact-tile" href="https://wa.me/923268036829" target="_blank" rel="noopener"><span class="icon-box icon-box--green"><i class="bi bi-whatsapp"></i></span><div><strong>WhatsApp</strong><span>Chat with us</span></div></a>
-            <div class="card contact-tile"><span class="icon-box"><i class="bi bi-bank"></i></span><div><strong>Information Department</strong><span>Government of Sindh</span></div></div>
+            @if (site('phone'))<a class="card card-hover contact-tile" href="tel:{{ site('phone') }}"><span class="icon-box"><i class="bi bi-telephone"></i></span><div><strong>Call us</strong><span>{{ site('phone') }}</span></div></a>@endif
+            @if (site('whatsapp'))<a class="card card-hover contact-tile" href="{{ site('whatsapp') }}" target="_blank" rel="noopener"><span class="icon-box icon-box--green"><i class="bi bi-whatsapp"></i></span><div><strong>WhatsApp</strong><span>Chat with us</span></div></a>@endif
+            @if (site('contact_email'))<a class="card card-hover contact-tile" href="mailto:{{ site('contact_email') }}"><span class="icon-box"><i class="bi bi-envelope"></i></span><div><strong>Email</strong><span class="break-anywhere">{{ site('contact_email') }}</span></div></a>@endif
+            @if (site('address') || site('owner'))<div class="card contact-tile"><span class="icon-box"><i class="bi bi-bank"></i></span><div>@if (site('address'))<strong>Office</strong><span class="pre-line">{{ site('address') }}</span>@else<strong>{{ Str::before(site('owner'), ', ') }}</strong><span>{{ Str::contains(site('owner'), ', ') ? Str::after(site('owner'), ', ') : '' }}</span>@endif</div></div>@endif
           </div>
         </div>
         <div class="card form-section">

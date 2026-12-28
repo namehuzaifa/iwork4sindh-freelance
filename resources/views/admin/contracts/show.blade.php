@@ -13,10 +13,17 @@
   @if ($contract->isActive())<button class="btn btn-danger btn-sm" type="button" data-modal-open="cancel"><i class="bi bi-x-octagon"></i>Cancel contract</button>@endif
 @endsection
 @section('content')
-@if ($contract->cancel_reason)<div class="adm-alert adm-alert--bad"><i class="bi bi-x-octagon"></i><div>Cancelled by the iWork4Sindh team on {{ $contract->ended_at?->format('j M Y, g:i a') }}. Reason: {{ $contract->cancel_reason }}</div></div>@endif
+@if ($contract->cancel_reason)<div class="adm-alert adm-alert--bad"><i class="bi bi-x-octagon"></i><div>Cancelled by the {{ site('name') }} team on {{ $contract->ended_at?->format('j M Y, g:i a') }}. Reason: {{ $contract->cancel_reason }}</div></div>@endif
 @foreach ([$contract->client, $contract->freelancer] as $party)
   @if ($party->isSuspended())<div class="adm-alert adm-alert--bad"><i class="bi bi-person-slash"></i><div>{{ $party->display_name }}’s account is suspended.</div></div>@endif
 @endforeach
+@php $waiting = $contract->milestones->where('status', \App\Models\Milestone::SUBMITTED)->count(); $next = $contract->isActive() ? $contract->milestones->where('status', '!=', \App\Models\Milestone::APPROVED)->whereNotNull('due_on')->sortBy('due_on')->first() : null; @endphp
+<div class="nums">
+  <x-admin.kpi :label="$contract->isFixed() ? 'Fixed price' : 'Hourly rate'" icon="bi-tag" :value="$contract->amount_label" :note="$contract->weekly_limit ? 'up to '.$contract->weekly_limit.' hours a week' : $contract->status_label" />
+  <x-admin.kpi label="Approved" icon="bi-cash-stack" :value="$total ? Money::format($approved, $contract->currency) : '—'" :note="$total ? round(100 * $approved / max(1, $contract->milestones->sum('amount'))).'% of the price' : 'Hourly contracts have no milestones'" />
+  <x-admin.kpi label="Milestones approved" icon="bi-check2-circle" :value="$total ? $done.' of '.$total : '—'" :note="$waiting && $contract->isActive() ? $waiting.' waiting for the client' : null" />
+  <x-admin.kpi :label="$contract->isActive() ? 'Next date' : 'Ended'" icon="bi-calendar3" :value="$contract->isActive() ? ($next?->due_on->format('j M Y') ?? '—') : ($contract->ended_at?->format('j M Y') ?? '—')" :note="$next ? $next->title : null" :tone="$next && $next->due_on->lt(today()) ? 'bad' : null" />
+</div>
 <div class="adm-cols">
   <div class="stack">
     <div class="card">
@@ -41,17 +48,18 @@
     @if ($contract->milestones->isNotEmpty())
       <div class="card card--flush"><div class="card__head"><h2>Milestones</h2></div>
         <div class="table-wrap"><table class="table">
-          <thead><tr><th>#</th><th>Milestone</th><th>Amount</th><th>Due</th><th>Status</th></tr></thead>
+          <thead><tr><th>Milestone</th><th class="num">Amount</th><th>Due</th><th>Status</th></tr></thead>
           <tbody>
             @foreach ($contract->milestones as $m)
               <tr>
-                <td>{{ $m->position }}</td>
-                <td style="min-width:220px"><strong>{{ $m->title }}</strong>
+                <td style="min-width:220px"><strong>{{ $m->position }}. {{ $m->title }}</strong>
                   @if ($m->submission_note)<div class="help">Submitted: {{ \App\Support\RichText::excerpt($m->submission_note, 300) }}</div>@endif
                   @if ($m->change_note)<div class="help">Changes asked: {{ \App\Support\RichText::excerpt($m->change_note, 300) }}</div>@endif</td>
-                <td class="nowrap">{{ Money::format($m->amount, $contract->currency) }}</td>
+                <td class="num nowrap"><b>{{ Money::format($m->amount, $contract->currency) }}</b></td>
                 <td class="nowrap">{{ $m->due_on?->format('j M Y') ?? '—' }}</td>
-                <td class="nowrap"><span class="fl-status fl-status--{{ $m->status_class }}">{{ $m->status_label }}</span></td>
+                <td class="nowrap"><span class="fl-status fl-status--{{ $m->status_class }}">{{ $m->status_label }}</span>
+                  @if ($m->submitted_at)<div class="help">Sent {{ $m->submitted_at->format('j M Y') }}</div>@endif
+                  @if ($m->approved_at)<div class="help">Approved {{ $m->approved_at->format('j M Y') }}</div>@endif</td>
               </tr>
             @endforeach
           </tbody>
@@ -91,9 +99,7 @@
       <ul class="adm-log">@foreach ($contract->events as $event)<li>{{ $event->text }}<small>{{ $event->created_at->format('j M Y, g:i a') }}</small></li>@endforeach</ul>
     </div>
     <div class="card"><h2 class="card-title tag-title">Admin history</h2>
-      @if ($history->isEmpty())<p class="text-muted mb-0">No admin has acted on this contract.</p>@else
-        <ul class="adm-log">@foreach ($history as $entry)<li>{{ $entry->description }}<small>{{ $entry->admin?->name ?? 'Deleted admin' }} · {{ $entry->created_at->format('j M Y, g:i a') }}</small></li>@endforeach</ul>
-      @endif
+      <x-admin.history :entries="$history" none="No admin has acted on this contract." />
     </div>
   </aside>
 </div>

@@ -52,6 +52,6 @@ class AdminNotification extends Notification implements ShouldQueue
             ->greeting("Assalam o Alaikum {$notifiable->name},")
             ->line(rtrim($sentence, '.!').'.')
             ->action($this->action, url($this->url))
-            ->line('You get this email because you are an iWork4Sindh admin.');
+            ->line('You get this email because you are an '.site('name').' admin.');
     }
 }

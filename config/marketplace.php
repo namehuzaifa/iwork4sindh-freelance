@@ -2,12 +2,13 @@
 
 /* Fixed option lists used by forms, validation and display. */
 return [
-    /* "pkr" is the approximate value of one unit in rupees (State Bank of Pakistan, 14 December 2026). It is only used
-       to compare budgets in different currencies, never to change an amount. Update it now and then. */
+    /* "pkr", the approximate value of one unit in rupees, only compares amounts in different currencies; it never changes one.
+       The rates of USD and EUR, "top_rated", the days things are kept and two limits come from the admin panel
+       (Website > Site settings > Marketplace). Their defaults are in config/site.php: App\Support\Site::apply(). */
     'currencies' => [
         'PKR' => ['symbol' => 'Rs', 'label' => 'Pakistani Rupee', 'pkr' => 1],
-        'USD' => ['symbol' => '$', 'label' => 'US Dollar', 'pkr' => 276],
-        'EUR' => ['symbol' => '€', 'label' => 'Euro', 'pkr' => 298],
+        'USD' => ['symbol' => '$', 'label' => 'US Dollar', 'pkr' => null],
+        'EUR' => ['symbol' => '€', 'label' => 'Euro', 'pkr' => null],
     ],
 
     'levels' => ['entry' => 'Entry level', 'intermediate' => 'Intermediate', 'expert' => 'Expert'],
@@ -22,7 +23,7 @@ return [
     /* Profile settings: who can see a freelancer's profile, and the length of the projects they look for */
     'visibility' => [
         'public' => ['Public', 'Everyone can see your profile, also in search engines such as Google.'],
-        'members' => ['Only iWork4Sindh users', 'Only people who are logged in can see your profile. It is not in search engines.'],
+        'members' => ['Only logged-in users', 'Only people who are logged in can see your profile. It is not in search engines.'],
         'private' => ['Private', 'You are not in Find Talent. Only clients you apply to or work with can open your profile.'],
     ],
     'project_preferences' => ['both' => 'Both short-term and long-term projects', 'short' => 'Short-term projects (less than 3 months)', 'long' => 'Long-term projects (3 months or more)'],
@@ -61,7 +62,6 @@ return [
 
     /* Find Talent: "at least this many stars". A freelancer is "Top rated" from this average and number of reviews. */
     'rating_filter' => ['4.5' => '4.5 and up', '4' => '4 and up', '3' => '3 and up'],
-    'top_rated' => ['rating' => 4.5, 'reviews' => 3],
 
     /* Services: price filter in US dollars, [from, to), and delivery times in days */
     'service_bands' => ['under-25' => [0, 25], '25-50' => [25, 50], '50-100' => [50, 100], 'over-100' => [100, null]],
@@ -97,33 +97,13 @@ return [
     ],
 
     'limits' => [
-        'skills_min' => 3, 'skills_max' => 15, 'portfolio' => 12, 'portfolio_images' => 10, 'portfolio_skills' => 10,
+        'skills_min' => 3, 'skills_max' => 15, 'portfolio_images' => 10, 'portfolio_skills' => 10,
         'project_skills' => 10,
         'files' => 5, 'files_mb' => 25,                     // attachments of a project or a proposal
         'milestones' => 20,
-        'services' => 10, 'service_packages' => 3, 'service_features' => 10, 'service_images' => 5, 'service_skills' => 5, 'service_faqs' => 6,
+        'service_packages' => 3, 'service_features' => 10, 'service_images' => 5, 'service_skills' => 5, 'service_faqs' => 6,
         'experiences' => 20, 'educations' => 10, 'certifications' => 20, 'languages' => 15,
     ],
 
-    // After a contract ends its chat closes; this many days later its messages and the files shared in it are deleted
-    'chat_keep_days' => 30,
-
-    // A contract can be reported to the iWork4Sindh team while it runs and this many days after it ends
-    'report_days' => 30,
-
-    // Notifications (on the site, for users and admins) are deleted this many days after they were sent, read or not
-    'notifications_keep_days' => 10,
-
     'otp' => ['expires_minutes' => 10, 'max_attempts' => 5, 'resend_seconds' => 30, 'max_per_hour' => 6],
-
-    'contact' => [
-        'phone' => '021-99336078',
-        'whatsapp' => 'https://wa.me/923268036829',
-        'play_store' => 'https://play.google.com/store/apps/details?id=com.sindh.iworkforsindh',
-        'app_store' => 'https://apps.apple.com/pk/app/iwork4sindh/id6745734134',
-        'pink_scooty' => 'https://smta.gos.pk/pink-scooty-registration',
-        'facebook' => 'https://www.facebook.com/iwork4sindh',
-        'instagram' => 'https://www.instagram.com/iwork4sindh',
-        'twitter' => 'https://www.twitter.com/iwork4sindh',
-    ],
 ];

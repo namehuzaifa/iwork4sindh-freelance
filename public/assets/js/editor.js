@@ -69,7 +69,12 @@
     .map(p => `<p>${esc(p).replace(/[ \t]*\n[ \t]*/g, '<br>')}</p>`).join('');
   const clean = (html) => tidy(blocks(parse(html)));
   const toHtml = (value) => { const v = String(value || '').trim(); return !v ? '' : v[0] === '<' ? clean(v) : fromPlain(v); };
-  const words = (area) => area.innerText.replace(/\s+/g, ' ').trim();
+  // Not innerText: that is empty while the editor is in a closed <details>
+  const words = (area) => {
+    const copy = area.cloneNode(true);
+    copy.querySelectorAll('p, li, h2, h3, h4, br, div, blockquote').forEach(el => el.after(' '));
+    return copy.textContent.replace(/\s+/g, ' ').trim();
+  };
 
   /* ---------- One editor ---------- */
   const BUTTONS = [

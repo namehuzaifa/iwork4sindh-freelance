@@ -2,6 +2,10 @@
 @section('title', $project->title)
 @section('description', \App\Support\RichText::excerpt($project->description, 155))
 @php
+  \App\Support\Seo::with([
+      'title' => $project->title, 'about' => \App\Support\RichText::excerpt($project->description, 155), 'category' => $project->category?->name,
+      'budget' => $project->budget_label, 'location' => $project->talent_label,
+  ]);
   $me = auth()->user();
   $reserved = $project->isReserved(); // ordered from a service: only the client and that freelancer see it
   [$orderState, $orderInvitation, $orderBid] = $order ?? [null, null, null];

@@ -34,7 +34,7 @@
     @if ($active && $fixed && $total && $done === $total)
       <x-note icon="bi-trophy">All milestones are approved. When you are both happy, end the contract and leave feedback. <button class="btn btn-soft btn-sm mt-2" type="button" data-modal-open="endModal">End contract</button></x-note>
     @elseif ($contract->cancel_reason)
-      <x-note icon="bi-x-octagon" warn>The iWork4Sindh team cancelled this contract on {{ $contract->ended_at?->format('j M Y') }}. Reason: {{ $contract->cancel_reason }}
+      <x-note icon="bi-x-octagon" warn>The {{ site('name') }} team cancelled this contract on {{ $contract->ended_at?->format('j M Y') }}. Reason: {{ $contract->cancel_reason }}
         @if ($chatDeletes)<br><b>The chat is closed. Its messages and the files shared in it will be deleted on {{ $chatDeletes->format('j M Y') }}.</b>@endif
         @unless ($myReview)<br><button class="btn btn-soft btn-sm mt-2" type="button" data-modal-open="reviewModal"><i class="bi bi-star"></i>Leave feedback for {{ $other->display_name }}</button>@endunless
       </x-note>
@@ -52,13 +52,13 @@
     @endif
 
     @if ($openReport)
-      <x-callout tone="info" icon="bi-shield-exclamation" :title="'You reported a problem to the iWork4Sindh team · '.$openReport->status_label"
+      <x-callout tone="info" icon="bi-shield-exclamation" :title="'You reported a problem to the '.site('name').' team · '.$openReport->status_label"
         :meta="$openReport->reason_label.' · sent '.$openReport->created_at->format('j M Y, g:i A').' · '.$openReport->files->count().' '.Str::plural('file', $openReport->files->count()).' of proof'">
         <p class="help mb-0">Our team is looking into it and will answer you here and by email. {{ $other->display_name }} is not told about your report.</p>
         @include('contracts._files', ['files' => $openReport->files])
       </x-callout>
     @elseif ($answered)
-      <x-callout tone="good" icon="bi-shield-check" title="The iWork4Sindh team answered your report" :meta="$answered->reason_label.' · answered '.$answered->handled_at->format('j M Y')">
+      <x-callout tone="good" icon="bi-shield-check" :title="'The '.site('name').' team answered your report'" :meta="$answered->reason_label.' · answered '.$answered->handled_at->format('j M Y')">
         <div class="fl-callout__body pre-line">{{ $answered->admin_note }}</div>
         @if ($canReport)
           <x-slot:actions><button class="btn btn-outline btn-sm" type="button" data-modal-open="reportModal"><i class="bi bi-exclamation-octagon"></i>Report another problem</button></x-slot:actions>
@@ -183,7 +183,7 @@
             <dt>Expected end</dt><dd>{{ $contract->end_date?->format('j M Y') ?? 'Not set' }}</dd>
             @if ($fixed)<dt>Milestones</dt><dd>{{ $total }}</dd>@endif
             <dt>Scope</dt><dd><x-rich :value="$contract->scope" /></dd>
-            <dt>Payments</dt><dd>Arranged between the client and the freelancer. iWork4Sindh does not process payments.</dd>
+            <dt>Payments</dt><dd>Arranged between the client and the freelancer. {{ site('name') }} does not process payments.</dd>
           </dl></div>
           <div class="row mt-6"><a class="btn btn-outline btn-sm" href="{{ $termsUrl }}"><i class="bi bi-file-earmark-text"></i>{{ $fromBid ? 'Accepted proposal' : 'Original offer' }}</a><a class="btn btn-outline btn-sm" href="{{ route('projects.show', $contract->project) }}"><i class="bi bi-eye"></i>Project post</a></div>
           <div class="row-between mt-8 mb-4"><h3 class="mb-0" style="font-size:var(--fs-md)">Undertaking</h3><a class="btn btn-outline btn-sm" href="{{ route('contracts.undertaking', $contract->id) }}"><i class="bi bi-printer"></i>Open &amp; print</a></div>
@@ -199,7 +199,7 @@
         @if ($contract->reviews->isNotEmpty())
           <div class="card"><h2 class="card-title tag-title">Feedback</h2>
             @foreach ($contract->reviews as $review)
-              <div class="fl-review"><div class="fl-review__meta"><x-stars :rating="$review->rating" /><b>{{ $review->rating }}.0</b><span>{{ $review->reviewer->is($me) ? 'Your feedback' : 'From '.$review->reviewer->display_name }}</span>@if ($review->isHidden())<span><i class="bi bi-eye-slash"></i> Hidden from profiles by the iWork4Sindh team</span>@endif</div>@if ($review->comment)<p class="break-anywhere">“{{ $review->comment }}”</p>@endif</div>
+              <div class="fl-review"><div class="fl-review__meta"><x-stars :rating="$review->rating" /><b>{{ $review->rating }}.0</b><span>{{ $review->reviewer->is($me) ? 'Your feedback' : 'From '.$review->reviewer->display_name }}</span>@if ($review->isHidden())<span><i class="bi bi-eye-slash"></i> Hidden from profiles by the {{ site('name') }} team</span>@endif</div>@if ($review->comment)<p class="break-anywhere">“{{ $review->comment }}”</p>@endif</div>
             @endforeach
           </div>
         @endif
@@ -257,7 +257,7 @@
   <div class="modal" id="reportModal" @unless ($errors->report->any()) hidden @endunless role="dialog" aria-modal="true" aria-labelledby="rpTitle"><div class="modal__box">
     <button class="btn btn-ghost btn-sm btn-icon modal__close" type="button" data-modal-close aria-label="Close"><i class="bi bi-x-lg"></i></button>
     <h2 id="rpTitle">Report a problem</h2>
-    <p class="text-muted">Tell the iWork4Sindh team what went wrong on this contract. Only our team sees your report and your proof. {{ $other->display_name }} is not told.</p>
+    <p class="text-muted">Tell the {{ site('name') }} team what went wrong on this contract. Only our team sees your report and your proof. {{ $other->display_name }} is not told.</p>
     <form class="form-stack" method="post" action="{{ route('contracts.report', $contract->id) }}" enctype="multipart/form-data" data-once data-keep>
       @csrf
       <fieldset class="field"><legend class="label">What is the problem? <span class="req">*</span></legend>

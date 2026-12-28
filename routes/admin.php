@@ -6,15 +6,23 @@ use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\ActivityController;
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\BidController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\CodeController;
 use App\Http\Controllers\Admin\ContractController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EarningController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\NotificationController;
+use App\Http\Controllers\Admin\PaymentController;
+use App\Http\Controllers\Admin\PeopleController;
 use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReviewController;
+use App\Http\Controllers\Admin\SearchController;
+use App\Http\Controllers\Admin\SeoController;
 use App\Http\Controllers\Admin\ServiceController;
+use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SkillController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +36,12 @@ Route::middleware(['auth:admin', 'admin.active'])->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
     Route::get('/', DashboardController::class)->name('dashboard');
 
+    Route::get('/search', SearchController::class)->name('search');
+
+    Route::get('/freelancers', [PeopleController::class, 'freelancers'])->name('freelancers');
+    Route::get('/clients', [PeopleController::class, 'clients'])->name('clients');
+    Route::get('/people/{role}/export', [PeopleController::class, 'export'])->whereIn('role', ['freelancers', 'clients'])->middleware('admin.active:super')->name('people.export');
+
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/export', [UserController::class, 'export'])->middleware('admin.active:super')->name('users.export');
     Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
@@ -40,6 +54,14 @@ Route::middleware(['auth:admin', 'admin.active'])->group(function () {
     Route::post('/projects/{project}/remove', [ProjectController::class, 'remove'])->name('projects.remove');
     Route::post('/projects/{project}/restore', [ProjectController::class, 'restore'])->name('projects.restore');
     Route::post('/projects/{project}/feature', [ProjectController::class, 'feature'])->name('projects.feature');
+
+    Route::get('/bids', [BidController::class, 'index'])->name('bids.index');
+    Route::get('/bids/{bid}', [BidController::class, 'show'])->name('bids.show');
+
+    Route::get('/earnings', [EarningController::class, 'index'])->name('earnings');
+    Route::get('/earnings/export', [EarningController::class, 'export'])->middleware('admin.active:super')->name('earnings.export');
+    Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+    Route::get('/payments/export', [PaymentController::class, 'export'])->middleware('admin.active:super')->name('payments.export');
 
     Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
     Route::get('/services/{service}', [ServiceController::class, 'show'])->name('services.show');
@@ -88,5 +110,13 @@ Route::middleware(['auth:admin', 'admin.active'])->group(function () {
         Route::put('/admins/{admin}', [AdminController::class, 'update'])->name('admins.update');
         Route::post('/admins/{admin}/reset-password', [AdminController::class, 'resetPassword'])->name('admins.reset-password');
         Route::get('/activity', [ActivityController::class, 'index'])->name('activity');
+
+        Route::get('/settings/{group?}', [SettingsController::class, 'edit'])->name('settings');
+        Route::put('/settings/{group}', [SettingsController::class, 'update'])->name('settings.update');
+        Route::delete('/settings/{group}', [SettingsController::class, 'reset'])->name('settings.reset');
+        Route::get('/seo', [SeoController::class, 'edit'])->name('seo');
+        Route::put('/seo', [SeoController::class, 'update'])->name('seo.update');
+        Route::get('/code', [CodeController::class, 'edit'])->name('code');
+        Route::put('/code', [CodeController::class, 'update'])->middleware('throttle:20,10,admin-code')->name('code.update');
     });
 });

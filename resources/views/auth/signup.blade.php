@@ -41,7 +41,7 @@
         @endunless
       </div>
       <label class="check mt-4"><input type="checkbox" name="marketing" value="1" @checked(old('marketing'))> Send me tips and project recommendations by email</label>
-      <label class="check"><input type="checkbox" name="terms" value="1" required @checked(old('terms'))> <span>I agree to the iWork4Sindh <a href="{{ route('terms') }}" target="_blank">Terms</a> and <a href="{{ route('privacy') }}" target="_blank">Privacy Policy</a></span></label>
+      <label class="check"><input type="checkbox" name="terms" value="1" required @checked(old('terms'))> <span>I agree to the {{ site('name') }} <a href="{{ route('terms') }}" target="_blank">Terms</a> and <a href="{{ route('privacy') }}" target="_blank">Privacy Policy</a></span></label>
       <x-error for="terms" />
       <div class="form-actions" style="justify-content:space-between"><button class="btn btn-ghost" type="button" data-go="1"><i class="bi bi-arrow-left"></i>Back</button><button class="btn btn-primary btn-lg" type="submit">Create my account</button></div>
     </div>

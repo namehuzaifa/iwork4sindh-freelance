@@ -5,9 +5,9 @@
 @section('body')
 <main class="adm-login">
   <div class="card adm-login__card">
-    <img src="{{ asset_v('images/logo-wordmark.png') }}" alt="iWork4Sindh" height="26">
+    <img src="{{ app(\App\Support\Site::class)->image('logo') }}" alt="{{ site('name') }}" height="26">
     <h1>Admin panel</h1>
-    <p class="text-muted">For iWork4Sindh staff only.</p>
+    <p class="text-muted">For {{ site('name') }} staff only.</p>
     <form class="form-stack" method="post" action="{{ route('admin.login.store') }}" data-once>
       @csrf
       <div class="field"><label class="label" for="email">Email</label><input class="input" id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus @error('email') aria-invalid="true" aria-describedby="email-error" @enderror><x-error for="email" /></div>

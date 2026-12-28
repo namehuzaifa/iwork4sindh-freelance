@@ -59,7 +59,7 @@ class Notify
     public static function serviceRemoved(Service $service, string $reason): void
     {
         self::send($service->user, new SiteNotification('account', 'bi-exclamation-triangle', null,
-            "Your service “{$service->title}” was removed by the iWork4Sindh team. Reason: {$reason}", self::path('my-services'), 'Your services'));
+            "Your service “{$service->title}” was removed by the ".site('name')." team. Reason: {$reason}", self::path('my-services'), 'Your services'));
     }
 
     public static function proposalAccepted(Contract $contract): void
@@ -145,20 +145,20 @@ class Notify
     {
         foreach ([$contract->client, $contract->freelancer] as $party) {
             self::send($party, new SiteNotification('account', 'bi-x-octagon', null,
-                "The iWork4Sindh team cancelled the contract for “{$contract->title}”. Reason: {$reason}", self::path('contracts.show', $contract->id), 'Open workspace'));
+                'The '.site('name')." team cancelled the contract for “{$contract->title}”. Reason: {$reason}", self::path('contracts.show', $contract->id), 'Open workspace'));
         }
     }
 
     public static function reviewHidden(Review $review, string $reason): void
     {
         self::send($review->reviewer, new SiteNotification('account', 'bi-eye-slash', null,
-            "Your review for “{$review->contract->title}” was hidden from profiles by the iWork4Sindh team. Reason: {$reason}", self::path('contracts.show', $review->contract_id), 'Open workspace'));
+            "Your review for “{$review->contract->title}” was hidden from profiles by the ".site('name')." team. Reason: {$reason}", self::path('contracts.show', $review->contract_id), 'Open workspace'));
     }
 
     public static function projectRemoved(Project $project, string $reason): void
     {
         self::send($project->client, new SiteNotification('account', 'bi-exclamation-triangle', null,
-            "Your project “{$project->title}” was removed by the iWork4Sindh team. Reason: {$reason}", self::path('projects.show', $project), 'View project'));
+            "Your project “{$project->title}” was removed by the ".site('name')." team. Reason: {$reason}", self::path('projects.show', $project), 'View project'));
     }
 
     /** A security notice: the owner notices a change they did not make. */
@@ -172,7 +172,7 @@ class Notify
     public static function reportResolved(ContractReport $report): void
     {
         self::send($report->reporter, new SiteNotification('account', 'bi-shield-check', null,
-            "The iWork4Sindh team answered your report on “{$report->contract->title}”: ".Str::limit((string) $report->admin_note, 200), self::path('contracts.show', $report->contract_id), 'Read the answer', green: true));
+            'The '.site('name')." team answered your report on “{$report->contract->title}”: ".Str::limit((string) $report->admin_note, 200), self::path('contracts.show', $report->contract_id), 'Read the answer', green: true));
     }
 
     /** Every active admin: on the bell and by email, so a report is seen quickly. */
@@ -190,7 +190,7 @@ class Notify
 
     public static function welcome(User $user): void
     {
-        self::send($user, new SiteNotification(null, 'bi-stars', null, 'Welcome to iWork4Sindh Freelancing!', self::path('guide'), 'How it works', green: true));
+        self::send($user, new SiteNotification(null, 'bi-stars', null, 'Welcome to '.site('full_name').'!', self::path('guide'), 'How it works', green: true));
     }
 
     private static function send(User $user, SiteNotification $notification): void

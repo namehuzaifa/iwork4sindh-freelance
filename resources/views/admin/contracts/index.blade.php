@@ -13,23 +13,7 @@
     <x-empty icon="bi-kanban" title="No contracts found" text="A contract starts when a client accepts a bid." />
   @else
     <p class="adm-count">{{ number_format($contracts->total()) }} {{ Str::plural('contract', $contracts->total()) }}</p>
-    <div class="table-wrap"><table class="table">
-      <thead><tr><th>Contract</th><th>Freelancer</th><th>Amount</th><th>Milestones</th><th>Status</th><th>Started</th><th><span class="sr-only">Open</span></th></tr></thead>
-      <tbody>
-        @foreach ($contracts as $contract)
-          @php [$done, $total] = $contract->progress(); @endphp
-          <tr>
-            <td style="min-width:240px"><div class="t-title"><div><strong><a href="{{ route('admin.contracts.show', $contract) }}">{{ $contract->title }}</a></strong><span>{{ $contract->client->display_name }}</span></div></div></td>
-            <td>{{ $contract->freelancer->full_name }}</td>
-            <td class="nowrap">{{ $contract->amount_label }}</td>
-            <td class="nowrap">{{ $total ? "{$done} of {$total} approved" : '—' }}</td>
-            <td class="nowrap"><span class="fl-status fl-status--{{ $contract->status === 'cancelled' ? 'bad' : $contract->status_class }}">{{ $contract->status_label }}</span></td>
-            <td class="nowrap">{{ $contract->start_date->format('j M Y') }}</td>
-            <td><div class="adm-actions"><a class="btn btn-soft btn-sm" href="{{ route('admin.contracts.show', $contract) }}">Open</a></div></td>
-          </tr>
-        @endforeach
-      </tbody>
-    </table></div>
+    <x-admin.contracts :contracts="$contracts" />
     {{ $contracts->links() }}
   @endif
 </div>

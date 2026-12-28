@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Saves uploaded pictures on the public disk. Every picture is redrawn as WebP,
+ * Saves uploaded pictures on the public disk. Every picture is redrawn, as WebP unless asked otherwise,
  * which limits its size and drops hidden data such as the GPS position of a photo.
  */
 class ImageStore
@@ -17,7 +17,7 @@ class ImageStore
     public const RULES = ['image', 'mimes:jpg,jpeg,png,webp', 'max:10240', 'dimensions:max_width=6000,max_height=6000'];
 
     /** $maxHeight: for tall pictures such as a screenshot of a whole web page; otherwise $maxWidth counts for both sides. */
-    public function put(UploadedFile $file, string $folder, int $maxWidth, string $field = 'photo', ?int $maxHeight = null): string
+    public function put(UploadedFile $file, string $folder, int $maxWidth, string $field = 'photo', ?int $maxHeight = null, string $format = 'webp'): string
     {
         $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
         if (! $source) {
@@ -32,11 +32,15 @@ class ImageStore
         $newHeight = max(1, (int) round($height * $scale));
 
         $canvas = imagecreatetruecolor($newWidth, $newHeight);
-        imagealphablending($canvas, false);
-        imagesavealpha($canvas, true);
+        if ($format === 'jpg') { // has no transparency: white shows through
+            imagefill($canvas, 0, 0, imagecolorallocate($canvas, 255, 255, 255));
+        } else {
+            imagealphablending($canvas, false);
+            imagesavealpha($canvas, true);
+        }
         imagecopyresampled($canvas, $source, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
 
-        return $this->save($canvas, $folder);
+        return $this->save($canvas, $folder, $format);
     }
 
     /**
@@ -105,11 +109,16 @@ class ImageStore
         }, array_values($order)));
     }
 
-    private function save(GdImage $image, string $folder): string
+    /** @param  string  $format  webp, or png (browser icon) and jpg (picture of a shared link) where not every program reads WebP */
+    private function save(GdImage $image, string $folder, string $format = 'webp'): string
     {
         ob_start();
-        imagewebp($image, null, 82);
-        $path = $folder.'/'.Str::uuid().'.webp';
+        match ($format) {
+            'png' => imagepng($image, null, 9),
+            'jpg' => imagejpeg($image, null, 85),
+            default => imagewebp($image, null, 82),
+        };
+        $path = $folder.'/'.Str::uuid().'.'.$format;
         Storage::disk('public')->put($path, (string) ob_get_clean());
 
         return $path;

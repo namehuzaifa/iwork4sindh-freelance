@@ -511,6 +511,9 @@ a.fl-port { color: inherit; text-decoration: none; }
 .fl-h2.mt-8 { margin-top: var(--s-8); }
 .card + section > .fl-h2, section + section > .fl-h2, .card + div > .fl-h2 { margin-top: var(--s-4); }
 .fl-h2 span { font-size: var(--fs-sm); font-weight: 400; color: var(--gray-500); }
+.fl-h2:has(.btn) { align-items: center; }
+.fl-h2 .btn { margin-left: auto; }
+.fl-few > :nth-child(n+7) { display: none; }
 
 /* ---------- Service card ---------- */
 .fl-scard { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--r-lg); transition: border-color .2s, box-shadow .2s; }
@@ -609,6 +612,8 @@ a.fl-port { color: inherit; text-decoration: none; }
 .fl-row__pic { aspect-ratio: 4 / 3; border-radius: var(--r-sm); overflow: hidden; display: grid; place-items: center; background: var(--primary-50); color: var(--primary-300); font-size: 1.5rem; }
 .fl-row__pic img { width: 100%; height: 100%; object-fit: cover; }
 .fl-row--pic .fl-row__actions { flex-wrap: wrap; }
+#sec-services .fl-row { padding-inline: 0; }
+#sec-services .fl-row:last-child { padding-bottom: 0; border-bottom: 0; }
 @media (max-width: 760px) { .fl-row--pic { grid-template-columns: 84px minmax(0, 1fr); } .fl-row--pic .fl-row__actions { grid-column: 1 / -1; } }
 .fl-pf__sub { margin: var(--s-8) 0 4px; font-size: var(--fs-md); }
 .fl-packs { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 460px); }
@@ -668,3 +673,10 @@ a.fl-port:hover { border-color: var(--primary-200); box-shadow: var(--shadow-md)
   .fl-proof { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .fl-proof li { flex-direction: column; align-items: flex-start; gap: 4px; }
 }
+
+/* A notice above the header (admin panel: Site settings > General) */
+.site-notice { padding: 9px 0; font-size: var(--fs-sm); text-align: center; background: var(--primary-900); color: var(--white); }
+.site-notice a { margin-left: 8px; color: inherit; font-weight: 700; text-decoration: underline; }
+.site-notice--green { background: var(--green-700); }
+.site-notice--yellow { background: #FFE9B8; color: #533A00; }
+.site-notice--red { background: #A92E2E; }

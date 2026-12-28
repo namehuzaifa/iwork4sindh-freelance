@@ -17,7 +17,7 @@
 @section('content')
 <section class="fl-wrap">
   <div class="container">
-    <div class="fl-page-head"><div><h1>Edit profile</h1><p>Keep your profile complete — it’s how clients find and trust you.</p></div><div class="row"><a class="btn btn-outline btn-sm" href="{{ route('my-services') }}"><i class="bi bi-box-seam"></i>Your services</a><a class="btn btn-outline btn-sm" href="{{ $user->profile_url }}"><i class="bi bi-eye"></i>View public profile</a></div></div>
+    <div class="fl-page-head"><div><h1>Edit profile</h1><p>Keep your profile complete — it’s how clients find and trust you.</p></div><a class="btn btn-outline btn-sm" href="{{ $user->profile_url }}"><i class="bi bi-eye"></i>View public profile</a></div>
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
     <div class="fl-layout fl-layout--right">
       <div class="stack">
@@ -33,6 +33,7 @@
           <button class="btn btn-ghost btn-sm mt-4" type="button" id="removePhoto" hidden><i class="bi bi-trash3"></i>Remove photo</button>
         </div>
         @foreach ($sections as [$id, $heading, $icon, $verb, $task])
+          @includeWhen($id === 'portfolio', 'freelancer._services')
           <div class="card fl-edit" id="sec-{{ $id }}">
             <div class="fl-edit__head"><h2><i class="bi {{ $icon }} text-primary"></i>{{ $heading }} @if ($task)<span class="fl-pts" data-points="{{ $task }}" hidden></span>@endif</h2><button class="fl-edit__btn" type="button" data-edit="{{ $id }}" aria-label="{{ $verb }} {{ strtolower($heading) }}"><i class="bi {{ $verb === 'Add' ? 'bi-plus-lg' : 'bi-pencil' }}"></i></button></div>
             <div data-view="{{ $id }}"></div>

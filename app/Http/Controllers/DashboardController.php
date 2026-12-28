@@ -44,7 +44,6 @@ class DashboardController extends Controller
                 'contracts' => Contract::of($user)->where('status', Contract::ACTIVE)->count(),
             ],
             'contracts' => $this->activeContracts($user),
-            'services' => $user->services()->count(),
             // Approved milestones per currency: the site takes no payments, so this is work the clients accepted
             'earnings' => Milestone::join('contracts', 'contracts.id', '=', 'milestones.contract_id')
                 ->where('contracts.freelancer_id', $user->id)->where('milestones.status', Milestone::APPROVED)

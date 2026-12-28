@@ -6,9 +6,9 @@
     <section class="hx-hero hx-tex hx-tex--fade" style="--tex-opacity:.05">
       <div class="container">
         <div>
-          <div class="hx-pill"><b>NEW</b>Freelancing by iWork4Sindh</div>
-          <h1>Hire great talent.<br><em>Find work worldwide.</em></h1>
-          <p class="hx-lead">A marketplace built for Sindh and open to the world — post a project, compare proposals and work together in one place.</p>
+          @if (site('hero_pill'))<div class="hx-pill"><b>NEW</b>{{ site('hero_pill') }}</div>@endif
+          <h1>{{ site('hero_title') }}@if (site('hero_accent'))<br><em>{{ site('hero_accent') }}</em>@endif</h1>
+          @if (site('hero_text'))<p class="hx-lead">{{ site('hero_text') }}</p>@endif
 
           <div class="hx-search" data-tabset>
             <div class="hx-search__tabs" role="tablist">
@@ -47,7 +47,7 @@
 
         <div class="hx-stage" aria-hidden="true">
           <div class="hx-stage__frame">
-            <img src="{{ asset_v('images/home/hero.jpg') }}" alt="" width="1000" height="1200" fetchpriority="high">
+            <img src="{{ app(\App\Support\Site::class)->image('hero_image') }}" alt="" width="1000" height="1200" fetchpriority="high">
           </div>
           <div class="hx-float hx-float--b">
             <span class="icon-box"><i class="bi bi-flag"></i></span>
@@ -61,6 +61,7 @@
       </div>
     </section>
 
+    @if (site('home_stats'))
     <!-- ====================== 2. Stats ====================== -->
     <div class="hx-stats-wrap">
       <div class="container">
@@ -76,26 +77,29 @@
         </div>
       </div>
     </div>
+    @endif
 
+    @if (site('home_gov'))
     <!-- ====================== 3. Government backing ========= -->
     <section class="hx-gov">
       <div class="container">
         <div class="hx-gov__lead">
           <i class="bi bi-bank2"></i>
           <div>
-            <strong>Powered by the Information Department</strong>
-            <span>Government of Sindh</span>
+            <strong>Powered by the {{ Str::before(site('owner'), ', ') }}</strong>
+            @if (Str::contains(site('owner'), ', '))<span>{{ Str::after(site('owner'), ', ') }}</span>@endif
           </div>
         </div>
         <div class="hx-gov__marks">
-          <a href="https://play.google.com/store/apps/details?id=com.sindh.iworkforsindh" target="_blank" rel="noopener"><img src="{{ asset_v('images/google-play.png') }}" alt="Get the iWork4Sindh app on Google Play" height="34"></a>
-          <a href="https://apps.apple.com/pk/app/iwork4sindh/id6745734134" target="_blank" rel="noopener"><img src="{{ asset_v('images/app-store.png') }}" alt="Download the iWork4Sindh app on the App Store" height="34"></a>
+          @if (site('play_store'))<a href="{{ site('play_store') }}" target="_blank" rel="noopener"><img src="{{ asset_v('images/google-play.png') }}" alt="Get the {{ site('name') }} app on Google Play" height="34"></a>@endif
+          @if (site('app_store'))<a href="{{ site('app_store') }}" target="_blank" rel="noopener"><img src="{{ asset_v('images/app-store.png') }}" alt="Download the {{ site('name') }} app on the App Store" height="34"></a>@endif
         </div>
       </div>
     </section>
 
     <div class="hx-rule" aria-hidden="true"><span></span></div>
-
+    @endif
+    @if (site('home_categories'))
     <!-- ====================== 4. Categories ================= -->
     <section class="hx-page">
       <div class="container">
@@ -124,7 +128,9 @@
         </div>
       </div>
     </section>
+    @endif
 
+    @if (site('home_paths'))
     <!-- ====================== 5. Two paths ================== -->
     <section class="hx-page hx-page--tint">
       <div class="container">
@@ -169,7 +175,9 @@
         </div>
       </div>
     </section>
+    @endif
 
+    @if (site('home_how'))
     <!-- ====================== 6. How it works =============== -->
     <section class="hx-page">
       <div class="container">
@@ -209,14 +217,15 @@
     </section>
 
     <div class="hx-rule hx-rule--dark" aria-hidden="true"><span></span></div>
-
+    @endif
+    @if (site('home_band'))
     <!-- ====================== 7. Dark band ================== -->
     <section class="hx-band">
       <div class="container">
         <div>
           <div class="eyebrow">Built for Sindh</div>
-          <h2>Local talent, global clients — without leaving home.</h2>
-          <p>Work from Karachi, Hyderabad, Sukkur or a village with a good connection. Set your rate in rupees, invoice a client in dollars, and keep the whole project in one workspace.</p>
+          <h2>{{ site('band_title') }}</h2>
+          <p>{{ site('band_text') }}</p>
           <a class="btn btn-light btn-lg" href="{{ route('find-work') }}">Browse open projects <i class="bi bi-arrow-right"></i></a>
         </div>
         <div class="hx-band__figs hx-stagger">
@@ -233,8 +242,8 @@
     </section>
 
     <div class="hx-rule hx-rule--dark" aria-hidden="true"><span></span></div>
-
-    @if ($topTalent->isNotEmpty())
+    @endif
+    @if (site('home_talent') && $topTalent->isNotEmpty())
     <!-- ====================== 8. Top talent ================= -->
     <section class="hx-page">
       <div class="container">
@@ -253,7 +262,7 @@
     </section>
     @endif
 
-    @if ($services->count() >= 3)
+    @if (site('services_page') && $services->count() >= 3)
     <!-- ====================== 9. Services =================== -->
     <section class="hx-page">
       <div class="container">
@@ -269,7 +278,7 @@
     </section>
     @endif
 
-    @if ($latestProjects->isNotEmpty())
+    @if (site('home_projects') && $latestProjects->isNotEmpty())
     <!-- ====================== 10. Latest projects =========== -->
     <section class="hx-page">
       <div class="container">
@@ -285,6 +294,7 @@
     </section>
     @endif
 
+    @if (site('home_faq'))
     <!-- ====================== 11. FAQ ======================= -->
     <section class="hx-page hx-page--tint">
       <div class="container">
@@ -293,36 +303,24 @@
           <h2>Questions people ask first</h2>
         </div>
         <div class="hx-faq">
-          <details open>
-            <summary>Does it cost anything to join?</summary>
-            <p>No. Creating an account, building a profile and browsing projects are all free. You only agree a price with the other side of a project. iWork4Sindh does not take a commission or process payments.</p>
-          </details>
-          <details>
-            <summary>Can I be both a client and a freelancer?</summary>
-            <p>Yes, but they are separate accounts with separate dashboards. Sign up for the second one with a different email address whenever you need it.</p>
-          </details>
-          <details>
-            <summary>How do I get paid, and in which currency?</summary>
-            <p>You set your rate in the currency you prefer — Pakistani rupees, US dollars or euros — and clients see it in that currency. Agreeing and sending the money itself stays between you and your client.</p>
-          </details>
-          <details>
-            <summary>Do I need to be in Sindh to use it?</summary>
-            <p>No. The platform is built for Sindh and backed by the Government of Sindh, but clients and freelancers can be anywhere in the world.</p>
-          </details>
+          @foreach (site('home_questions') as $item)<details @if ($loop->first) open @endif><summary>{{ $item['q'] }}</summary>{!! \App\Support\RichText::html($item['a']) !!}</details>@endforeach
         </div>
       </div>
     </section>
+    @endif
 
+    @if (site('home_cta'))
     <!-- ====================== 12. Closing CTA =============== -->
     <section class="hx-cta">
       <div class="container">
-        <h2>Ready to start your next project?</h2>
-        <p>Create a free account as a client or a freelancer. It takes a couple of minutes, and you can create the other kind of account later.</p>
+        <h2>{{ site('cta_title') }}</h2>
+        <p>{{ site('cta_text') }}</p>
         <div class="hx-cta__btns">
           <a class="btn btn-light btn-lg" href="{{ route('signup', ['role' => 'client']) }}">Hire a freelancer</a>
           <a class="btn btn-outline btn-lg" href="{{ route('signup', ['role' => 'freelancer']) }}">Find work</a>
         </div>
       </div>
     </section>
+    @endif
   
 @endsection

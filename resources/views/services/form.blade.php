@@ -8,8 +8,8 @@
 <section class="fl-wrap fl-pf">
   <div class="container narrow">
     <div class="fl-pf__head">
-      <div><h1>{{ $service->exists ? 'Edit service' : 'Add a service' }}</h1><p>One thing you do well, at a fixed price. Clients can order it without posting a project.</p></div>
-      <a class="btn btn-ghost btn-sm" href="{{ route('my-services') }}"><i class="bi bi-x-lg"></i>Close</a>
+      <div><h1>{{ $service->exists ? 'Edit service' : 'Add a service' }}</h1><p>One thing you do well, at a fixed price. It shows on your profile, and clients can order it without posting a project.</p></div>
+      <a class="btn btn-ghost btn-sm" href="{{ route('freelancer.profile.edit') }}#sec-services"><i class="bi bi-x-lg"></i>Close</a>
     </div>
     <form id="svForm" novalidate onsubmit="return false">
       <div class="card form-section">
@@ -51,7 +51,7 @@
 
       <div class="fl-pf__foot">
         <p class="help text-danger mb-0" id="svError" role="alert"></p>
-        <div class="row"><a class="btn btn-ghost" href="{{ route('my-services') }}">Cancel</a><button class="btn btn-primary" type="submit" id="svSave"><i class="bi bi-check2-circle"></i>{{ $service->exists ? 'Save changes' : 'Publish service' }}</button></div>
+        <div class="row"><a class="btn btn-ghost" href="{{ route('freelancer.profile.edit') }}#sec-services">Cancel</a><button class="btn btn-primary" type="submit" id="svSave"><i class="bi bi-check2-circle"></i>{{ $service->exists ? 'Save changes' : 'Publish service' }}</button></div>
       </div>
     </form>
   </div>

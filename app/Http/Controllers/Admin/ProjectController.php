@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminActivity;
 use App\Models\Category;
 use App\Models\Project;
+use App\Models\Proposal;
 use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,12 +21,13 @@ class ProjectController extends Controller
 
         return view('admin.projects.index', [
             'categories' => Category::orderBy('sort_order')->get(['id', 'name']),
-            'projects' => Project::with(['client.clientProfile', 'category'])
+            'projects' => Project::with(['client.clientProfile', 'category', 'contract.freelancer.freelancerProfile'])->withCount(['proposals' => fn ($q) => $q->where('status', '!=', Proposal::WITHDRAWN)])
                 ->when($search !== '', function ($query) use ($search) {
                     $like = '%'.addcslashes($search, '%_\\').'%';
                     $query->where(fn ($q) => $q->whereAny(['title', 'description'], 'like', $like)
                         ->orWhereHas('client', fn ($client) => $client->where('email', 'like', $like)
-                            ->orWhereHas('clientProfile', fn ($profile) => $profile->where('display_name', 'like', $like))));
+                            ->orWhereHas('clientProfile', fn ($profile) => $profile->where('display_name', 'like', $like)))
+                        ->orWhereHas('contract.freelancer', fn ($freelancer) => UserController::search($freelancer, $search)));
                 })
                 ->when(array_key_exists($status, Project::STATUSES), fn ($q) => $q->where('status', $status))
                 ->when($status === 'featured', fn ($q) => $q->where('is_featured', true))
@@ -40,6 +42,8 @@ class ProjectController extends Controller
         return view('admin.projects.show', [
             'project' => $project->load(['client.clientProfile', 'category', 'skills', 'attachments', 'contract.freelancer'])
                 ->loadCount(['savedBy', 'proposals' => fn ($q) => $q->where('status', '!=', 'withdrawn'), 'invitations']),
+            'bids' => $project->proposals()->with('freelancer.freelancerProfile')->latest('id')->limit(100)->get(),
+            'invitations' => $project->invitations()->with('freelancer')->latest('id')->limit(100)->get(),
             'history' => AdminActivity::with('admin')->whereMorphedTo('subject', $project)->latest('id')->limit(20)->get(),
         ]);
     }

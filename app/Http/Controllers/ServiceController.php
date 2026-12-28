@@ -14,8 +14,11 @@ use Illuminate\View\View;
 /** What everyone can see: the list of services and the page of one service. */
 class ServiceController extends Controller
 {
-    public function index(Request $request, ServiceSearch $search): View
+    public function index(Request $request, ServiceSearch $search): View|RedirectResponse
     {
+        if (! site('services_page')) { // services are only on the profiles
+            return redirect()->route('find-talent', array_filter($request->only('q', 'cat'), 'is_string'));
+        }
         $filters = $search->filters($request);
         $categories = Category::active()->get();
         $query = $search->query($filters, $request->user());

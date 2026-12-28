@@ -31,6 +31,20 @@ class Money
         return self::band(array_map(fn ($amount) => $amount ? round(self::convert($amount, 'USD', 'PKR'), -2) : null, $band), 'PKR', $per);
     }
 
+    /** Amounts in several currencies, as they are: "Rs 45,000 + $300". Never added up. @param  iterable<string, float|int>  $amounts */
+    public static function list(iterable $amounts): string
+    {
+        return collect($amounts)->filter()->map(fn ($amount, $currency) => self::format(round((float) $amount, 2), $currency))->implode(' + ') ?: self::format(0, 'PKR');
+    }
+
+    /** SQL for the approximate value in rupees of an amount and its currency (both are column names), to sort and add up. */
+    public static function rupeesSql(string $amount, string $currency): string
+    {
+        $rates = collect(config('marketplace.currencies'))->map(fn ($info, $code) => "when '{$code}' then ".number_format((float) $info['pkr'], 4, '.', ''))->implode(' ');
+
+        return "({$amount} * case {$currency} {$rates} else 1 end)";
+    }
+
     /** Approximate value in another currency, for comparing budgets only. */
     public static function convert(float|int $amount, string $from, string $to): float
     {

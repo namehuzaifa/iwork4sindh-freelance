@@ -14,7 +14,7 @@ class OtpMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: "{$this->code} is your iWork4Sindh code");
+        return new Envelope(subject: "{$this->code} is your ".site('name').' code');
     }
 
     public function content(): Content

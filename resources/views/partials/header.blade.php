@@ -1,6 +1,8 @@
 @php
   $me = auth()->user();
   $minimal ??= false;
+  // Services are part of each profile; an admin can also give them their own page
+  $servicesItem = site('services_page') ? [['Browse services', 'Fixed prices, ready to order', 'services', 'bi-bag-check']] : [];
   // [label, description, route, icon, query]
   $menu = match ($me?->role) {
       'freelancer' => [
@@ -8,7 +10,6 @@
               ['Find work', 'Projects matched to your skills', 'find-work', 'bi-search'],
               ['Saved projects', 'Projects you saved for later', 'saved', 'bi-heart'],
               ['Proposals', 'Your proposals, invitations and orders', 'proposals', 'bi-file-earmark-text'],
-              ['Your services', 'Offer work at a fixed price', 'my-services', 'bi-box-seam'],
               ['Your profile', 'Improve your profile to get hired faster', 'freelancer.profile.edit', 'bi-person-vcard'],
           ]],
           ['My Jobs', [
@@ -20,7 +21,7 @@
           ['Hire Talent', [
               ['Post a project', 'Describe your project and get proposals', 'post-project', 'bi-plus-square'],
               ['Search talent', 'Find and invite freelancers', 'find-talent', 'bi-people'],
-              ['Browse services', 'Fixed prices, ready to order', 'services', 'bi-bag-check'],
+              ...$servicesItem,
               ['Saved talent', 'Freelancers you bookmarked', 'saved', 'bi-heart'],
           ]],
           ['Manage Work', [
@@ -32,7 +33,7 @@
           ['Find Talent', [
               ['Post a project & get proposals', 'Tell us what you need — freelancers can apply', 'signup', 'bi-megaphone', ['role' => 'client']],
               ['Browse talent', 'Search freelancers by skill, rating and country', 'find-talent', 'bi-people'],
-              ['Browse services', 'Fixed prices, ready to order', 'services', 'bi-bag-check'],
+              ...$servicesItem,
           ]],
           ['Find Work', [
               ['Find projects', 'Browse the latest freelance projects worldwide', 'find-work', 'bi-search'],
@@ -55,7 +56,7 @@
 @endphp
 <header class="flh" id="flHeader">
   <div class="container flh__in">
-    <a class="flh__brand" href="{{ route($me ? 'dashboard' : 'home') }}" aria-label="iWork4Sindh Freelancing home"><img src="{{ asset_v('images/logo-wordmark.png') }}" alt="iWork4Sindh"><span class="flh__tag">Freelancing</span></a>
+    <a class="flh__brand" href="{{ route($me ? 'dashboard' : 'home') }}" aria-label="{{ site('full_name') }} home"><img src="{{ app(\App\Support\Site::class)->image('logo') }}" alt="{{ site('name') }}">@if (site('product'))<span class="flh__tag">{{ site('product') }}</span>@endif</a>
     @unless ($minimal)
       <nav class="flh__nav" aria-label="Freelancing">
         @foreach ($menu as [$label, $target])
@@ -79,7 +80,7 @@
         <input id="flQ" name="q" type="search" placeholder="{{ $me ? ($me->isClient() ? 'Search talent' : 'Search projects') : 'Search' }}">
         @guest
           <label class="sr-only" for="flWhat">Search in</label>
-          <select id="flWhat"><option value="{{ route('find-talent') }}">Talent</option><option value="{{ route('services') }}">Services</option><option value="{{ route('find-work') }}">Projects</option></select>
+          <select id="flWhat"><option value="{{ route('find-talent') }}">Talent</option>@if (site('services_page'))<option value="{{ route('services') }}">Services</option>@endif<option value="{{ route('find-work') }}">Projects</option></select>
         @endguest
       </form>
     @endunless

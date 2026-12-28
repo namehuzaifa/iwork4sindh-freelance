@@ -685,6 +685,7 @@ body[data-page="freelance"] { --header-h: 64px; background: var(--white); }
 .flf h3 { color: var(--white); font-size: var(--fs-sm); margin-bottom: var(--s-3); }
 .flf__top a { display: block; color: rgba(255,255,255,.7); padding: 4px 0; }
 .flf__top a:hover { color: var(--white); }
+.flf .socials a { display: grid; padding: 0; color: var(--white); }
 .flf__bottom { border-top: 1px solid rgba(255,255,255,.1); padding-block: var(--s-5); font-size: var(--fs-xs); }
 @media (max-width: 900px) { .flf__top { grid-template-columns: repeat(2, minmax(0, 1fr)); } .flf__brand { grid-column: 1 / -1; } }
 

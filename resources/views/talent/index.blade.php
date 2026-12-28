@@ -11,7 +11,7 @@
     <div class="fl-page-head"><div><h1>Find Talent</h1><p>Freelancers from Pakistan and around the world.</p></div>
       @unless ($me?->isFreelancer())<a class="btn btn-outline btn-sm" href="{{ $me ? route('post-project') : route('signup', ['role' => 'client']) }}"><i class="bi bi-plus-lg"></i>Post a project</a>@endunless
     </div>
-    <x-talent-tabs current="find-talent" />
+    @if (site('services_page'))<x-talent-tabs current="find-talent" />@endif
     <form id="filters" action="{{ route('find-talent') }}" data-live="results" autocomplete="off">
       <x-filters :action="route('find-talent')" :query="$filters['q']" placeholder="Search by skill, title, name or city" label="Search freelancers" :active="$active" :total="$profiles->total()" noun="freelancer">
         <x-filter-group title="Category" wide><x-filter-pills name="cat" one :options="$categoryNames" :selected="$categoryNames->has($filters['cat']) ? $filters['cat'] : ''" :counts="$found['cat']" /></x-filter-group>

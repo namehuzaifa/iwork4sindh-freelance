@@ -59,7 +59,7 @@ class ContractReportController extends Controller
         Notify::reportReceived($report->setRelation('contract', $contract)->setRelation('reporter', $user)->setRelation('reported', $contract->otherParty($user)));
 
         return redirect()->route('contracts.show', $contract->id)
-            ->with('status', 'Your report was sent to the iWork4Sindh team. We will look into it and answer you here and by email. '.$contract->otherParty($user)->display_name.' is not told about your report.');
+            ->with('status', 'Your report was sent to the '.site('name').' team. We will look into it and answer you here and by email. '.$contract->otherParty($user)->display_name.' is not told about your report.');
     }
 
     /** Proof is for the person who sent it and for admins, never for the person reported. */

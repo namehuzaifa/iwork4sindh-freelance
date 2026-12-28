@@ -94,7 +94,7 @@
               <dt>Starts</dt><dd>{{ $current->start_date->lte(today()) ? 'Today' : $current->start_date->format('j M Y') }}</dd>
               <dt>Scope</dt><dd>Your project post</dd>
             </dl></div>
-            <div class="note mt-4"><i class="bi bi-info-circle"></i><div>iWork4Sindh does not process payments. The agreed amount is recorded on the contract for both sides. By accepting you agree to the <a href="{{ route('terms') }}" target="_blank">Terms</a>.</div></div>
+            <div class="note mt-4"><i class="bi bi-info-circle"></i><div>{{ site('name') }} does not process payments. The agreed amount is recorded on the contract for both sides. By accepting you agree to the <a href="{{ route('terms') }}" target="_blank">Terms</a>.</div></div>
             <form class="mt-6" method="post" action="{{ route('proposals.accept', $current->id) }}" data-once data-keep>
               @csrf
               <input type="hidden" name="terms" value="{{ $current->termsKey() }}">

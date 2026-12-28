@@ -24,7 +24,6 @@ class HomeController extends Controller
         $talent = fn () => FreelancerProfile::listed($request->user())->whereHas('user', fn ($q) => $q->visible())
             ->where('availability', '!=', 'unavailable')->with(['user', 'skills'])->withStats();
         $rated = $talent()->ratedAtLeast(4)->bestRated()->latest('id')->limit(6)->get();
-        $services = Service::listed($request->user())->withStats()->with(Service::CARD);
 
         return view('home', [
             'categories' => $categories,
@@ -33,7 +32,7 @@ class HomeController extends Controller
             'countryCount' => Country::options()->count(),
             'topRated' => $rated->count() >= 3,
             'topTalent' => $rated->count() >= 3 ? $rated->take($rated->count() - $rated->count() % 3) : $talent()->orderByDesc('strength')->latest('id')->limit(3)->get(),
-            'services' => app(ServiceSearch::class)->sort($services, 'best')->limit(4)->get(),
+            'services' => site('services_page') ? app(ServiceSearch::class)->sort(Service::listed($request->user())->withStats()->with(Service::CARD), 'best')->limit(4)->get() : collect(),
         ]);
     }
 }

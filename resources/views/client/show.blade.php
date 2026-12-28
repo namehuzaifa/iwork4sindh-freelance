@@ -1,6 +1,11 @@
 @extends('layouts.app')
 @section('title', $user->display_name)
 @section('description', \App\Support\RichText::excerpt($profile->about, 155))
+@php
+  \App\Support\Seo::with([
+      'name' => $user->display_name, 'about' => \App\Support\RichText::excerpt($profile->about, 155), 'location' => $user->location, 'industry' => $profile->industry,
+  ], $user->photo_url);
+@endphp
 @section('content')
 <section class="fl-wrap">
   <div class="container">

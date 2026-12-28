@@ -10,7 +10,7 @@
   <div class="container">
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
     <div class="fl-page-head"><div><h1>Services</h1><p>A fixed price, a delivery time and no platform fee. Choose a package and tell the freelancer what you need.</p></div>
-      @if ($me?->isFreelancer())<a class="btn btn-outline btn-sm" href="{{ route('my-services') }}"><i class="bi bi-box-seam"></i>Your services</a>@endif
+      @if ($me?->isFreelancer())<a class="btn btn-outline btn-sm" href="{{ route('freelancer.profile.edit') }}#sec-services"><i class="bi bi-box-seam"></i>Your services</a>@endif
     </div>
     <x-talent-tabs current="services" />
     <form id="filters" action="{{ route('services') }}" data-live="results" autocomplete="off">

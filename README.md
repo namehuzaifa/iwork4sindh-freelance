@@ -40,9 +40,11 @@ Create an empty database called `iwork4sindh_freelance_test`, then run `php arti
 | Path | What |
 |---|---|
 | `routes/web.php`, `routes/admin.php` | Website and admin panel addresses |
+| `config/site.php` | Everything a super admin can change under Website in the admin panel, with its original value |
 | `config/undertaking.php` | The undertaking both sides sign, by version and language |
 | `config/marketplace.php` | Lists and limits (experience levels, currencies, exchange rates, upload counts, code expiry) |
 | `app/Services` | Sign-up codes, Google check, image storage, profile strength, project, talent and service search |
+| `app/Services/Admin` | The numbers of the admin panel: people, earnings, dashboard |
 | `app/Support` | Validation shared between forms (`ProfileRules`, `FileRules` for attachments), `Notify` (who is told about what) and small helpers for money, months and phone numbers |
 | `resources/views/layouts` | Page shells: `app` (home, profiles, dashboards), `site` (contact, FAQ, legal pages), `auth`, `admin`, all on `base` |
 | `resources/views/components` | Shared pieces of pages. Filters: `filters` (search bar and panel), `filter-group`, `filter-pills`, `country-filter`; the numbers in them come from `App\Support\FilterCounts`. Admin lists use `admin/search` |
@@ -69,7 +71,21 @@ Users and admins are separate: two tables, two logins (`web` and `admin` guards)
 | 11 | Admin contracts and reviews, security review, launch preparation | Done. Going live needs the server details |
 | 12 | Services: fixed-price packages that clients order | Done |
 
-The admin panel has a screen for each part of the site: users, projects, services (remove one with a reason, or bring it back), contracts (a super admin can read a contract's chat to settle a complaint; each read is logged), reviews (hide one with a reason), categories, skills, contact messages, admins and the activity log. Moderators see everything except admins, the activity log, the users export and chats.
+**Admin panel.**
+
+- *People*: freelancers and clients, each with a list to search and sort by bids, contracts, milestones and money, and one page per person with tabs for all of it. *All accounts* also has people who have not finished signing up.
+- *Work*: projects (with the freelancer that was hired), bids, contracts, earnings, milestones & payments, services. A super admin can read a contract's chat to settle a complaint; each read is logged.
+- *Earnings* (`App\Services\Admin\Earnings`) lists what each project earned, with a total, per project, freelancer or client, and between two dates. "Earned" is the sum of approved milestones: the website moves no money. Hourly contracts have no milestones, so nothing is recorded for them. Totals over several currencies are also shown in rupees, using the exchange rates of the settings.
+- *Trust*: reports, reviews (hide one with a reason), contact messages.
+- *Website*: settings, SEO, custom code, categories, skills. *Admins* and the activity log.
+
+Moderators see everything except settings, SEO, custom code, admins, the activity log, the downloads and chats.
+
+**Website settings.** Name, contact details, notice bar, logo, colours, fonts, texts of the home page, FAQ, terms, privacy, exchange rates and limits are changed in the admin panel, not in files. `config/site.php` describes each setting and holds its original value; the table `site_settings` only has what an admin changed. Read one with `site('key')`, a picture with `app(App\Support\Site::class)->image('key')`. A new line in `config/site.php` is enough for a new field. A setting with `config` replaces that config value on every request, so it also works after `php artisan optimize`.
+
+- *Colours and fonts* (`App\Support\Theme`) become CSS variables on the page. A main colour on which white text cannot be read is refused.
+- *SEO* (`App\Support\Seo`): title, description and "show in search engines" of every page, templates for profiles, projects and services, Google and Bing verification, Analytics, `robots.txt` and `sitemap.xml`. A page made from what people enter calls `Seo::with([...])` at the top of its view.
+- *Custom code* (`App\Support\CustomCode`): CSS, JavaScript and tags for the whole website. Saving asks for the password, the version before is kept, and none of it loads in the admin panel, so a mistake can always be undone there.
 
 Freelancers choose who can see their profile (`visibility`: everyone, signed-in users only, or only the clients they work with or sent a bid to). The introduction video is a YouTube link, not an upload. A portfolio project has its own page and its own editor (`public/assets/js/portfolio.js`): details, preview, thumbnail; the server cuts the thumbnail (`ImageStore::thumbnail()`). Linked accounts are only links the freelancer typed: the site does not check them, and says so.
 
@@ -77,7 +93,7 @@ A "Pakistan only" project (`talent_scope`) is shown only to freelancers whose pr
 
 A project with a hired freelancer is open only to its client and that freelancer (`Project::isVisibleTo()`). Everyone else is sent to Find Work.
 
-**Services.** A freelancer describes work they do often, with 1 to 3 packages (price, delivery days, revisions), pictures and questions (`/my-services`, `App\Models\Service`). When a client orders a package, `ServiceOrderController` posts a project that is reserved for that freelancer (`projects.for_freelancer_id`) and sends an invitation. From there it is the normal flow: the freelancer answers with a bid that is already filled in, the client accepts it, both sign, and only then the contract and the chat start. The project keeps a copy of the package as it was ordered (`Project::isReserved()`), so later changes to the service do not touch it. Nobody else sees a reserved project. If the freelancer says no, the client can open it to all freelancers. Lists of open projects must leave reserved ones out (`whereNull('for_freelancer_id')`).
+**Services.** A freelancer describes work they do often, with 1 to 3 packages (price, delivery days, revisions), pictures and questions (`App\Models\Service`). Services belong to the profile: the freelancer manages them under Edit profile, and clients see them in a section of the profile. A separate list of all services (`/services`, the menu, the home page) is a switch in Site settings, off by default. When a client orders a package, `ServiceOrderController` posts a project that is reserved for that freelancer (`projects.for_freelancer_id`) and sends an invitation. From there it is the normal flow: the freelancer answers with a bid that is already filled in, the client accepts it, both sign, and only then the contract and the chat start. The project keeps a copy of the package as it was ordered (`Project::isReserved()`), so later changes to the service do not touch it. Nobody else sees a reserved project. If the freelancer says no, the client can open it to all freelancers. Lists of open projects must leave reserved ones out (`whereNull('for_freelancer_id')`).
 
 **Numbers on a freelancer.** Jobs done, rating and "Top rated" come from finished contracts and visible reviews, never from what the freelancer typed: `FreelancerProfile::withStats()` for lists and `App\Services\FreelancerFacts` for the profile page. The limits for "Top rated" are in `config/marketplace.php`. The home page shows freelancers rated 4 and up, in full rows of three, once there are at least three; until then the most complete profiles.
 
@@ -133,5 +149,5 @@ git pull && composer install --no-dev --optimize-autoloader && php artisan migra
 
 Now and then:
 
-- Update the exchange rates (`pkr`) in `config/marketplace.php`. They are only used to compare amounts in different currencies: the budget filter of Find Work, the rate filter and sorting of Find Talent
+- Update the exchange rates in the admin panel, under Site settings > Marketplace. They are only used to compare amounts in different currencies: the budget filter of Find Work, the rate filter and sorting of Find Talent, and the rupee totals of the admin panel
 - Settle the rights of the hero photo before launch (see `freelance/assets/images/home/CREDITS.txt`)

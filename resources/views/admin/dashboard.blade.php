@@ -1,75 +1,99 @@
 @extends('layouts.admin')
 @section('title', 'Dashboard')
 @section('subtitle', now()->format('l, j F Y'))
+@use('App\Support\Money')
 @php
-  // Y axis: whole numbers, about four steps
-  $peak = max(1, $signups->max(fn ($day) => $day['freelancers'] + $day['clients']));
-  $raw = $peak / 4;
-  $power = 10 ** floor(log10(max($raw, 1)));
-  $step = max(1, (int) (collect([1, 2, 5, 10])->first(fn ($n) => $n * $power >= $raw) * $power));
-  $top = $step * (int) ceil($peak / $step);
-  $difference = $recent - $previous;
-  $busiest = max(1, $categories->max('freelancers_count'));
+  $periods = \App\Services\Admin\Overview::PERIODS;
+  $period = $periods[$days];
+  $rows = fn (string ...$keys) => array_map(fn ($label, $i) => ['label' => $label[0], 'short' => $label[1], 'values' => array_map(fn ($key) => $series[$key]['parts'][$i], $keys)], $labels, array_keys($labels));
+  $rs = fn ($value) => Money::format(round($value), 'PKR');
+  $first = ['7' => 'Day', '30' => 'Day', '84' => 'Week', '365' => 'Month'][$days];
+  $kpi = fn (string $key) => ['now' => $series[$key]['total'], 'before' => $series[$key]['before'], 'parts' => $series[$key]['parts'], 'period' => $period];
 @endphp
+@section('actions')
+  <nav class="seg" aria-label="Period">@foreach ($periods as $value => $label)<a href="{{ route('admin.dashboard', $value === 30 ? [] : ['days' => $value]) }}" @class(['is-active' => $value === $days]) @if ($value === $days) aria-current="true" @endif>{{ $label }}</a>@endforeach</nav>
+@endsection
 @section('content')
-<div class="kpis">
+<section class="card adm-now" aria-label="Right now">
   @foreach ([
-    ['bi-people', $total, 'All users', number_format($freelancers).' '.Str::plural('freelancer', $freelancers).' · '.number_format($clients).' '.Str::plural('client', $clients)],
-    ['bi-person-plus', $recent, 'New users in 30 days', ($difference > 0 ? '+' : '').number_format($difference).' vs previous 30 days'],
-    ['bi-megaphone', $openProjects, 'Open projects', number_format($newProjects).' new in 30 days · '.number_format($allProjects).' in all'],
-    ['bi-kanban', $activeContracts, 'Contracts in progress', number_format($endedContracts).' ended · '.number_format($newProposals).' '.Str::plural('proposal', $newProposals).' in 30 days'],
-  ] as [$icon, $value, $label, $note])
-    <div class="card kpi"><span class="icon-box"><i class="bi {{ $icon }}"></i></span><div><strong>{{ number_format($value) }}</strong><span>{{ $label }}</span>@if ($note)<span class="adm-delta">{{ $note }}</span>@endif</div></div>
+      ['bi-people', number_format($now['users']), 'Accounts', number_format($now['freelancers']).' freelancers · '.number_format($now['clients']).' clients', route('admin.users.index')],
+      ['bi-broadcast', number_format($now['online']), 'Online now', null, route('admin.users.index', ['status' => 'online'])],
+      ['bi-megaphone', number_format($now['open_projects']), 'Open projects', number_format($now['waiting_bids']).' '.Str::plural('bid', $now['waiting_bids']).' waiting', route('admin.projects.index', ['status' => 'open'])],
+      ['bi-kanban', number_format($now['active_contracts']), 'Contracts in progress', 'about '.$rs($now['open_value']).' still to approve', route('admin.contracts.index', ['status' => 'active'])],
+      ['bi-hourglass-split', number_format($now['to_review']), 'Waiting for clients', 'milestones to review', route('admin.payments.index', ['status' => 'submitted'])],
+      ['bi-cash-stack', $rs($now['paid_ever']), 'Earned so far', 'all projects together, about', route('admin.earnings')],
+  ] as [$icon, $value, $label, $note, $url])
+    <a href="{{ $url }}"><i class="bi {{ $icon }}"></i><div><span>{{ $label }}</span><strong>{{ $value }}</strong>@if ($note)<small>{{ $note }}</small>@endif</div></a>
+  @endforeach
+</section>
+
+@if ($attention->isNotEmpty())
+  <section class="adm-attention" aria-label="Needs attention">
+    @foreach ($attention as [$label, $count, $icon, $url, $urgent])<a href="{{ $url }}" @class(['is-urgent' => $urgent])><i class="bi {{ $icon }}"></i><b>{{ number_format($count) }}</b>{{ $label }}</a>@endforeach
+  </section>
+@endif
+
+<h2 class="adm-h2">Last {{ $period }}</h2>
+<div class="nums">
+  <x-admin.kpi label="Approved payments" icon="bi-cash-stack" :value="$rs($series['paid']['total'])" :now="$kpi('paid')['now']" :before="$kpi('paid')['before']" :parts="$kpi('paid')['parts']" :period="$period" :url="route('admin.payments.index', ['status' => 'approved'])" />
+  @foreach ([
+      ['approved', 'Milestones approved', 'bi-check2-circle', route('admin.payments.index', ['status' => 'approved'])],
+      ['contracts', 'New contracts', 'bi-kanban', route('admin.contracts.index')],
+      ['completed', 'Contracts completed', 'bi-flag', route('admin.contracts.index', ['status' => 'completed'])],
+      ['projects', 'Projects posted', 'bi-megaphone', route('admin.projects.index')],
+      ['bids', 'Bids sent', 'bi-send', route('admin.bids.index')],
+      ['freelancers', 'New freelancers', 'bi-person-workspace', route('admin.freelancers')],
+      ['clients', 'New clients', 'bi-building', route('admin.clients')],
+  ] as [$key, $label, $icon, $url])
+    <x-admin.kpi :label="$label" :icon="$icon" :value="number_format($series[$key]['total'])" :now="$series[$key]['total']" :before="$series[$key]['before']" :parts="$series[$key]['parts']" :period="$period" :url="$url" />
   @endforeach
 </div>
-<div class="adm-todo">
-  @foreach ($todo as [$label, $count, $icon, $url])<a href="{{ $url }}"><i class="bi {{ $icon }}"></i>{{ $label }}<b>{{ number_format($count) }}</b></a>@endforeach
+
+<div class="adm-grid">
+  <section class="card"><h2 class="card-title">Approved payments</h2><p class="adm-sub">Amounts of milestones that clients approved, about, in rupees. Clients pay freelancers themselves.</p><x-admin.chart :rows="$rows('paid')" :series="[['Approved', 'one']]" money :first="$first" /></section>
+  <section class="card"><h2 class="card-title">New accounts</h2><p class="adm-sub">People who signed up.</p><x-admin.chart :rows="$rows('freelancers', 'clients')" :series="[['Freelancers', 'freelancers'], ['Clients', 'clients']]" :first="$first" /></section>
+  <section class="card"><h2 class="card-title">Projects posted</h2><p class="adm-sub">By clients.</p><x-admin.chart :rows="$rows('projects')" :series="[['Projects', 'one']]" :first="$first" /></section>
+  <section class="card"><h2 class="card-title">Bids sent</h2><p class="adm-sub">By freelancers.</p><x-admin.chart :rows="$rows('bids')" :series="[['Bids', 'one']]" :first="$first" /></section>
 </div>
-<div class="adm-cols" style="margin-bottom:var(--s-6)">
-  <section class="card">
-    <h2 class="card-title">New sign-ups per day</h2>
-    <div class="chart">
-      <div class="chart__legend"><span><i class="chart__key chart__key--freelancers"></i>Freelancers</span><span><i class="chart__key chart__key--clients"></i>Clients</span></div>
-      <div class="chart__area">
-        <div class="chart__plot">
-          @for ($tick = $step; $tick <= $top; $tick += $step)<div class="chart__line" style="bottom:{{ 100 * $tick / $top }}%"><span>{{ number_format($tick) }}</span></div>@endfor
-          @foreach ($signups as $day)
-            <div class="chart__col" tabindex="0" role="img" aria-label="{{ $day['date']->format('j M') }}: {{ $day['freelancers'] }} freelancers, {{ $day['clients'] }} clients" data-label="{{ $day['date']->format('D, j M') }}" data-values="{{ json_encode([['freelancers', $day['freelancers'], 'freelancers'], ['clients', $day['clients'], 'clients']]) }}">
-              @if ($day['clients'])<i class="chart__bar--clients" style="height:{{ 100 * $day['clients'] / $top }}%"></i>@endif
-              @if ($day['freelancers'])<i class="chart__bar--freelancers" style="height:{{ 100 * $day['freelancers'] / $top }}%"></i>@endif
-            </div>
-          @endforeach
-        </div>
-        <div class="chart__x" aria-hidden="true">@foreach ($signups as $day)<span>{{ $loop->index % 7 === 1 ? $day['date']->format('j M') : '' }}</span>@endforeach</div>
-      </div>
-      <div class="chart__tip" hidden></div>
-    </div>
-    <details class="chart-table"><summary>Show as table</summary><div class="table-wrap"><table class="table"><thead><tr><th>Day</th><th class="num">Freelancers</th><th class="num">Clients</th></tr></thead><tbody>
-      @foreach ($signups->reverse() as $day)<tr><td>{{ $day['date']->format('D, j M Y') }}</td><td class="num">{{ $day['freelancers'] }}</td><td class="num">{{ $day['clients'] }}</td></tr>@endforeach
-    </tbody></table></div></details>
-  </section>
-  <section class="card">
-    <h2 class="card-title">Freelancers by category</h2>
-    <ul class="hbars">
-      @foreach ($categories as $category)<li><span>{{ $category->name }}</span><b>{{ number_format($category->freelancers_count) }}</b><div>@if ($category->freelancers_count)<i style="width:{{ 100 * $category->freelancers_count / $busiest }}%"></i>@endif</div></li>@endforeach
-    </ul>
-  </section>
-</div>
+
 <div class="adm-grid adm-grid--3">
-  <section class="card card--flush"><div class="card__head"><h2>Latest projects</h2><a class="link-arrow" href="{{ route('admin.projects.index') }}">All projects <i class="bi bi-arrow-right"></i></a></div>
-    @forelse ($latestProjects as $project)
-      <a class="adm-mini" href="{{ route('admin.projects.show', $project) }}"><div><strong>{{ $project->title }}</strong><small>{{ $project->client->display_name }} · {{ \App\Models\Project::STATUSES[$project->status] }}</small></div><time datetime="{{ $project->created_at->toIso8601String() }}">{{ $project->created_at->diffForHumans(short: true) }}</time></a>
-    @empty<x-empty icon="bi-megaphone" title="No projects yet" />@endforelse
+  <section class="card"><h2 class="card-title">From project to finished work</h2><p class="adm-sub">Projects posted in the last {{ $period }}.</p>
+    <ul class="hbars">@foreach ($funnel as [$label, $count])<li><span>{{ $label }}</span><b>{{ number_format($count) }}@if (! $loop->first && $funnel[0][1]) <em>{{ round(100 * $count / $funnel[0][1]) }}%</em>@endif</b><div>@if ($count)<i style="width:{{ 100 * $count / max(1, $funnel[0][1]) }}%"></i>@endif</div></li>@endforeach</ul>
   </section>
-  <section class="card card--flush"><div class="card__head"><h2>Latest users</h2><a class="link-arrow" href="{{ route('admin.users.index') }}">All users <i class="bi bi-arrow-right"></i></a></div>
-    @forelse ($latestUsers as $user)
-      <a class="adm-mini" href="{{ route('admin.users.show', $user) }}"><x-avatar :user="$user" size="sm" /><div><strong>{{ $user->display_name }}</strong><small>{{ ucfirst($user->role) }} · {{ $user->location ?: 'No location' }}</small></div><time datetime="{{ $user->created_at->toIso8601String() }}">{{ $user->created_at->diffForHumans(short: true) }}</time></a>
-    @empty<x-empty icon="bi-people" title="No users yet" />@endforelse
+  <section class="card"><h2 class="card-title">Milestones of running contracts</h2><p class="adm-sub">Number and amount, about, in rupees.</p>
+    <table class="adm-plain">@foreach ($milestones as $status => [$count, $value])<tr><td><span class="fl-status fl-status--{{ \App\Models\Milestone::STATUSES[$status][1] }}">{{ \App\Models\Milestone::STATUSES[$status][0] }}</span></td><td class="num"><b>{{ number_format($count) }}</b></td><td class="num">{{ $value ? $rs($value) : '—' }}</td></tr>@endforeach</table>
   </section>
-  <section class="card card--flush"><div class="card__head"><h2>Latest messages</h2><a class="link-arrow" href="{{ route('admin.messages.index') }}">All messages <i class="bi bi-arrow-right"></i></a></div>
-    @forelse ($latestMessages as $message)
-      <a class="adm-mini" href="{{ route('admin.messages.show', $message) }}"><div><strong>{{ $message->subject }}</strong><small>{{ $message->name }} · {{ \App\Models\ContactMessage::STATUSES[$message->status] }}</small></div><time datetime="{{ $message->created_at->toIso8601String() }}">{{ $message->created_at->diffForHumans(short: true) }}</time></a>
-    @empty<x-empty icon="bi-envelope" title="No messages yet" text="Messages from the contact page appear here." />@endforelse
+  <section class="card"><h2 class="card-title">Categories</h2><p class="adm-sub">All projects, and freelancers in each.</p>
+    @php $busiest = max(1, $categories->max('projects_count')); @endphp
+    <ul class="hbars hbars--scroll">@foreach ($categories as $category)<li><span>{{ $category->name }}</span><b>{{ number_format($category->projects_count) }} <em>{{ number_format($category->freelancers_count) }} {{ Str::plural('freelancer', $category->freelancers_count) }}</em></b><div>@if ($category->projects_count)<i style="width:{{ 100 * $category->projects_count / $busiest }}%"></i>@endif</div></li>@endforeach</ul>
+  </section>
+</div>
+
+<div class="adm-grid adm-grid--3">
+  <section class="card card--flush"><div class="card__head"><h2>Projects that earned most</h2><a class="link-arrow" href="{{ route('admin.earnings') }}">All <i class="bi bi-arrow-right"></i></a></div>
+    @forelse ($bestProjects as $contract)
+      <a class="adm-mini" href="{{ route('admin.contracts.show', $contract) }}"><i class="bi bi-kanban"></i><div><strong>{{ $contract->title }}</strong><small>{{ $contract->freelancer->full_name }} for {{ $contract->client->display_name }}</small></div><b class="adm-mini__sum">{{ Money::format($contract->earned, $contract->currency) }}</b></a>
+    @empty<x-empty icon="bi-cash-stack" title="Nothing approved in this period" />@endforelse
+  </section>
+  @foreach ([['Freelancers who earned most', $bestFreelancers, route('admin.earnings', ['by' => 'freelancer'])], ['Clients who paid most', $bestClients, route('admin.earnings', ['by' => 'client'])]] as [$heading, $people, $url])
+    <section class="card card--flush"><div class="card__head"><h2>{{ $heading }}</h2><a class="link-arrow" href="{{ $url }}">All <i class="bi bi-arrow-right"></i></a></div>
+      @forelse ($people as [$person, $count, $value])
+        <a class="adm-mini" href="{{ route('admin.users.show', $person) }}"><x-avatar :user="$person" size="sm" /><div><strong>{{ $person->display_name }}</strong><small>{{ number_format($count) }} {{ Str::plural('milestone', $count) }} approved</small></div><b class="adm-mini__sum">{{ $rs($value) }}</b></a>
+      @empty<x-empty icon="bi-cash-stack" title="Nothing approved in this period" />@endforelse
+    </section>
+  @endforeach
+</div>
+
+<div class="adm-grid">
+  <section class="card card--flush"><div class="card__head"><h2>Latest activity</h2></div>
+    <div class="adm-feed">@forelse ($feed as [$icon, $text, $detail, $url, $time])
+      <a class="adm-mini" href="{{ $url }}"><i class="bi {{ $icon }}"></i><div><strong>{{ $text }}</strong><small>{{ $detail }}</small></div><time datetime="{{ $time->toIso8601String() }}" title="{{ $time->format('j M Y, g:i a') }}">{{ $time->diffForHumans(short: true) }}</time></a>
+    @empty<x-empty icon="bi-activity" title="Nothing yet" />@endforelse</div>
+  </section>
+  <section class="card card--flush"><div class="card__head"><h2>Milestones past their date</h2><a class="link-arrow" href="{{ route('admin.payments.index', ['status' => 'overdue']) }}">All <i class="bi bi-arrow-right"></i></a></div>
+    @forelse ($overdue as $m)
+      <a class="adm-mini" href="{{ route('admin.contracts.show', $m->contract) }}"><i class="bi bi-calendar-x"></i><div><strong>{{ $m->title }} · {{ $m->amount_label }}</strong><small>{{ $m->contract->freelancer->full_name }} for {{ $m->contract->client->display_name }} · {{ $m->status_label }}</small></div><time class="text-danger">{{ (int) $m->due_on->diffInDays(today()) }} {{ Str::plural('day', (int) $m->due_on->diffInDays(today())) }} late</time></a>
+    @empty<x-empty icon="bi-calendar-check" title="Nothing is late" text="Milestones of running contracts whose date has passed appear here." />@endforelse
   </section>
 </div>
 @endsection

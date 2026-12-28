@@ -38,7 +38,7 @@ class AdminModerationTest extends TestCase
         $this->get("/admin/contracts/{$contract->id}")->assertSee('Read messages (1)');
         $this->get("/admin/contracts/{$contract->id}/messages")->assertOk()->assertSee('Private words between us.');
         $this->assertSame('contract.messages_viewed', AdminActivity::latest('id')->value('action'), 'Reading a chat is logged');
-        $this->get("/admin/users/{$contract->freelancer_id}")->assertSee('1 in all, 1 in progress');
+        $this->get("/admin/users/{$contract->freelancer_id}")->assertOk()->assertSee('Working on now')->assertSee('Shop website')->assertViewHas('numbers', fn (array $numbers) => $numbers['contracts']->all() === ['active' => 1]);
     }
 
     public function test_an_admin_cancels_a_contract(): void

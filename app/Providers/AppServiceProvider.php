@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Support\Site;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Database\Eloquent\Model;
@@ -14,8 +15,11 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function boot(): void
+    public array $singletons = [Site::class => Site::class];
+
+    public function boot(Site $site): void
     {
+        $site->apply(); // website settings from the admin panel
         Paginator::defaultView('partials.pagination');
         Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
         // Emails quote names and titles people typed: "[click](https://...)" must stay text, not become a link

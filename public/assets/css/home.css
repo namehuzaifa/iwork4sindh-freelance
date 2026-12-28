@@ -136,8 +136,8 @@
   position: relative; overflow: hidden; isolation: isolate;
   padding-block: clamp(52px, 6.5vw, 96px) clamp(84px, 10vw, 132px);
   background:
-    radial-gradient(ellipse 60% 55% at 86% 14%, rgba(8, 149, 252, .13), transparent 72%),
-    radial-gradient(ellipse 55% 50% at 4% 92%, rgba(10, 101, 204, .10), transparent 72%),
+    radial-gradient(ellipse 60% 55% at 86% 14%, color-mix(in srgb, var(--brand-sky) 13%, transparent), transparent 72%),
+    radial-gradient(ellipse 55% 50% at 4% 92%, color-mix(in srgb, var(--primary-500) 10%, transparent), transparent 72%),
     linear-gradient(172deg, var(--aj-tint) 0%, var(--white) 100%);
 }
 .hx-hero .container {
@@ -207,7 +207,7 @@
 .hx-search__tabs {
   display: inline-flex; gap: 4px; padding: 4px; margin-bottom: var(--s-3);
   border-radius: var(--r-full);
-  background: rgba(10, 101, 204, .08);
+  background: color-mix(in srgb, var(--primary-500) 8%, transparent);
 }
 .hx-search__tabs button {
   height: 36px; padding: 0 var(--s-5);
@@ -282,7 +282,7 @@
   content: ""; position: absolute; z-index: -1;
   left: -24px; top: -16px; width: 108px; height: 108px;
   border-radius: 50%;
-  border: 1.5px dashed rgba(10, 101, 204, .32);
+  border: 1.5px dashed color-mix(in srgb, var(--primary-500) 32%, transparent);
 }
 
 .hx-float {
@@ -392,7 +392,7 @@
 .hx-cat:hover .hx-cat__ico {
   background: linear-gradient(135deg, var(--aj-ink), var(--aj-sky));
   color: var(--white);
-  box-shadow: 0 6px 14px rgba(10, 101, 204, .28);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--primary-500) 28%, transparent);
 }
 
 .hx-cat__name {

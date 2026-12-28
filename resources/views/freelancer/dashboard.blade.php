@@ -49,10 +49,6 @@
         @endif
       </div>
       <aside class="fl-side">
-        <div class="card"><h2 class="card-title tag-title"><i class="bi bi-box-seam text-primary"></i> Your services</h2>
-          @if ($services)<p class="text-muted">You offer {{ $services }} {{ Str::plural('service', $services) }}. Clients can order {{ $services === 1 ? 'it' : 'them' }} at a fixed price.</p><a class="btn btn-outline btn-block btn-sm" href="{{ route('my-services') }}">Manage services</a>
-          @else<p class="text-muted">Offer your work at a fixed price. Clients can order it without posting a project first.</p><a class="btn btn-primary btn-block btn-sm" href="{{ route('my-services.create') }}"><i class="bi bi-plus-lg"></i>Offer your first service</a>@endif
-        </div>
         <div class="card">
           <div class="fl-complete"><div class="fl-ring" style="--p:{{ $strength['percent'] }}"><span>{{ $strength['percent'] }}%</span></div><div><strong>Profile strength</strong><p class="help mb-0">Level: {{ $strength['level'] }}. Complete profiles rank higher in search.</p></div></div>
           @if ($todo->isNotEmpty())

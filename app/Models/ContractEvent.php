@@ -50,7 +50,7 @@ class ContractEvent extends Model
             'files' => "{$who} shared {$count} ".($count === 1 ? 'file' : 'files'),
             'ended' => "{$who} ended the contract",
             'review' => "{$who} left feedback",
-            'cancelled' => 'The iWork4Sindh team cancelled the contract',
+            'cancelled' => 'The '.site('name').' team cancelled the contract',
             default => $who,
         };
     }

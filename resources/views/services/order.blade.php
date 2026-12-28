@@ -4,7 +4,7 @@
 @section('content')
 <section class="fl-wrap">
   <div class="container">
-    <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="{{ route('services') }}">Services</a><i class="bi bi-chevron-right"></i><a href="{{ $service->url }}">{{ Str::limit($service->title, 50) }}</a><i class="bi bi-chevron-right"></i><span aria-current="page">Your order</span></nav>
+    <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="{{ $seller->profile_url }}">{{ $seller->full_name }}</a><i class="bi bi-chevron-right"></i><a href="{{ $service->url }}">{{ Str::limit($service->title, 50) }}</a><i class="bi bi-chevron-right"></i><span aria-current="page">Your order</span></nav>
     <div class="fl-page-head"><div><h1>Your order</h1><p class="break-anywhere">{{ $service->title }}, by {{ $seller->full_name }}</p></div></div>
     <div class="fl-layout fl-layout--right">
       <form method="post" action="{{ route('services.order.store', $service->slug) }}" enctype="multipart/form-data" data-once data-keep>

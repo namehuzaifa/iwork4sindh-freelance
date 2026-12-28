@@ -2,7 +2,7 @@
 @section('title', 'Log in')
 @section('content')
   <h1>Log in</h1>
-  <p class="fl-auth__sub">{{ session()->has('url.intended') ? 'Please log in to continue.' : 'Welcome back to iWork4Sindh Freelancing.' }}</p>
+  <p class="fl-auth__sub">{{ session()->has('url.intended') ? 'Please log in to continue.' : 'Welcome back to '.site('full_name').'.' }}</p>
   @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
   <form class="form-stack" method="post" action="{{ route('login.store') }}" data-once>
     @csrf

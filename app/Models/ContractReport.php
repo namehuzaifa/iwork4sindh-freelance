@@ -26,7 +26,7 @@ class ContractReport extends Model
         'delivery' => ['Work not delivered', User::CLIENT],
         'commitment' => ['Not doing what was agreed (deadlines, scope or quality)', null],
         'unresponsive' => ['Stopped responding', null],
-        'off_platform' => ['Asked to work, talk or pay outside iWork4Sindh', null],
+        'off_platform' => ['Asked to work, talk or pay outside this website', null],
         'abuse' => ['Rude, abusive or threatening', null],
         'fraud' => ['Scam or fake work', null],
         'other' => ['Something else', null],

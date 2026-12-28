@@ -95,7 +95,7 @@
             @endif
           </div>
           <h3>Safety</h3>
-          <p class="help">Keep all communication on iWork4Sindh. Never share passwords, OTP codes or bank details in chat.</p>
+          <p class="help">Keep all communication on {{ site('name') }}. Never share passwords, OTP codes or bank details in chat.</p>
         </aside>
       </div>
       <template id="otherAvatar"><x-avatar :user="$other" size="sm" /></template>

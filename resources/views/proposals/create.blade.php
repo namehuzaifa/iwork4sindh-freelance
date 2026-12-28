@@ -47,7 +47,7 @@
           <div class="fl-bid__calc">
             <div class="row-between"><span>{{ $order ? 'Package price' : 'Client’s budget' }}</span><strong>{{ $project->budget_label }}</strong></div>
             <div class="row-between"><span>Your bid</span><strong id="cBid">—</strong></div>
-            <div class="row-between"><span>iWork4Sindh service fee</span><strong>Free</strong></div>
+            <div class="row-between"><span>{{ site('name') }} service fee</span><strong>Free</strong></div>
             <div class="row-between total"><span>Client will see</span><strong id="cSee">—</strong></div>
           </div>
         </div>

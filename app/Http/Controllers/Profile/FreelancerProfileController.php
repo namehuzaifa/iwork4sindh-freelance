@@ -82,7 +82,11 @@ class FreelancerProfileController extends Controller
         $profile = $request->user()->freelancerProfile;
 
         return $profile
-            ? view('freelancer.edit', ['user' => $request->user(), 'profile' => $this->data->toArray($profile), 'categories' => $this->categories()])
+            ? view('freelancer.edit', [
+                'user' => $request->user(), 'profile' => $this->data->toArray($profile), 'categories' => $this->categories(),
+                'services' => $request->user()->services()->withStats()->with('category')->latest('id')->get(),
+                'limit' => config('marketplace.limits.services'),
+            ])
             : redirect()->route('freelancer.profile.create');
     }
 

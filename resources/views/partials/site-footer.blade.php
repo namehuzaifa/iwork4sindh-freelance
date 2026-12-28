@@ -1,16 +1,10 @@
-@php $contact = config('marketplace.contact'); @endphp
 <footer class="site-footer">
   <div class="container footer-top">
     <div class="footer-brand">
-      <img src="{{ asset_v('images/logo-wordmark.png') }}" alt="iWork4Sindh">
-      <p>iWork4Sindh Freelancing connects clients and freelancers in Sindh and around the world, free of charge.</p>
-      <div class="footer-contact"><a href="tel:{{ $contact['phone'] }}"><i class="bi bi-telephone"></i>Call Now: {{ $contact['phone'] }}</a></div>
-      <div class="socials">
-        <a href="{{ $contact['facebook'] }}" target="_blank" rel="noopener" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
-        <a href="{{ $contact['instagram'] }}" target="_blank" rel="noopener" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
-        <a href="{{ $contact['twitter'] }}" target="_blank" rel="noopener" aria-label="X / Twitter"><i class="bi bi-twitter-x"></i></a>
-        <a href="{{ $contact['whatsapp'] }}" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>
-      </div>
+      <img src="{{ app(\App\Support\Site::class)->has('logo_dark') ? app(\App\Support\Site::class)->image('logo_dark') : app(\App\Support\Site::class)->image('logo') }}" alt="{{ site('name') }}">
+      <p>{{ site('footer_about') }}</p>
+      @if (site('phone'))<div class="footer-contact"><a href="tel:{{ site('phone') }}"><i class="bi bi-telephone"></i>Call Now: {{ site('phone') }}</a></div>@endif
+      <x-socials />
     </div>
     <div class="footer-col"><h3>Company</h3><ul><li><a href="{{ route('contact') }}">Contact</a></li></ul></div>
     <div class="footer-col"><h3>For freelancers</h3><ul>
@@ -28,12 +22,12 @@
   </div>
   <div class="footer-bottom">
     <div class="container">
-      <span>© {{ date('Y') }} All rights reserved | Information Department, Government of Sindh</span>
+      <span>© {{ date('Y') }} {{ site('full_name') }}@if (site('owner')) · {{ site('owner') }}@endif</span>
       <div class="store-badges">
-        <a href="{{ $contact['play_store'] }}" target="_blank" rel="noopener"><img src="{{ asset_v('images/google-play.png') }}" alt="Get it on Google Play"></a>
-        <a href="{{ $contact['app_store'] }}" target="_blank" rel="noopener"><img src="{{ asset_v('images/app-store.png') }}" alt="Download on the App Store"></a>
+        @if (site('play_store'))<a href="{{ site('play_store') }}" target="_blank" rel="noopener"><img src="{{ asset_v('images/google-play.png') }}" alt="Get it on Google Play"></a>@endif
+        @if (site('app_store'))<a href="{{ site('app_store') }}" target="_blank" rel="noopener"><img src="{{ asset_v('images/app-store.png') }}" alt="Download on the App Store"></a>@endif
       </div>
     </div>
   </div>
 </footer>
-<a class="wa-float" href="{{ $contact['whatsapp'] }}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><i class="bi bi-whatsapp"></i></a>
+@if (site('whatsapp') && site('whatsapp_button'))<a class="wa-float" href="{{ site('whatsapp') }}" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><i class="bi bi-whatsapp"></i></a>@endif

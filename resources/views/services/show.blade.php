@@ -1,12 +1,12 @@
 @extends('layouts.app')
 @section('title', $service->title)
 @section('description', \App\Support\RichText::excerpt($service->description, 155))
-@push('meta')
-  <meta property="og:title" content="{{ $service->title }}">
-  @if ($service->cover_url)<meta property="og:image" content="{{ url($service->cover_url) }}">@endif
-@endpush
 @use('App\Models\Service')
 @php
+  \App\Support\Seo::with([
+      'title' => $service->title, 'about' => \App\Support\RichText::excerpt($service->description, 155), 'name' => $seller->full_name,
+      'price' => $service->price_from_label, 'category' => $service->category->name,
+  ], $service->cover_url);
   $me = auth('web')->user();
   $away = $profile->isAway();
   $packages = $service->packages;
@@ -14,14 +14,14 @@
 @section('content')
 <section class="fl-wrap">
   <div class="container">
-    <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="{{ route('services') }}">Services</a><i class="bi bi-chevron-right"></i><a href="{{ route('services', ['cat' => $service->category->slug]) }}">{{ $service->category->name }}</a><i class="bi bi-chevron-right"></i><span aria-current="page">{{ Str::limit($service->title, 50) }}</span></nav>
+    <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="{{ route('find-talent') }}">Find Talent</a><i class="bi bi-chevron-right"></i><a href="{{ $seller->profile_url }}">{{ $seller->full_name }}</a><i class="bi bi-chevron-right"></i><span aria-current="page">{{ Str::limit($service->title, 50) }}</span></nav>
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
     @if (session('error'))<x-note icon="bi-exclamation-circle" warn>{{ session('error') }}</x-note>@endif
     @if ($own)
       <div class="note mb-6"><i class="bi bi-eye"></i><div>
         @if ($service->isRemoved())<strong>Only you can see this service.</strong> Our team removed it. Reason: {{ $service->removed_reason }}
-        @elseif (! $service->isActive())<strong>This service is paused.</strong> Only you can see it. <a href="{{ route('my-services') }}">Your services</a>
-        @else This is how clients see your service. <a href="{{ route('my-services.edit', $service->id) }}">Edit service</a> · <a href="{{ route('my-services') }}">Your services</a>@endif
+        @elseif (! $service->isActive())<strong>This service is paused.</strong> Only you can see it. <a href="{{ route('freelancer.profile.edit') }}#sec-services">Your services</a>
+        @else This is how clients see your service. <a href="{{ route('my-services.edit', $service->id) }}">Edit service</a> · <a href="{{ route('freelancer.profile.edit') }}#sec-services">Your services</a>@endif
       </div></div>
     @endif
     <div class="fl-svc">
@@ -65,7 +65,7 @@
       </aside>
       <div class="fl-svc__rest stack">
         <div class="card prose"><h2>About this service</h2><x-rich :value="$service->description" data-more="420" />
-          <div class="fl-skills mt-6">@foreach ($service->skills as $skill)<a class="chip chip--sm" href="{{ route('services', ['q' => $skill]) }}">{{ $skill }}</a>@endforeach</div>
+          <div class="fl-skills mt-6">@foreach ($service->skills as $skill)<a class="chip chip--sm" href="{{ route('find-talent', ['q' => $skill]) }}">{{ $skill }}</a>@endforeach</div>
         </div>
         @if (count($packages) > 1)
           <div class="card"><h2 class="card-title">Compare packages</h2>

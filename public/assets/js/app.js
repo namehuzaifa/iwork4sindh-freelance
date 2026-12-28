@@ -447,7 +447,10 @@ window.FL = window.FL || {};
   /* errors: [[input, message], …]. Shows them all and goes to the first one. */
   FL.showErrors = (errors) => {
     errors.sort(([a], [b]) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-    errors.forEach(([el, message]) => FL.setError(el, message));
+    errors.forEach(([el, message]) => {
+      for (let part = el.closest('details:not([open])'); part; part = part.parentElement.closest('details:not([open])')) part.open = true;
+      FL.setError(el, message);
+    });
     const first = errors.find(([el]) => boxOf(el).offsetParent);
     if (!first) { FL.toast(errors[0][1], 'error'); return; } // in a part of the form that is not open
     const [el] = first;
@@ -489,8 +492,8 @@ window.FL = window.FL || {};
     } catch (error) {
       setTimeout(() => buttons.forEach(b => { b.disabled = false; }), 0);
       const found = Object.entries(error.fields || {}).map(([key, messages]) => {
-        const name = key.split('.')[0];
-        return [$(`[name="${name}"], [name="${name}[]"]`, form), messages[0]];
+        const [name, ...parts] = key.split('.'); // "faq.2.q" belongs to the field faq[2][q]
+        return [$(`[name="${name}${parts.map(part => `[${part}]`).join('')}"]`, form) || $(`[name="${name}"], [name="${name}[]"]`, form), messages[0]];
       }).filter(([el]) => el);
       if (found.length) { FL.showErrors(found); return; }
       const last = buttons[buttons.length - 1];
@@ -532,6 +535,15 @@ window.FL = window.FL || {};
     input.closest('.fl-drop')?.classList.toggle('has-files', files.length > 0 && !problem);
     out.innerHTML = problem ? FL.esc(problem) : files.map(f => `<div class="fl-file"><i class="bi bi-file-earmark-check"></i><div class="break-anywhere"><strong>${FL.esc(f.name)}</strong><small>${size(f.size)} · will be sent with this form</small></div></div>`).join('');
   });
+
+  /* ---------- A long list that starts with six: data-show-all="list id" ---------- */
+  $$('[data-show-all]').forEach(button => button.addEventListener('click', () => {
+    const list = document.getElementById(button.dataset.showAll);
+    const next = list.children[6];
+    list.classList.remove('fl-few');
+    button.remove();
+    next?.querySelector('a')?.focus();
+  }));
 
   /* ---------- Long text: data-more="260" shows that many pixels and a "Read more" button when there is clearly more ---------- */
   $$('[data-more]').forEach(text => {

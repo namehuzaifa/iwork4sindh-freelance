@@ -15,7 +15,7 @@ use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
-/** "Your services": a freelancer creates, edits, pauses and deletes their own. */
+/** A freelancer creates, edits, pauses and deletes their own services. The list is a section of "Edit profile". */
 class MyServiceController extends Controller implements HasMiddleware
 {
     public function __construct(private ImageStore $images) {}
@@ -27,18 +27,16 @@ class MyServiceController extends Controller implements HasMiddleware
             : redirect()->route('freelancer.profile.create')->with('status', 'Create your profile first. Clients see it next to your services.')];
     }
 
-    public function index(Request $request): View
+    /** The address of the old list, which is still in notices and bookmarks. */
+    public function index(): RedirectResponse
     {
-        return view('services.mine', [
-            'services' => $request->user()->services()->withStats()->with('category')->latest('id')->get(),
-            'limit' => config('marketplace.limits.services'),
-        ]);
+        return $this->list();
     }
 
     public function create(Request $request): View|RedirectResponse
     {
         if ($full = $this->full($request->user())) {
-            return redirect()->route('my-services')->with('error', $full);
+            return $this->list()->with('error', $full);
         }
         $profile = $request->user()->freelancerProfile;
 
@@ -51,14 +49,14 @@ class MyServiceController extends Controller implements HasMiddleware
             abort(422, $full);
         }
 
-        return $this->save($request, $request->user()->services()->make(), 'Your service is live. Share its link, or let clients find it.');
+        return $this->save($request, $request->user()->services()->make(), 'Your service is live on your profile. You can also share its link.');
     }
 
     public function edit(Request $request, int $id): View|RedirectResponse
     {
         $service = $request->user()->services()->findOrFail($id);
         if ($service->isRemoved()) {
-            return redirect()->route('my-services')->with('error', 'Our team removed this service, so it cannot be changed.');
+            return $this->list()->with('error', 'Our team removed this service, so it cannot be changed.');
         }
 
         return $this->form($request, $service);
@@ -78,7 +76,7 @@ class MyServiceController extends Controller implements HasMiddleware
         $service = $request->user()->services()->whereIn('status', [Service::ACTIVE, Service::PAUSED])->findOrFail($id);
         $service->forceFill(['status' => $service->isActive() ? Service::PAUSED : Service::ACTIVE])->save();
 
-        return back()->with('status', $service->isActive() ? "“{$service->title}” is live again." : "“{$service->title}” is paused. Clients cannot find or order it.");
+        return $this->list()->with('service_status', $service->isActive() ? "“{$service->title}” is live again." : "“{$service->title}” is paused. Clients cannot find or order it.");
     }
 
     public function destroy(Request $request, int $id): RedirectResponse
@@ -87,7 +85,12 @@ class MyServiceController extends Controller implements HasMiddleware
         $service->delete();
         $this->images->delete(...$service->paths);
 
-        return redirect()->route('my-services')->with('status', "“{$service->title}” is deleted. Orders you already have are not affected.");
+        return $this->list()->with('service_status', "“{$service->title}” is deleted. Orders you already have are not affected.");
+    }
+
+    private function list(): RedirectResponse
+    {
+        return redirect()->to(route('freelancer.profile.edit').'#sec-services');
     }
 
     private function save(ServiceRequest $request, Service $service, string $message): JsonResponse

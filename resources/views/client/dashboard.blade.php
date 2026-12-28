@@ -5,7 +5,7 @@
   <div class="container">
     <div class="fl-page-head">
       <div>
-        <h1>{{ $welcome ? 'Welcome to iWork4Sindh Freelancing! 🎉' : "Assalam o Alaikum, {$user->display_name} 👋" }}</h1>
+        <h1>{{ $welcome ? 'Welcome to '.site('full_name').'! 🎉' : "Assalam o Alaikum, {$user->display_name} 👋" }}</h1>
         <p>{{ $welcome ? 'Post your first project and start receiving proposals from freelancers.' : 'Manage your projects, proposals and hires.' }}</p>
       </div>
       <div class="row"><a class="btn btn-outline" href="{{ $user->profile_url }}"><i class="bi bi-eye"></i>View profile</a><a class="btn btn-primary" href="{{ route('post-project') }}"><i class="bi bi-plus-lg"></i>Post a project</a></div>

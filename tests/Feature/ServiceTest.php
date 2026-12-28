@@ -14,6 +14,7 @@ use App\Models\Service;
 use App\Models\User;
 use App\Services\FreelancerFacts;
 use App\Services\ProfileStrength;
+use App\Support\Site;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -87,7 +88,8 @@ class ServiceTest extends TestCase
     public function test_a_freelancer_creates_and_edits_a_service(): void
     {
         $sana = User::factory()->ready()->create(['first_name' => 'Sana']);
-        $this->browser($sana)->get('/my-services')->assertOk()->assertSee('Offer your first service');
+        $this->browser($sana)->get('/my-services')->assertRedirect(route('freelancer.profile.edit').'#sec-services');
+        $this->get('/profile/edit')->assertOk()->assertSee('Offer your first service');
         $this->get('/my-services/create')->assertOk()->assertSee('Packages and prices');
         $service = $this->service($sana);
 
@@ -100,7 +102,8 @@ class ServiceTest extends TestCase
         $this->assertGreaterThan($width, $height, 'The second picture comes first');
         Storage::disk('public')->assertExists($service->thumbnail);
 
-        // Everyone finds it, in the list, on the profile and on its own page
+        // Everyone finds it on the profile, on its own page and, when there is one, in the list
+        app(Site::class)->save(['services_page' => true]);
         $this->browser()->get('/services')->assertOk()->assertSee($service->title)->assertSee('Rs 5,000');
         $this->get($sana->profile_url)->assertOk()->assertSee($service->title);
         $this->get($service->url)->assertOk()->assertSee('Premium')->assertSee('Unlimited revisions')->assertSee('No platform fee')->assertSee('Do you make signs too?')
@@ -115,12 +118,13 @@ class ServiceTest extends TestCase
         Storage::disk('public')->assertMissing($first);
 
         // Pause, resume, delete
-        $this->post("/my-services/{$service->id}/toggle")->assertSessionHas('status');
+        $this->post("/my-services/{$service->id}/toggle")->assertRedirect(route('freelancer.profile.edit').'#sec-services')->assertSessionHas('service_status');
+        $this->get('/profile/edit')->assertSee('is paused. Clients cannot find or order it.')->assertSee('Go live');
         $this->get($service->url)->assertOk()->assertSee('This service is paused');
         $this->browser()->get($service->url)->assertRedirect($sana->profile_url);
         $this->assertSame([], $this->get('/services')->viewData('services')->items());
         $this->browser($sana)->post("/my-services/{$service->id}/toggle");
-        $this->delete("/my-services/{$service->id}")->assertRedirect('/my-services');
+        $this->delete("/my-services/{$service->id}")->assertRedirect(route('freelancer.profile.edit').'#sec-services');
         $this->assertSame(0, Service::count());
         $this->assertSame([], Storage::disk('public')->allFiles('services'));
     }
@@ -151,7 +155,7 @@ class ServiceTest extends TestCase
         // No more than the limit
         config(['marketplace.limits.services' => 1]);
         $this->browser($sana)->postJson('/my-services', $this->form())->assertStatus(422);
-        $this->get('/my-services/create')->assertRedirect('/my-services');
+        $this->get('/my-services/create')->assertRedirect(route('freelancer.profile.edit').'#sec-services')->assertSessionHas('error');
     }
 
     public function test_an_order_becomes_a_contract(): void
@@ -238,6 +242,7 @@ class ServiceTest extends TestCase
 
     public function test_searching_services(): void
     {
+        app(Site::class)->save(['services_page' => true]);
         $sana = User::factory()->ready()->create(['first_name' => 'Sana', 'country_code' => 'PK']);
         $cheap = $this->service($sana);
         $slow = $this->service($sana, ['title' => 'I will build your online store', 'currency' => 'USD', 'packages' => [['name' => 'Shop', 'description' => 'A full store', 'price' => '400', 'days' => '30', 'revisions' => '2']], 'features' => []]);
@@ -315,8 +320,8 @@ class ServiceTest extends TestCase
         $this->post("/admin/services/{$service->id}/remove", ['reason' => 'This is not allowed here'])->assertSessionHas('status');
 
         $this->browser()->get($service->url)->assertNotFound();
-        $this->browser($service->user)->get('/my-services')->assertOk()->assertSee('This is not allowed here');
-        $this->get("/my-services/{$service->id}/edit")->assertRedirect('/my-services');
+        $this->browser($service->user)->get('/profile/edit')->assertOk()->assertSee('This is not allowed here');
+        $this->get("/my-services/{$service->id}/edit")->assertRedirect(route('freelancer.profile.edit').'#sec-services');
         $this->putJson("/my-services/{$service->id}", $this->form())->assertForbidden();
         $this->post("/my-services/{$service->id}/toggle")->assertNotFound();
         $this->browser()->actingAs($admin, 'admin')->post("/admin/services/{$service->id}/restore")->assertSessionHas('status');

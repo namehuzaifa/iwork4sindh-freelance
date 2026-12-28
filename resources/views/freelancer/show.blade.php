@@ -2,6 +2,10 @@
 @section('title', "{$user->full_name} — {$profile->title}")
 @section('description', \App\Support\RichText::excerpt($profile->overview, 155))
 @php
+  \App\Support\Seo::with([
+      'name' => $user->full_name, 'title' => $profile->title, 'about' => \App\Support\RichText::excerpt($profile->overview, 155), 'location' => $user->location,
+      'skills' => $profile->skills->take(5)->pluck('name')->implode(', '), 'rate' => \App\Support\Money::format($profile->hourly_rate, $profile->rate_currency).'/hr',
+  ], $user->photo_url);
   $me = auth('web')->user();
   $presence = $user->setRelation('freelancerProfile', $profile)->presence();
   $rate = \App\Support\Money::format($profile->hourly_rate, $profile->rate_currency);
@@ -46,8 +50,9 @@
         </div>
 
         @if ($services->isNotEmpty())
-          <section id="services" aria-labelledby="svcTitle"><h2 class="fl-h2" id="svcTitle">Services <span>Fixed price, ready to order</span></h2>
-            <div class="grid grid-3">@foreach ($services as $service)<x-service-card :service="$service" :seller="false" />@endforeach</div></section>
+          <section id="services" aria-labelledby="svcTitle"><h2 class="fl-h2" id="svcTitle">Services <span>{{ $own ? '' : 'Fixed price, ready to order' }}</span>@if ($own)<a class="btn btn-ghost btn-sm" href="{{ route('freelancer.profile.edit') }}#sec-services"><i class="bi bi-pencil"></i>Manage</a>@endif</h2>
+            <div @class(['grid grid-3', 'fl-few' => $services->count() > 6]) id="svcList">@foreach ($services as $service)<x-service-card :service="$service" :seller="false" />@endforeach</div>
+            @if ($services->count() > 6)<button class="btn btn-outline btn-sm mt-4" type="button" data-show-all="svcList">Show all {{ $services->count() }} services</button>@endif</section>
         @endif
 
         @if ($portfolio->isNotEmpty())
@@ -110,9 +115,7 @@
             @if ($profile->schedule_label)<li><i class="bi bi-calendar-week"></i><span>Usually online: {{ $profile->schedule_label }}</span></li>@endif
             <li><i class="bi bi-calendar3"></i>Member since {{ $user->created_at->format('M Y') }}</li>
           </ul>
-          @if ($own)
-            <a class="btn btn-outline btn-block" href="{{ route('my-services') }}"><i class="bi bi-box-seam"></i>Your services</a>
-          @elseif ($canHire)
+          @if ($canHire)
             @if ($me)<button class="btn btn-primary btn-lg btn-block" type="button" data-modal-open="inviteModal"><i class="bi bi-send"></i>Invite to project</button>
             @else<a class="btn btn-primary btn-lg btn-block" href="{{ route('signup', ['role' => 'client']) }}"><i class="bi bi-send"></i>Invite to project</a>@endif
             @if ($services->isNotEmpty())<a class="btn btn-outline btn-block" href="#services"><i class="bi bi-bag-check"></i>Order a service</a>@endif

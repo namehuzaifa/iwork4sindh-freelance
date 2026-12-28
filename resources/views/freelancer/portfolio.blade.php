@@ -1,11 +1,11 @@
 @extends('layouts.app')
 @section('title', "{$item->title} — {$user->full_name}")
 @section('description', \App\Support\RichText::excerpt($item->description, 155) ?: "A project by {$user->full_name}, {$profile->title}.")
-@push('meta')
-  <meta property="og:title" content="{{ $item->title }} — {{ $user->full_name }}">
-  @if ($item->cover_url)<meta property="og:image" content="{{ url($item->cover_url) }}">@endif
-@endpush
 @php
+  \App\Support\Seo::with([
+      'title' => $item->title, 'name' => $user->full_name,
+      'about' => \App\Support\RichText::excerpt($item->description, 155) ?: "A project by {$user->full_name}, {$profile->title}.",
+  ], $item->cover_url);
   $me = auth('web')->user();
   $url = route('freelancers.portfolio', [$user->slug, $item->id]);
   $published = $item->created_at?->format('j M Y');

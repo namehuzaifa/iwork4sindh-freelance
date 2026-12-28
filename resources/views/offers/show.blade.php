@@ -52,7 +52,7 @@
         <h3 class="mt-6" style="font-size:var(--fs-md)">Message</h3>
         <div class="note"><i class="bi bi-chat-left-text"></i><x-rich :value="$offer->message" /></div>
       @endif
-      <div class="note mt-6"><i class="bi bi-info-circle"></i><div>iWork4Sindh does not process payments. The agreed amount is recorded on the contract for both sides.</div></div>
+      <div class="note mt-6"><i class="bi bi-info-circle"></i><div>{{ site('name') }} does not process payments. The agreed amount is recorded on the contract for both sides.</div></div>
     </div>
 
     @if ($offer->isPending())

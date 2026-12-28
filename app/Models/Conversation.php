@@ -105,7 +105,7 @@ class Conversation extends Model
         if (! $contract) {
             return 'The chat opens when the client accepts the proposal and the contract starts. You can still read the messages here.';
         }
-        $ended = ($contract->status === Contract::CANCELLED ? 'The iWork4Sindh team cancelled this contract' : 'This contract ended')
+        $ended = ($contract->status === Contract::CANCELLED ? 'The '.site('name').' team cancelled this contract' : 'This contract ended')
             .' on '.$contract->ended_at?->format('j M Y').', so the chat is closed.';
         if ($this->purged_at) {
             return "{$ended} Its messages and files were deleted on {$this->purged_at->format('j M Y')}.";
