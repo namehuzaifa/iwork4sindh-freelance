@@ -11,7 +11,7 @@ Laravel 13, MySQL, Blade, plain CSS and JavaScript. Read `README.md` for setup, 
 - Give every `throttle:` its own name, e.g. `throttle:10,10,contact`. Without one Laravel counts all forms together.
 - In Blade, put an array in a `@php` variable before `@json($var)`: commas inside `@json([...])` break the page.
 - Forms that a script sends (`<form>` without `method`) need `onsubmit="return false"`, or a click before the script loads reloads the page and loses the text. Normal forms with passwords or files get `data-keep`: sent in the background, mistakes appear under the fields.
-- Names, texts, colours and limits that the owner can change come from `site('key')` (`config/site.php`), never typed into a view. Colours in CSS use the variables (`--primary-500`), not fixed blues.
+- Names, texts, colours and limits that the owner can change come from `site('key')` (`config/site.php`), never typed into a view. Colours in CSS use the variables (`--primary-500`), not fixed blues. A shape filled with a colour uses `--fill` with `--on-fill` for its text: in dark mode (`dark.css`) `--white` is a dark card and `--primary-500` is light text.
 - The undertaking text is in `config/undertaking.php`. Never edit a signed version; add a new one.
 - Tell people about events through `App\Support\Notify`, never `notify()` directly: it saves the notice on the site, emails only when the person's settings allow, and never lets a failed email stop the action.
 - Do not set `$model->timestamps = false` to keep `updated_at`: it also stops `created_at` and `updated_at` being read as dates. Use a query `update()` instead.

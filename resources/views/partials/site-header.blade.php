@@ -9,10 +9,11 @@
 </div>
 <header class="site-header" id="siteHeader">
   <div class="container">
-    <a href="{{ route('home') }}" class="brand" aria-label="{{ site('name') }} home"><img src="{{ app(\App\Support\Site::class)->image('logo') }}" alt="{{ site('name') }}"></a>
+    <a href="{{ route('home') }}" class="brand" aria-label="{{ site('name') }} home"><x-logo /></a>
     <nav class="nav" aria-label="Main"><a href="{{ route('home') }}" class="nav-feature"><i class="bi bi-laptop"></i>{{ site('product') ?: site('name') }}<span class="nav-new">New</span></a></nav>
     <div class="header-actions">
       @auth
+        <x-theme-toggle class="flh__icon" />
         <a href="{{ route('dashboard') }}" class="btn btn-primary btn-sm"><i class="bi bi-grid-1x2"></i>Dashboard</a>
       @else
         <a href="{{ route('login') }}" class="btn btn-ghost btn-sm signin-btn" aria-label="Sign In"><i class="bi bi-person-circle"></i><span>Sign In</span></a>
@@ -25,7 +26,7 @@
 <div class="drawer" id="drawer" aria-hidden="true">
   <div class="drawer__scrim" data-close></div>
   <aside class="drawer__panel" role="dialog" aria-label="Menu">
-    <div class="drawer__head"><img class="drawer__logo" src="{{ app(\App\Support\Site::class)->image('logo') }}" alt="{{ site('name') }}"><button class="btn btn-ghost btn-sm btn-icon" data-close aria-label="Close menu"><i class="bi bi-x-lg"></i></button></div>
+    <div class="drawer__head"><x-logo class="drawer__logo" /><button class="btn btn-ghost btn-sm btn-icon" data-close aria-label="Close menu"><i class="bi bi-x-lg"></i></button></div>
     <nav class="drawer__nav" aria-label="Mobile">
       <a href="{{ route('home') }}"><i class="bi bi-laptop"></i>{{ site('product') ?: site('name') }}</a>
       <a href="{{ route('faq') }}"><i class="bi bi-question-circle"></i>FAQ</a>

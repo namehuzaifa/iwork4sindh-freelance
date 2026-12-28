@@ -56,7 +56,7 @@
 @endphp
 <header class="flh" id="flHeader">
   <div class="container flh__in">
-    <a class="flh__brand" href="{{ route($me ? 'dashboard' : 'home') }}" aria-label="{{ site('full_name') }} home"><img src="{{ app(\App\Support\Site::class)->image('logo') }}" alt="{{ site('name') }}">@if (site('product'))<span class="flh__tag">{{ site('product') }}</span>@endif</a>
+    <a class="flh__brand" href="{{ route($me ? 'dashboard' : 'home') }}" aria-label="{{ site('full_name') }} home"><x-logo />@if (site('product'))<span class="flh__tag">{{ site('product') }}</span>@endif</a>
     @unless ($minimal)
       <nav class="flh__nav" aria-label="Freelancing">
         @foreach ($menu as [$label, $target])
@@ -88,6 +88,7 @@
       @if ($minimal)
         <a class="flh__login" href="{{ route('home') }}"><i class="bi bi-arrow-left"></i> Back to Freelancing</a>
       @elseif ($me)
+        <x-theme-toggle class="flh__icon" />
         <a class="flh__icon" href="{{ route('notifications') }}" aria-label="Notifications{{ $unreadNotices ? " ({$unreadNotices} new)" : '' }}"><i class="bi bi-bell"></i>@if ($unreadNotices)<span class="fl-dot"></span>@endif</a>
         <div class="fl-menu-wrap">
           <button class="flh__me" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="meMenu" aria-label="Account menu" data-dd><x-avatar :user="$me" size="me" /></button>
@@ -128,6 +129,7 @@
       @auth
         <a href="{{ route('notifications') }}"><i class="bi bi-bell"></i>Notifications {{ $countBadge($unreadNotices) }}</a>
         <a href="{{ route('settings') }}"><i class="bi bi-gear"></i>Settings</a>
+        <x-theme-toggle label />
       @endauth
       <div class="flh__mfoot">
         @auth

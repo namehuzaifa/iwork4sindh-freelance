@@ -1,0 +1,72 @@
+/* ==========================================================================
+   Dark mode, for the website (logged-in people) and the admin panel
+   The moon in the top bar sets data-theme on <html> and a cookie (app.js); App\Support\Theme::isDark() reads it.
+   Loaded for the screen only: paper stays white.
+
+   Most of it is other values for the tokens of main.css. --white is "the colour of a card" here and the blues are
+   text; shapes filled with a colour use --fill and --on-fill. Colours chosen in the admin panel get their dark
+   shades in Theme.php. A new style with a fixed colour needs a dark version below.
+   ========================================================================== */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0F141C; /* behind the cards */
+  --primary-50: #17273F; --primary-100: #1B3152; --primary-200: #27466F; --primary-300: #3F6FB0; --primary-500: #6AA8F4; --primary-600: #93C0F8; --primary-700: #B4D3FA; --primary-900: #0B2347;
+  --green-50: #12301E; --green-500: #2FB457; --green-700: #7BDB99;
+  --gray-900: #F1F4F8; --gray-700: #C9D1DC; --gray-600: #B1BBC9; --gray-500: #9AA5B5; --gray-400: #8792A3; --gray-300: #4A566B; --gray-200: #323D4F; --gray-100: #252E3C; --gray-50: #1D2531; --white: #171D27;
+  --danger-500: #F28B8B; --danger-50: #3A1D21; --warning-500: #E0A030; --warning-50: #35290F;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, .3); --shadow-sm: 0 2px 8px rgba(0, 0, 0, .35); --shadow-md: 0 10px 30px rgba(0, 0, 0, .4); --shadow-lg: 0 20px 50px rgba(0, 0, 0, .55); --ring: 0 0 0 4px rgba(106, 168, 244, .25);
+  --fill: #2B6CCB; --fill-deep: #1F57A8; --fill-deeper: #15407F; --fill-green: #17864A; --fill-green-deep: #0F5F33; --fill-red: #C93B3B;
+  --bad-text: #F6A5A5; --warn-text: #F0C168; --warn-bg: #2C2313; --warn-line: #5C4719; --bad-line: #5D2F35; --good-line: #235C38;
+}
+
+/* ---------- The page behind the cards ---------- */
+[data-theme="dark"] body, [data-theme="dark"] body[data-page] { background: var(--page); color: var(--gray-700); }
+[data-theme="dark"] :is(.fl-wrap, .fl-chat__msgs, .section--muted) { background: var(--page); }
+[data-theme="dark"] :is(.page-header, .fl-auth) { background: linear-gradient(180deg, var(--primary-50), var(--page)); }
+[data-theme="dark"] .site-header { background: rgba(23, 29, 39, .92); }
+[data-theme="dark"] .modal { background: rgba(0, 0, 0, .65); }
+[data-theme="dark"] :is(.fl-msg, .fl-day, .fl-system) { --white: #1D2531; }
+
+/* Fields that leave their colour to the browser get its grey otherwise. :where() keeps this weaker than every other rule */
+:where([data-theme="dark"]) :where(textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"])) { background-color: var(--white); color: var(--gray-900); }
+
+/* ---------- Buttons ---------- */
+[data-theme="dark"] .btn-primary:hover { --btn-bg: #3A7DDD; --btn-bd: #3A7DDD; box-shadow: none; }
+[data-theme="dark"] .btn-green:hover { --btn-bg: #1C9A56; --btn-bd: #1C9A56; }
+[data-theme="dark"] .btn-light:hover { --btn-bg: #E7F0FA; --btn-fg: var(--fill-deep); }
+[data-theme="dark"] .fl-toast { background: #2C3749; }
+
+/* ---------- Red, amber and green pieces with fixed colours in the light design ---------- */
+[data-theme="dark"] .fl-status--bad { color: var(--bad-text); }
+[data-theme="dark"] :is(.badge-warning, .fl-status--review, .fl-status-label--away, .fl-chat__days, .fl-top:not(.fl-top--new), .fl-feat, .fl-callout--warn .fl-callout__icon, .fl-mh--changes .fl-mh__head i, .fl-todo--warn > i, .fl-chat__closed.is-warn > i, .fl-perm .bi-shield-lock-fill, .fl-file i.bi-file-earmark-zip) { color: var(--warn-text); }
+[data-theme="dark"] :is(.fl-top:not(.fl-top--new), .fl-feat) { background: var(--warning-50); }
+[data-theme="dark"] .fl-status--changes { color: #F5B684; background: #3A2614; }
+[data-theme="dark"] :is(.fl-note--warn, .fl-callout--warn, .fl-mh--changes, .fl-mh--changes.is-open, .fl-chat__closed.is-warn, .fl-todo--warn) { background: var(--warn-bg); border-color: var(--warn-line); }
+[data-theme="dark"] :is(.fl-callout--warn, .fl-mh--changes, .fl-mh--changes.is-open) { border-left-color: #E08A00; }
+[data-theme="dark"] .fl-tabbar :not(.is-active) > .count--alert { background: #A86400; }
+[data-theme="dark"] .fl-callout--bad { border-color: var(--bad-line); border-left-color: var(--danger-500); }
+[data-theme="dark"] :is(.fl-like:hover, .fl-like.is-on) { border-color: var(--bad-line); }
+[data-theme="dark"] :is(.fl-note:not(.fl-note--warn), .fl-callout--good, .fl-picked .fl-file) { border-color: var(--good-line); }
+[data-theme="dark"] .fl-callout--good { border-left-color: var(--green-500); }
+[data-theme="dark"] .fl-callout__body { border-color: var(--gray-200); }
+[data-theme="dark"] .fl-chat__attached button:hover { background: rgba(255, 255, 255, .1); }
+[data-theme="dark"] .fl-msg--me time { color: rgba(255, 255, 255, .88); }
+[data-theme="dark"] .fl-rate button:not(.is-on) { color: var(--gray-400); }
+[data-theme="dark"] .fl-video .fl-video__play { color: var(--fill); }
+
+/* ---------- Stays light: paper, a signature, and pictures that may have a see-through background ---------- */
+[data-theme="dark"] :is(.fl-sign, .fl-sign__mark, .set-preview__page, .seo-look) {
+  color-scheme: light; background-color: #FFFFFF; color: #18191C;
+  --primary-50: #EEF5FD; --primary-100: #E7F0FA; --primary-200: #C9DDF5; --primary-300: #8DB7EA; --primary-500: #0A65CC; --primary-600: #0852A8; --primary-700: #073F82;
+  --green-50: #E7F6EA; --green-500: #0BA02C; --green-700: #015A06;
+  --gray-900: #18191C; --gray-700: #474C54; --gray-600: #5E6670; --gray-500: #68717E; --gray-400: #9199A3; --gray-300: #C5C9D6; --gray-200: #E4E5E8; --gray-100: #F1F2F4; --gray-50: #F7F8FA; --white: #FFFFFF; --adm-line: #E6E9EF;
+}
+[data-theme="dark"] :is(.fl-logo:has(img), .avatar:has(img), .fl-gmark, .fl-work__pics img, .fl-pf__pic img, .fl-crop__frame, .fl-crop__small, .fl-crop__list button) { background: #FFFFFF; }
+
+/* ---------- Home page ---------- */
+html[data-theme="dark"], [data-theme="dark"] [data-page] { --aj-tint: #121926; --aj-line: var(--gray-200); --aj-cloth-light: var(--primary-200); }
+[data-theme="dark"] .hx-hero { background: linear-gradient(172deg, var(--primary-50) 0%, var(--page) 70%); }
+[data-theme="dark"] :is(.hx-pill, .hx-chip:not(:hover), .hx-path__tag) { background: var(--gray-50); }
+[data-theme="dark"] .hx-float:not(.hx-float--c) { background: rgba(29, 37, 49, .94); border-color: var(--gray-200); }
+[data-theme="dark"] .hx-band .eyebrow { color: var(--primary-700); }
+[data-theme="dark"] .hx-gov__marks img { filter: grayscale(1) invert(1); mix-blend-mode: screen; } /* dark marks on white pictures */

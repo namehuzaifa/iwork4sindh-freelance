@@ -11,8 +11,19 @@ class Theme
 
     private const ACCENT = ['50' => ['#FFFFFF', .1], '500' => ['#FFFFFF', 1], '700' => ['#000000', .55]];
 
+    /** The colour of a card in dark mode (--white in dark.css). */
+    private const DARK_CARD = '#171D27';
+
     /** The home page uses a second font for its headlines; it is only loaded there. */
     private const HOME_HEADINGS = 'Fraunces';
+
+    /** Whether this page is shown in dark colours: the choice of a logged-in person or an admin, kept in a cookie by app.js. */
+    public static function isDark(): bool
+    {
+        $inAdmin = request()->is('admin', 'admin/*');
+
+        return request()->cookie($inAdmin ? 'admin_theme' : 'site_theme') === 'dark' && ($inAdmin || auth('web')->check());
+    }
 
     /** @return string CSS, or '' when nothing was changed */
     public static function css(): string
@@ -55,10 +66,47 @@ class Theme
         }
         if ($root) {
             // "body" comes after :root of every stylesheet, also of those that load later
-            array_unshift($css, ':root, body { '.implode(' ', array_map(fn ($name, $value) => "--{$name}: {$value};", array_keys($root), $root)).' }');
+            array_unshift($css, ':root, body { '.self::declare($root).' }');
+        }
+
+        if ($dark = self::dark($primary, $accent)) {
+            $css[] = '@media screen { html[data-theme="dark"], html[data-theme="dark"] body { '.self::declare($dark).' } }';
         }
 
         return implode("\n", $css);
+    }
+
+    /** The chosen colours for dark mode: lighter where they are text, deep where they are a background. Same steps as in dark.css. */
+    private static function dark(?string $primary, ?string $accent): array
+    {
+        $root = [];
+        if ($primary) {
+            $text = self::lighten($primary, 6.5);
+            $fill = self::lighten($primary, 2);
+            $root += ['primary-50' => self::mix($primary, self::DARK_CARD, .16), 'primary-100' => self::mix($primary, self::DARK_CARD, .26), 'primary-200' => self::mix($primary, self::DARK_CARD, .42),
+                'primary-300' => self::mix($text, self::DARK_CARD, .6), 'primary-500' => $text, 'primary-600' => self::mix($text, '#FFFFFF', .72), 'primary-700' => self::mix($text, '#FFFFFF', .5), 'primary-900' => self::mix($primary, '#0B1220', .3),
+                'fill' => $fill, 'fill-deep' => self::mix($fill, '#000000', .8), 'fill-deeper' => self::mix($fill, '#000000', .6),
+                'ring' => '0 0 0 4px rgba('.implode(', ', self::rgb($text)).', .25)', 'shadow-md' => '0 10px 30px rgba(0, 0, 0, .4)'];
+        }
+        if ($accent) {
+            $text = self::lighten($accent, 6);
+            $root += ['green-50' => self::mix($accent, self::DARK_CARD, .2), 'green-500' => $text, 'green-700' => self::mix($text, '#FFFFFF', .6), 'fill-green' => self::lighten($accent, 2), 'fill-green-deep' => self::mix($accent, '#000000', .6)];
+        }
+
+        return $root;
+    }
+
+    /** The colour mixed with white until it stands out enough from a dark card. */
+    private static function lighten(string $color, float $contrast): string
+    {
+        for ($share = 1; $share > 0; $share -= .05) {
+            $mixed = self::mix($color, '#FFFFFF', $share);
+            if (self::contrast($mixed, self::DARK_CARD) >= $contrast) {
+                return $mixed;
+            }
+        }
+
+        return '#FFFFFF';
     }
 
     /** The address of the Google fonts that this page needs. */
@@ -78,9 +126,25 @@ class Theme
     /** How well white text can be read on the colour: 1 (not at all) to 21. */
     public static function contrastWithWhite(string $color): float
     {
-        [$r, $g, $b] = array_map(fn ($part) => ($part /= 255) <= .04045 ? $part / 12.92 : (($part + .055) / 1.055) ** 2.4, self::rgb($color));
+        return round(self::contrast('#FFFFFF', $color), 2);
+    }
 
-        return round(1.05 / (.2126 * $r + .7152 * $g + .0722 * $b + .05), 2);
+    /** How well two colours can be told apart, the lighter one first: 1 (not at all) to 21. */
+    private static function contrast(string $light, string $dark): float
+    {
+        $luminance = function (string $color): float {
+            [$r, $g, $b] = array_map(fn ($part) => ($part /= 255) <= .04045 ? $part / 12.92 : (($part + .055) / 1.055) ** 2.4, self::rgb($color));
+
+            return .2126 * $r + .7152 * $g + .0722 * $b;
+        };
+
+        return ($luminance($light) + .05) / ($luminance($dark) + .05);
+    }
+
+    /** @param  array<string, string>  $tokens */
+    private static function declare(array $tokens): string
+    {
+        return implode(' ', array_map(fn ($name, $value) => "--{$name}: {$value};", array_keys($tokens), $tokens));
     }
 
     private static function changed(string $key): mixed

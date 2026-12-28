@@ -10,6 +10,15 @@ window.FL = window.FL || {};
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const APP = window.APP;
 
+  /* ---------- Light or dark ----------
+     A cookie, so the server sends the next page in the right colours at once (App\Support\Theme::isDark) */
+  $$('[data-theme-toggle]').forEach((button, i, all) => button.addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme !== 'dark';
+    if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+    all.forEach(b => b.setAttribute('aria-pressed', String(dark)));
+    document.cookie = `${button.dataset.themeToggle}=${dark ? 'dark' : 'light'}; path=${button.dataset.path}; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
+  }));
+
   /* ---------- Helpers ---------- */
   FL.esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   FL.initials = (name) => String(name).trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';

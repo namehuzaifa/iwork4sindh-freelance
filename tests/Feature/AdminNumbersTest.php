@@ -130,10 +130,11 @@ class AdminNumbersTest extends TestCase
 
     public function test_light_and_dark(): void
     {
-        $this->get('/admin')->assertOk()->assertSee('id="admTheme"', false)->assertDontSee('data-theme="dark"', false);
+        $this->get('/admin')->assertOk()->assertSee('data-theme-toggle="admin_theme"', false)->assertDontSee('data-theme="dark"', false);
         $this->withUnencryptedCookie('admin_theme', 'dark')->get('/admin')->assertOk()->assertSee('<html lang="en" data-theme="dark">', false);
-        $this->withUnencryptedCookie('admin_theme', '"><script>')->get('/admin')->assertOk()->assertDontSee('data-theme', false);
+        $this->withUnencryptedCookie('admin_theme', '"><script>')->get('/admin')->assertOk()->assertDontSee('<html lang="en" data-theme', false);
         $this->browser()->withUnencryptedCookie('admin_theme', 'dark')->get('/')->assertOk()->assertDontSee('data-theme', false);
+        $this->browser()->actingAs($this->sana)->withUnencryptedCookie('admin_theme', 'dark')->get('/dashboard')->assertOk()->assertDontSee('<html lang="en" data-theme', false);
     }
 
     public function test_lists_as_files_for_excel(): void

@@ -7,6 +7,7 @@ use App\Models\AdminActivity;
 use App\Models\Project;
 use App\Models\User;
 use App\Support\Site;
+use App\Support\Theme;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -89,6 +90,37 @@ class SiteSettingsTest extends TestCase
         $this->put('/admin/settings/branding', $this->form('branding', ['remove_logo' => '1']));
         Storage::disk('public')->assertMissing($logo);
         $this->assertSame(0, DB::table('site_settings')->count());
+    }
+
+    public function test_dark_mode_for_freelancers_and_clients(): void
+    {
+        $dark = '<html lang="en" data-theme="dark">';
+        foreach ([User::factory()->ready()->create(), User::factory()->client()->ready()->create()] as $user) {
+            $this->browser()->actingAs($user)->get('/dashboard')->assertOk()->assertSee('data-theme-toggle="site_theme"', false)->assertSee('css/dark.css', false)->assertDontSee($dark, false);
+            foreach (['/dashboard', '/find-work', '/find-talent', '/settings', '/', '/faq'] as $page) {
+                $this->browser()->actingAs($user)->withUnencryptedCookie('site_theme', 'dark')->get($page)->assertOk()->assertSee($dark, false);
+            }
+            $this->browser()->actingAs($user)->withUnencryptedCookie('site_theme', '"><script>')->get('/dashboard')->assertOk()->assertDontSee('<html lang="en" data-theme', false);
+        }
+        // Visitors have no button, so an old choice of someone who logged out is not used for them
+        $this->browser()->withUnencryptedCookie('site_theme', 'dark')->get('/')->assertOk()->assertDontSee('data-theme', false)->assertDontSee('css/dark.css', false);
+    }
+
+    public function test_dark_mode_keeps_the_chosen_colours_readable(): void
+    {
+        $this->assertStringNotContainsString('data-theme', Theme::css(), 'The original colours have their dark shades in dark.css');
+        foreach (['#7A2E8E', '#0B1F3A', '#111111', '#C2410C', '#0F766E'] as $color) {
+            app(Site::class)->save(['color_primary' => $color, 'color_accent' => $color]);
+            preg_match('/data-theme="dark"\] body \{(.+?)\}/', Theme::css(), $dark);
+            preg_match_all('/--([a-z0-9-]+): (#[0-9A-F]{6});/', $dark[1], $found);
+            $shade = array_combine($found[1], $found[2]);
+            foreach (['primary-500', 'primary-600', 'green-500', 'green-700'] as $text) {
+                $this->assertLessThan(3.5, Theme::contrastWithWhite($shade[$text]), "{$color}: {$text} is text on a dark card, so it must be light");
+            }
+            foreach (['fill', 'fill-deep', 'fill-green', 'primary-900'] as $shape) {
+                $this->assertGreaterThan(4.4, Theme::contrastWithWhite($shade[$shape]), "{$color}: {$shape} carries white text");
+            }
+        }
     }
 
     public function test_texts_questions_and_sections(): void
