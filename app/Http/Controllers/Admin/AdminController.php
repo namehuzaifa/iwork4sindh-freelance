@@ -58,7 +58,7 @@ class AdminController extends Controller
             return back()->with('error', 'Change your own password under “My account”.');
         }
         $password = Str::password(16, symbols: false);
-        $admin->update(['password' => $password]);
+        $admin->forceFill(['password' => $password, 'two_factor' => false])->save(); // also the way back in when their email does not work
         AdminActivity::record('admin.password_reset', "Set a new password for {$admin->email}", $admin);
 
         return back()->with('new_password', ['email' => $admin->email, 'password' => $password]);

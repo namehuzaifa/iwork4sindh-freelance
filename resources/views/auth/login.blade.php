@@ -17,7 +17,7 @@
   <p class="fl-alt">Don’t have an account? <a href="{{ route('signup') }}">Sign up</a></p>
 @endsection
 @push('scripts')
-<script>
+<script nonce="{{ csp_nonce() }}">
   // The country code only matters for a phone number, so it is hidden while an email is being typed.
   (function () {
     const input = document.getElementById('lid'), code = document.getElementById('loginCode');

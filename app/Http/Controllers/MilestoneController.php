@@ -78,11 +78,11 @@ class MilestoneController extends Controller
             return back()->with('error', $result);
         }
         [$contract, $m] = $result;
-        $contract->conversation?->note("“{$m->title}” was approved.");
-        Notify::milestoneApproved($m);
-        $allDone = $contract->milestones()->where('status', '!=', Milestone::APPROVED)->doesntExist();
+        $endsOn = $contract->load('milestones')->endsItselfOn()?->format('j M Y'); // only after the last milestone
+        $contract->conversation?->note("“{$m->title}” was approved.".($endsOn ? " All the work is done. The contract ends by itself on {$endsOn}, or earlier when one of you ends it." : ''));
+        Notify::milestoneApproved($m, $endsOn);
 
-        return redirect()->route('contracts.show', $contract->id)->with('status', $allDone
+        return redirect()->route('contracts.show', $contract->id)->with('status', $endsOn
             ? 'Milestone approved. All the work is done: you can now end the contract and leave feedback for '.$contract->freelancer->full_name.' in one step.'
             : 'Milestone approved. The next milestone has started.');
     }

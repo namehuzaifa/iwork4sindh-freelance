@@ -55,6 +55,10 @@ class LaunchCheck extends Command
             $pending = $migrator->repositoryExists() ? array_diff(array_keys($files), $migrator->getRepository()->getRan()) : array_keys($files);
             $this->check($pending === [], 'All tables are up to date', 'Run php artisan migrate --force ('.count($pending).' waiting)');
             $this->check(Admin::where('role', 'super_admin')->where('is_active', true)->exists(), 'A super admin exists', 'Run php artisan admin:create "Your Name" you@example.com');
+            $this->advise(Admin::where('role', 'super_admin')->where('is_active', true)->where('two_factor', false)->doesntExist(), 'Every super admin gets a code by email at login', 'Turn on two-step verification in the admin panel under “My account”');
+            $db = config('database.connections.'.config('database.default'));
+            $this->check(filled($db['password'] ?? null), 'The database has a password', 'Set a strong password for the database user (DB_PASSWORD)');
+            $this->advise(($db['username'] ?? null) !== 'root', 'The website has its own database user', 'Give the website its own MySQL user with rights on this database only, instead of root');
             $this->check(! User::where('email', 'like', '%@demo.test')->exists(), 'No sample accounts', 'Delete the @demo.test accounts: their password is public');
         } catch (Throwable $e) {
             $this->check(false, 'Database', 'Cannot connect: check the DB_ settings ('.$e->getMessage().')');

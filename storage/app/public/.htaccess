@@ -1,0 +1,4 @@
+# Only pictures and the CSS and JavaScript of "Custom code" belong here. If a script ever got in, the web server must not run it.
+<IfModule mod_alias.c>
+    RedirectMatch 403 "(?i)\.(php[0-9]?|phtml|phar|pht|phps|cgi|pl|py|rb|sh|asp|aspx|jsp|shtml)(\.|/|$)"
+</IfModule>

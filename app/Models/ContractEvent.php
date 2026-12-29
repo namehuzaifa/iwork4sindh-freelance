@@ -19,6 +19,7 @@ class ContractEvent extends Model
         'approved' => ['bi-check2-circle', true],
         'files' => ['bi-paperclip', false],
         'ended' => ['bi-flag-fill', false],
+        'auto_ended' => ['bi-flag-fill', false],
         'review' => ['bi-star', false],
         'cancelled' => ['bi-x-octagon', false],
     ];
@@ -49,6 +50,7 @@ class ContractEvent extends Model
             'approved' => "{$who} approved “{$title}”",
             'files' => "{$who} shared {$count} ".($count === 1 ? 'file' : 'files'),
             'ended' => "{$who} ended the contract",
+            'auto_ended' => 'The contract ended by itself, because all the work was approved',
             'review' => "{$who} left feedback",
             'cancelled' => 'The '.site('name').' team cancelled the contract',
             default => $who,

@@ -145,6 +145,9 @@ return [
                 'max_services' => ['number', 'Services one freelancer can offer', 10, ['required' => true, 'min' => 1, 'max' => 50, 'config' => 'marketplace.limits.services']],
                 'max_portfolio' => ['number', 'Portfolio projects of one freelancer', 12, ['required' => true, 'min' => 3, 'max' => 60, 'config' => 'marketplace.limits.portfolio']],
             ],
+            'Contracts' => [
+                'auto_end_days' => ['number', 'Days until a finished contract ends by itself', 7, ['required' => true, 'min' => 1, 'max' => 90, 'config' => 'marketplace.auto_end_days', 'help' => 'Counted from the day the last milestone was approved. Hourly contracts have no milestones and never end by themselves.']],
+            ],
             'How long things are kept' => [
                 'chat_days' => ['number', 'Days a chat stays after its contract ended', 30, ['required' => true, 'min' => 1, 'max' => 365, 'config' => 'marketplace.chat_keep_days', 'help' => 'Then its messages and files are deleted for good.']],
                 'notice_days' => ['number', 'Days a notification stays', 10, ['required' => true, 'min' => 1, 'max' => 365, 'config' => 'marketplace.notifications_keep_days']],

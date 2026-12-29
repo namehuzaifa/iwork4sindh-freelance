@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
+use Tests\Files;
 use Tests\TestCase;
 
 /** Module 9: messages between a client and a freelancer. */
@@ -57,7 +58,7 @@ class MessageTest extends TestCase
         $contract = WorkspaceTest::contract();
         $chat = Conversation::sole();
 
-        $this->browser($contract->freelancer)->postJson("/messages/{$chat->id}", ['file' => UploadedFile::fake()->create('mockup.png', 300, 'image/png')])
+        $this->browser($contract->freelancer)->postJson("/messages/{$chat->id}", ['file' => Files::make('mockup.png', 300)])
             ->assertOk()->assertJsonPath('message.file.name', 'mockup.png');
         $file = ContractFile::sole();
         $this->assertNotNull($file->message_id);
@@ -69,7 +70,7 @@ class MessageTest extends TestCase
         $contract->forceFill(['status' => Contract::COMPLETED, 'ended_at' => now()])->save();
         $this->browser($contract->freelancer)->get("/messages/{$chat->id}")->assertOk()
             ->assertDontSee('id="compose"', false)->assertSee('will be deleted on '.now()->addDays(30)->format('j M Y'));
-        $this->postJson("/messages/{$chat->id}", ['file' => UploadedFile::fake()->create('late.png', 10, 'image/png')])
+        $this->postJson("/messages/{$chat->id}", ['file' => Files::make('late.png', 10)])
             ->assertStatus(422)->assertJsonPath('errors.body.0', fn ($m) => str_contains($m, 'so the chat is closed'));
         $this->postJson("/messages/{$chat->id}", ['body' => 'Thank you for the work!'])->assertStatus(422);
         $this->getJson("/messages/{$chat->id}/updates")->assertOk()->assertJsonPath('open', false);
@@ -103,7 +104,7 @@ class MessageTest extends TestCase
         $client->forceFill(['last_seen_at' => now()->subMinutes(10)])->save();
         $this->getJson("/messages/{$chat->id}/updates")->assertJsonPath('presence.online', false)->assertJsonPath('presence.label', 'Last seen 10 minutes ago');
 
-        $this->postJson("/messages/{$chat->id}", ['file' => UploadedFile::fake()->create('logo.png', 10, 'image/png')])->assertOk();
+        $this->postJson("/messages/{$chat->id}", ['file' => Files::make('logo.png', 10)])->assertOk();
         $file = ContractFile::sole();
 
         // After the contract ends nobody can write, and the chat says when it will be deleted

@@ -7,6 +7,7 @@ use App\Models\Proposal;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Files;
 use Tests\TestCase;
 
 /** Module 6: proposals. */
@@ -28,7 +29,7 @@ class ProposalTest extends TestCase
 
         $this->browser($freelancer)->get("/projects/{$project->slug}")->assertSee('Submit a proposal')->assertSee('Proposals: <b>0</b>', false);
         $this->get("/projects/{$project->slug}/proposal")->assertOk()->assertSee('Share a similar shop');
-        $this->postJson("/projects/{$project->slug}/proposal", $this->form(['files' => [UploadedFile::fake()->create('shop.pdf', 50)]]))
+        $this->postJson("/projects/{$project->slug}/proposal", $this->form(['files' => [Files::make('shop.pdf', 50)]]))
             ->assertOk()->assertJsonPath('redirect', route('proposals', ['tab' => 'active']));
 
         $proposal = $freelancer->proposals()->sole();

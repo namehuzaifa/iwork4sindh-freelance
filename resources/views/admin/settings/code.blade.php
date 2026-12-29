@@ -9,7 +9,7 @@
 <form class="set" method="post" action="{{ route('admin.code.update') }}" data-keep>
   @csrf @method('PUT')
   <section class="card set__section"><h2>Use it</h2><div class="set__fields">
-    <div class="field set__wide"><input type="hidden" name="code_on" value="0"><label class="switch"><input type="checkbox" name="code_on" value="1" @checked($on)><i></i><span>Use this code on the website</span></label><span class="help">This code runs for every visitor. If something looks wrong, switch it off here: it never loads in the admin panel, so you can always get back.</span></div>
+    <div class="field set__wide"><input type="hidden" name="code_on" value="0"><label class="switch"><input type="checkbox" name="code_on" value="1" @checked($on)><i></i><span>Use this code on the website</span></label><span class="help">This code runs for every visitor. If something looks wrong, switch it off here: it never loads in the admin panel, so you can always get back. While there is JavaScript or HTML here, browsers also accept scripts from other websites on your pages, so only paste code from a service you trust.</span></div>
     @if ($previousAt && ! $showsPrevious)<div class="set__wide"><a class="btn btn-outline btn-sm" href="{{ route('admin.code', ['previous' => 1]) }}"><i class="bi bi-arrow-counterclockwise"></i>Look at the previous version</a></div>@endif
   </div></section>
   @foreach ([

@@ -34,7 +34,8 @@
         <dt>Project</dt><dd><a href="{{ route('admin.projects.show', $contract->project) }}">{{ $contract->project->title }}</a></dd>
         <dt>{{ $contract->isFixed() ? 'Fixed price' : 'Hourly rate' }}</dt><dd>{{ $contract->amount_label }}@if ($contract->weekly_limit) · up to {{ $contract->weekly_limit }} hrs/week @endif</dd>
         <dt>Dates</dt><dd>{{ $contract->start_date->format('j M Y') }} to {{ $contract->end_date?->format('j M Y') ?? 'open' }}</dd>
-        @if ($contract->ended_at)<dt>Ended</dt><dd>{{ $contract->ended_at->format('j M Y, g:i a') }}{{ $contract->endedBy ? ' by '.$contract->endedBy->display_name : '' }}</dd>@endif
+        @if ($contract->ended_at)<dt>Ended</dt><dd>{{ $contract->ended_at->format('j M Y, g:i a') }}{{ $contract->endedBy ? ' by '.$contract->endedBy->display_name : ($contract->endedByItself() ? ' by itself: all the work was approved' : '') }}</dd>@endif
+        @if ($endsOn = $contract->endsItselfOn())<dt>Ends by itself</dt><dd>{{ $contract->reports->contains(fn ($report) => $report->isOpen()) ? 'After the open report is resolved' : $endsOn->format('j M Y') }}</dd>@endif
         @if ($total)<dt>Progress</dt><dd>{{ $done }} of {{ $total }} milestones approved · {{ Money::format($approved, $contract->currency) }} of {{ $contract->amount_label }}</dd>@endif
         <dt>Scope</dt><dd><x-rich :value="$contract->scope" /></dd>
       </dl>

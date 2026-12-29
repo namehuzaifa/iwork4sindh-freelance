@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Models\Admin;
 use App\Models\User;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -9,8 +10,8 @@ use Illuminate\Mail\Mailables\Envelope;
 
 class OtpMail extends Mailable
 {
-    /** @param  string  $purpose  signup | login | email */
-    public function __construct(public User $user, public string $code, public string $purpose = 'signup') {}
+    /** @param  string  $purpose  signup | login | email | admin-login | admin-setup */
+    public function __construct(public User|Admin $user, public string $code, public string $purpose = 'signup') {}
 
     public function envelope(): Envelope
     {

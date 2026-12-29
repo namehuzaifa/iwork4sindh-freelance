@@ -24,12 +24,16 @@ use App\Http\Controllers\Admin\SeoController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SkillController;
+use App\Http\Controllers\Admin\TwoStepController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest:admin')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     Route::post('/login', [AuthController::class, 'store'])->name('login.store');
+    Route::get('/login/code', [TwoStepController::class, 'show'])->name('login.code');
+    Route::post('/login/code', [TwoStepController::class, 'store'])->middleware('throttle:30,10,admin-login-code')->name('login.code.store');
+    Route::post('/login/code/resend', [TwoStepController::class, 'resend'])->middleware('throttle:10,10,admin-login-code-resend')->name('login.code.resend');
 });
 
 Route::middleware(['auth:admin', 'admin.active'])->group(function () {
@@ -103,6 +107,8 @@ Route::middleware(['auth:admin', 'admin.active'])->group(function () {
 
     Route::get('/account', [AccountController::class, 'edit'])->name('account');
     Route::put('/account', [AccountController::class, 'update'])->name('account.update');
+    Route::post('/account/two-step', [TwoStepController::class, 'setup'])->middleware('throttle:10,10,admin-two-step')->name('account.two-step');
+    Route::post('/account/two-step/confirm', [TwoStepController::class, 'confirm'])->middleware('throttle:30,10,admin-two-step-confirm')->name('account.two-step.confirm');
 
     Route::middleware('admin.active:super')->group(function () {
         Route::get('/admins', [AdminController::class, 'index'])->name('admins.index');

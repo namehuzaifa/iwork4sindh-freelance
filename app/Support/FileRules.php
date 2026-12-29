@@ -3,18 +3,25 @@
 namespace App\Support;
 
 use App\Models\ProjectAttachment;
+use App\Rules\SafeFile;
 use Illuminate\Contracts\Validation\Validator;
 
-/** Validation for the attachments of projects and proposals: a few files, and a limit for all of them together. */
+/** What people may upload: a few files of the accepted types, checked inside (SafeFile), and a limit for all of them together. */
 class FileRules
 {
+    /** One file. $types and $mb: for a form that accepts less than the usual. */
+    public static function file(array $types = ProjectAttachment::EXTENSIONS, ?int $mb = null): array
+    {
+        return ['bail', 'file', 'extensions:'.implode(',', $types), 'max:'.($mb ?? config('marketplace.limits.files_mb')) * 1024, new SafeFile];
+    }
+
     public static function rules(): array
     {
         $limits = config('marketplace.limits');
 
         return [
             'files' => ['nullable', 'array', "max:{$limits['files']}"],
-            'files.*' => ['file', 'extensions:'.implode(',', ProjectAttachment::EXTENSIONS), 'max:'.($limits['files_mb'] * 1024)],
+            'files.*' => self::file(),
         ];
     }
 

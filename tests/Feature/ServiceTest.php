@@ -17,6 +17,7 @@ use App\Services\ProfileStrength;
 use App\Support\Site;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Files;
 use Tests\TestCase;
 
 /** Services with packages, orders, and what finished work adds to a freelancer's profile. */
@@ -166,7 +167,7 @@ class ServiceTest extends TestCase
         $this->browser()->get("/services/{$service->slug}/order")->assertRedirect(route('login'));
         $this->browser($client)->get("/services/{$service->slug}/order?package=1")->assertOk()->assertSee('The name of your shop');
         $this->post("/services/{$service->slug}/order", ['package' => 5, 'brief' => 'Short'])->assertSessionHasErrors(['package', 'brief']);
-        $project = $this->order($service, $client, ['files' => [UploadedFile::fake()->create('brief.pdf', 20)]]);
+        $project = $this->order($service, $client, ['files' => [Files::make('brief.pdf', 20)]]);
 
         $this->assertSame(["{$service->title} (Basic)", 5000.0, 3, $sana->id, 'Basic'], [$project->title, (float) $project->budget_min, $project->duration_days, $project->for_freelancer_id, $project->package['name']]);
         $this->assertCount(1, $project->attachments);

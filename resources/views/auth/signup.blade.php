@@ -49,7 +49,7 @@
   @unless ($google)<x-google-button />@endunless
 @endsection
 @push('scripts')
-<script>
+<script nonce="{{ csp_nonce() }}">
   (function () {
     const form = document.getElementById('signupForm');
     const role = () => form.querySelector('[name=role]:checked').value;

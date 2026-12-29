@@ -99,7 +99,7 @@
         </aside>
       </div>
       <template id="otherAvatar"><x-avatar :user="$other" size="sm" /></template>
-      <script>window.CHAT = @json($chat);</script>
+      <script nonce="{{ csp_nonce() }}">window.CHAT = @json($chat);</script>
     @endif
   </div>
 </section>

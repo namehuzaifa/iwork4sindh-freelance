@@ -4,6 +4,7 @@ namespace App\Models\Concerns;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** A file a person uploaded: kept on the private disk, to download or, for pictures, PDFs and plain text, to view. */
@@ -59,19 +60,43 @@ trait PrivateFile
     public static function fromUpload(UploadedFile $file, string $folder): array
     {
         return [
-            'name' => mb_substr($file->getClientOriginalName(), -200),
-            'path' => $file->store($folder, 'local'),
+            'name' => self::cleanName($file),
+            'path' => self::keep($file, $folder),
             'size' => $file->getSize(),
         ];
+    }
+
+    /**
+     * Saves the file under a random name. The ending comes from EXTENSIONS, not from what the content looks like: Laravel's
+     * store() would name a text file with PHP code in it "….php", which a badly set up server could run.
+     */
+    public static function keep(UploadedFile $file, string $folder): string
+    {
+        $type = strtolower($file->getClientOriginalExtension());
+
+        return $file->storeAs($folder, Str::random(40).'.'.(in_array($type, self::EXTENSIONS, true) ? $type : 'bin'), 'local');
+    }
+
+    /** The name to show, without invisible characters: some turn the text around, so that "gpj.exe" looks like "exe.jpg". */
+    public static function cleanName(UploadedFile $file): string
+    {
+        $name = preg_replace('/[\p{Cc}\x{200B}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}\x{FEFF}]/u', '', mb_scrub(basename($file->getClientOriginalName())));
+
+        return mb_substr((string) $name, -200);
     }
 
     /** The file comes from a stranger: it is shown only as one of the VIEWABLE types, anything else is downloaded. */
     public function download(bool $view = false): StreamedResponse
     {
-        abort_unless(Storage::disk('local')->exists($this->path), 404);
-        $type = $view ? (self::VIEWABLE[$this->extension()] ?? null) : null;
+        return self::send($this->path, $this->name, $view);
+    }
+
+    public static function send(string $path, string $name, bool $view): StreamedResponse
+    {
+        abort_unless(Storage::disk('local')->exists($path), 404);
+        $type = $view ? (self::VIEWABLE[strtolower(pathinfo($name, PATHINFO_EXTENSION))] ?? null) : null;
         if ($type) {
-            return Storage::disk('local')->response($this->path, $this->name, [
+            return Storage::disk('local')->response($path, $name, [
                 'Content-Type' => $type,
                 'Cache-Control' => 'private, no-store',
                 'X-Content-Type-Options' => 'nosniff',
@@ -80,7 +105,7 @@ trait PrivateFile
             ]);
         }
 
-        return Storage::disk('local')->download($this->path, $this->name, [
+        return Storage::disk('local')->download($path, $name, [
             'Content-Type' => 'application/octet-stream',
             'Cache-Control' => 'private, no-store',
         ]);

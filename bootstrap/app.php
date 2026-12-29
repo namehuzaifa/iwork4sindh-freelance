@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\SignupController;
 use App\Http\Middleware\AnswerKeptForm;
+use App\Http\Middleware\DropLists;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureAdminIsActive;
 use App\Http\Middleware\EnsureRole;
@@ -22,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     // Live chat: /broadcasting/auth lets a signed-in person listen to their own Pusher channel (routes/channels.php)
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth', 'throttle:120,10,broadcast']])
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [EnsureAccountIsActive::class, SecurityHeaders::class, AnswerKeptForm::class]);
+        $middleware->web(append: [DropLists::class, EnsureAccountIsActive::class, SecurityHeaders::class, AnswerKeptForm::class]);
         $middleware->encryptCookies(except: ['admin_theme', 'site_theme']); // written by app.js: "dark" or "light"
         $middleware->authenticateSessions(); // a changed password logs out every other browser
         $middleware->alias(['role' => EnsureRole::class, 'admin.active' => EnsureAdminIsActive::class]);

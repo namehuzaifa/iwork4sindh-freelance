@@ -6,9 +6,9 @@ use App\Models\Contract;
 use App\Models\User;
 use App\Support\LocalTime;
 use App\Support\Money;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Tests\Files;
 use Tests\TestCase;
 
 /** Forms that keep what was typed, and where links lead people who are already logged in. */
@@ -37,7 +37,7 @@ class FormsTest extends TestCase
         Storage::fake('local');
         $contract = WorkspaceTest::contract();
         $url = "/workspace/{$contract->id}/milestones/{$contract->milestones()->first()->id}/submit";
-        $files = [UploadedFile::fake()->create('design.pdf', 200, 'application/pdf')];
+        $files = [Files::make('design.pdf', 200)];
 
         $this->browser($contract->freelancer)->post($url, ['note' => '', 'files' => $files], self::KEPT)->assertStatus(422)->assertJsonValidationErrorFor('note');
         $this->post($url, ['note' => 'The designs are ready for you.', 'files' => $files], self::KEPT)->assertExactJson(['redirect' => route('contracts.show', $contract->id)]);

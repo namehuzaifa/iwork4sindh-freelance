@@ -1,0 +1,4 @@
+# Files people sent each other. Only the website hands them out, after checking who asks; never the web server itself.
+<IfModule mod_alias.c>
+    RedirectMatch 403 ".*"
+</IfModule>

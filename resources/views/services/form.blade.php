@@ -73,7 +73,7 @@
       'max' => ['skills' => $limits['service_skills'], 'packages' => $limits['service_packages'], 'features' => $limits['service_features'], 'faqs' => $limits['service_faqs'], 'pictures' => $limits['service_images']],
   ];
 @endphp
-<script>window.SERVICE = @json($data);</script>
+<script nonce="{{ csp_nonce() }}">window.SERVICE = @json($data);</script>
 <script src="{{ asset_v('js/pictures.js') }}"></script>
 <script src="{{ asset_v('js/service.js') }}"></script>
 @endpush

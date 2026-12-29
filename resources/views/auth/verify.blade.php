@@ -24,7 +24,7 @@
   @endif
 @endsection
 @push('scripts')
-<script>
+<script nonce="{{ csp_nonce() }}">
   (function () {
     const input = document.getElementById('code'), resend = document.getElementById('resend');
     input.addEventListener('input', () => {

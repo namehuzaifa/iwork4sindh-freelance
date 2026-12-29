@@ -15,4 +15,8 @@ Laravel 13, MySQL, Blade, plain CSS and JavaScript. Read `README.md` for setup, 
 - The undertaking text is in `config/undertaking.php`. Never edit a signed version; add a new one.
 - Tell people about events through `App\Support\Notify`, never `notify()` directly: it saves the notice on the site, emails only when the person's settings allow, and never lets a failed email stop the action.
 - Do not set `$model->timestamps = false` to keep `updated_at`: it also stops `created_at` and `updated_at` being read as dates. Use a query `update()` instead.
+- Every upload field takes its rules from `App\Support\FileRules` (it looks inside the file) and saves through `PrivateFile` or `ImageStore`, never `$file->store()`: that can name a file `.php`.
+- Inline scripts are `<script nonce="{{ csp_nonce() }}">`; no `onclick="…"` attributes, browsers refuse both (`App\Support\Csp`). A script from another website has to be added there too.
+- Raw SQL takes values only as `?`. In a GET address a list (`?q[]=x`) is dropped, except on the pages named in `DropLists`.
+- A contract ends only through `App\Services\EndContract`.
 - Before finishing: `php artisan test` and `vendor/bin/pint`.

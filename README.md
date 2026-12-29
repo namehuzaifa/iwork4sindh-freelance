@@ -104,6 +104,14 @@ A project with a hired freelancer is open only to its client and that freelancer
 
 The platform does not handle payments: a bid and its contract only record the agreed amount, and "earnings" on the freelancer dashboard are the milestones clients approved.
 
+## Security
+
+- **Uploads:** every file field uses `App\Support\FileRules`. `App\Rules\SafeFile` looks inside the file: the content must be what the name says, without PHP code, macros or programs, also inside a ZIP. Files are kept outside `public` under a random name with an ending from our own list, and only the site hands them out. Pictures on public pages are drawn again (`ImageStore`). It is not a virus scanner; ClamAV on the server would add that.
+- **SQL:** all queries go through Eloquent or have `?` for values. Sorting and columns are chosen from fixed lists, never taken from the address.
+- **Scripts:** the `Content-Security-Policy` header (`App\Support\Csp`) lets browsers run only our own scripts. JavaScript or HTML under Website > Custom code, or Google Tag Manager, switches that rule off on the public pages.
+- **Logins:** limits per person, address and account, email codes (optional) for users and admins, and other browsers are logged out when the password changes. An admin who cannot get in: `php artisan admin:create "Name" email --reset` prints a new password.
+- `tests/Feature/SecurityTest.php` tries these attacks. `composer audit` lists known weaknesses in packages; run it every month.
+
 ## Going live
 
 Any host with PHP 8.3+, MySQL 8 and SSH works: a VPS, or shared hosting (cPanel) that allows Composer and a cron job. Point the domain's web root at the `public` folder, never at the project folder.
@@ -130,7 +138,7 @@ In `.env`:
 - The `PUSHER_` keys and `BROADCAST_CONNECTION=pusher` for instant chat (optional)
 - `TRUSTED_PROXIES` only when the site sits behind Cloudflare or a load balancer: its addresses, or `*`. Without it the limits on logins and forms count every visitor as the proxy
 
-One cron job, every minute, sends queued emails and runs the daily jobs: old email codes, activity of users after a year, notifications of users and admins after 10 days (`notifications_keep_days`), freelancers whose "Not available until" date has come (`freelancers:available-again`), and the messages and chat files of a contract's chat 30 days after the contract ended (`chats:purge`; both sides see the date in the closed chat, and `chat_keep_days` in `config/marketplace.php` sets the days). Without the cron, emails stay in the queue and old chats are never deleted:
+One cron job, every minute, sends queued emails, ends finished contracts (`contracts:end-finished`, every hour: all milestones approved a week ago, `auto_end_days` in Site settings > Marketplace) and runs the daily jobs: old email codes, activity of users after a year, notifications of users and admins after 10 days (`notifications_keep_days`), freelancers whose "Not available until" date has come (`freelancers:available-again`), and the messages and chat files of a contract's chat 30 days after the contract ended (`chats:purge`; both sides see the date in the closed chat, and `chat_keep_days` in `config/marketplace.php` sets the days). Without the cron, emails stay in the queue and old chats are never deleted:
 
 ```
 * * * * * cd /path/to/iwork4sindh-freelance && php artisan schedule:run >> /dev/null 2>&1
@@ -140,6 +148,8 @@ Also:
 
 - The web server needs to write to `storage` and `bootstrap/cache`
 - PHP upload limits: `upload_max_filesize` at least 25M and `post_max_size` at least 32M (project, proposal, workspace and chat attachments)
+- MySQL listens to the server itself only (`bind-address = 127.0.0.1`), or the firewall closes port 3306
+- On nginx, add `location ~* ^/storage/.*\.(php|phtml|phar) { deny all; }`: it does not read the `.htaccess` files that do this on Apache and LiteSpeed
 - HTTPS certificate (Let's Encrypt is free). On HTTPS the site tells browsers to use it for a year (`Strict-Transport-Security`)
 - Back up the database and `storage/app` every day
 - Never run `DemoSeeder` on the live site: its accounts share a public password

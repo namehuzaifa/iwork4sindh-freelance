@@ -12,6 +12,9 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3 --backoff=60')
     ->everyMinute()->withoutOverlapping(5)->when(fn () => config('queue.default') === 'database');
 
+// Contracts whose work was all approved a week ago and that nobody ended (EndFinishedContracts). Both sides were told the date.
+Schedule::command('contracts:end-finished')->hourly()->withoutOverlapping(30);
+
 // Daily clean-up
 Schedule::command('model:prune')->daily();                       // email codes a day after they expire (EmailOtp)
 Schedule::command('auth:clear-resets')->daily();                 // expired password reset links

@@ -11,6 +11,6 @@
       'degrees' => config('marketplace.degrees'),
   ];
 @endphp
-<script>window.PROFILE = @json($data);</script>
+<script nonce="{{ csp_nonce() }}">window.PROFILE = @json($data);</script>
 <script src="{{ asset_v('js/profile.js') }}"></script>
 @endpush

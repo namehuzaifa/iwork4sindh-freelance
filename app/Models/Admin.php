@@ -19,7 +19,7 @@ class Admin extends Authenticatable
 
     protected function casts(): array
     {
-        return ['password' => 'hashed', 'is_active' => 'boolean', 'last_login_at' => 'datetime'];
+        return ['password' => 'hashed', 'is_active' => 'boolean', 'two_factor' => 'boolean', 'last_login_at' => 'datetime'];
     }
 
     public function isSuper(): bool

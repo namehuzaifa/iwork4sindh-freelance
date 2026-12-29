@@ -12,6 +12,7 @@ use App\Models\Review;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Files;
 use Tests\TestCase;
 
 /** Module 8: the project workspace. */
@@ -49,7 +50,7 @@ class WorkspaceTest extends TestCase
         $this->post("{$url}/{$second->id}/submit", ['note' => 'Trying the next one early.'])->assertSessionHas('error');
         $this->post("{$url}/{$first->id}/submit", [
             'note' => 'The designs are ready. See the attached file.',
-            'files' => [UploadedFile::fake()->create('design.pdf', 200, 'application/pdf')],
+            'files' => [Files::make('design.pdf', 200)],
         ])->assertRedirect("/workspace/{$contract->id}");
         $this->assertSame('submitted', $first->fresh()->status);
         $file = ContractFile::sole();
@@ -94,7 +95,7 @@ class WorkspaceTest extends TestCase
     {
         Storage::fake('local');
         $contract = self::contract();
-        $pdf = fn () => ['files' => [UploadedFile::fake()->create('brief.pdf', 50, 'application/pdf')]];
+        $pdf = fn () => ['files' => [Files::make('brief.pdf', 50)]];
 
         $this->browser($contract->client)->post("/workspace/{$contract->id}/files", [])->assertSessionHasErrorsIn('files', 'files');
         $this->post("/workspace/{$contract->id}/files", $pdf())->assertRedirect("/workspace/{$contract->id}?tab=files");
@@ -121,8 +122,8 @@ class WorkspaceTest extends TestCase
         $this->browser($contract->freelancer)->post("/workspace/{$contract->id}/milestones/{$contract->milestones()->first()->id}/submit", [
             'note' => 'The design is ready for you to review.',
             'files' => [
-                UploadedFile::fake()->create('design.png', 40, 'image/png'), UploadedFile::fake()->create('notes.PDF', 40, 'application/pdf'),
-                UploadedFile::fake()->create('source.zip', 40, 'application/zip'), UploadedFile::fake()->createWithContent('page.txt', '<script>alert(1)</script>'),
+                Files::make('design.png', 40), Files::make('notes.PDF', 40),
+                Files::make('source.zip', 40), UploadedFile::fake()->createWithContent('page.txt', 'Add this: <script>alert(1)</script>'),
             ],
         ])->assertSessionHasNoErrors();
         [$png, $pdf, $zip, $txt] = ContractFile::orderBy('id')->get()->all();

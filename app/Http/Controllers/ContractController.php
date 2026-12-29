@@ -7,12 +7,11 @@ use App\Models\ContractReport;
 use App\Models\Conversation;
 use App\Models\Review;
 use App\Models\User;
-use App\Services\ProfileStrength;
+use App\Services\EndContract;
 use App\Support\Notify;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /** Contracts of the signed-in person. The page of one contract is its project workspace. */
@@ -27,9 +26,12 @@ class ContractController extends Controller
         return view('contracts.index', ['contracts' => $contracts->groupBy(fn (Contract $c) => $c->status === Contract::ACTIVE ? 'active' : 'ended')]);
     }
 
-    public function show(Request $request, int $id): View
+    public function show(Request $request, int $id, EndContract $end): View
     {
         $user = $request->user();
+        if ($due = Contract::of($user)->dueToEnd()->find($id)) {
+            $end->run($due); // its day has come and the hourly job has not run yet
+        }
         $contract = Contract::of($user)->with([
             'project', 'client.clientProfile', 'freelancer.freelancerProfile', 'milestones.updates.files', 'milestones.updates.user.clientProfile', 'files.uploader.clientProfile',
             'files.milestone', 'events.user.clientProfile', 'reviews.reviewer.clientProfile', 'offer', 'undertakings',
@@ -44,6 +46,7 @@ class ContractController extends Controller
             'other' => $contract->isClient($user) ? $contract->freelancer : $contract->client,
             'conversation' => $conversation,
             'unread' => $conversation->unreadFor($user),
+            'endsOn' => $contract->endsItselfOn(),
             'reports' => $contract->reports()->where('user_id', $user->id)->with('files')->get(), // only one's own: the other side never sees a report
             'reasons' => ContractReport::reasonsFor($user),
             'tab' => array_key_exists($tab, self::TABS) ? $tab : 'ms',
@@ -51,29 +54,15 @@ class ContractController extends Controller
     }
 
     /** Either side ends the contract and leaves feedback in the same step. */
-    public function end(Request $request, int $id): RedirectResponse
+    public function end(Request $request, int $id, EndContract $end): RedirectResponse
     {
         $user = $request->user();
         $data = $this->validateReview($request, 'end');
 
-        $contract = DB::transaction(function () use ($user, $id) {
-            $contract = Contract::of($user)->lockForUpdate()->findOrFail($id);
-            if ($contract->isActive()) {
-                $contract->end($user);
-            }
-
-            return $contract;
-        });
-        if (! $contract->wasChanged('status')) { // someone ended it a moment earlier
+        $contract = Contract::of($user)->findOrFail($id);
+        if (! $end->run($contract, $user)) { // it ended a moment earlier
             return back()->with('error', 'This contract has already ended.');
         }
-        $contract->load(['client.clientProfile', 'freelancer', 'conversation']);
-        $keep = (int) config('marketplace.chat_keep_days');
-        $contract->conversation?->note("{$user->display_name} ended the contract. This chat is now closed. You can read it until ".now()->addDays($keep)->format('j M Y').', then its messages and the files shared in it are deleted.');
-        if ($profile = $contract->freelancer->freelancerProfile) {
-            app(ProfileStrength::class)->refresh($profile); // a finished job counts
-        }
-        Notify::contractEnded($contract, $user);
         $this->saveReview($contract, $user, $data);
 
         return redirect()->route('contracts.show', $contract->id)->with('status', 'The contract has ended. Thank you for your feedback.');

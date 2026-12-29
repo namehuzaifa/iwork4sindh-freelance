@@ -10,6 +10,7 @@ use App\Models\Skill;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Tests\Files;
 use Tests\TestCase;
 
 class ProjectTest extends TestCase
@@ -61,7 +62,7 @@ class ProjectTest extends TestCase
         Storage::fake('local');
         $client = $this->client();
         $this->actingAs($client)->get('/post-project')->assertOk();
-        $this->postJson('/projects', $this->form(['files' => [UploadedFile::fake()->create('Brief.pdf', 200)]]))
+        $this->postJson('/projects', $this->form(['files' => [Files::make('Brief.pdf', 200)]]))
             ->assertOk()->assertJsonPath('redirect', route('dashboard'));
 
         $project = $client->projects()->sole();
@@ -96,14 +97,14 @@ class ProjectTest extends TestCase
             'size' => ['size' => 'huge'],
             'description' => ['description' => 'Too short'],
             'files.0' => ['files' => [UploadedFile::fake()->create('virus.exe', 10)]],
-            'files' => ['files' => array_fill(0, 6, UploadedFile::fake()->create('a.pdf', 10))],
+            'files' => ['files' => array_fill(0, 6, Files::make('a.pdf', 10))],
         ];
         foreach ($bad as $field => $changes) {
             $this->postJson('/projects', $this->form($changes))->assertStatus(422)->assertJsonValidationErrorFor($field);
         }
         $this->postJson('/projects', $this->form(['budget_type' => 'hourly', 'budget_min' => '20', 'budget_max' => '']))->assertJsonValidationErrorFor('budget_max');
         $this->postJson('/projects', $this->form(['skills' => array_map(fn ($i) => "Skill {$i}", range(1, 11))]))->assertJsonValidationErrorFor('skills');
-        $this->postJson('/projects', $this->form(['files' => [UploadedFile::fake()->create('a.zip', 15000), UploadedFile::fake()->create('b.zip', 15000)]]))->assertJsonValidationErrorFor('files');
+        $this->postJson('/projects', $this->form(['files' => [Files::make('a.zip', 15000), Files::make('b.zip', 15000)]]))->assertJsonValidationErrorFor('files');
         $this->assertDatabaseCount('projects', 0);
     }
 
@@ -122,7 +123,7 @@ class ProjectTest extends TestCase
     {
         Storage::fake('local');
         $client = $this->client();
-        $this->actingAs($client)->postJson('/projects', $this->form(['files' => [UploadedFile::fake()->create('old.pdf', 10), UploadedFile::fake()->create('keep.pdf', 10)]]));
+        $this->actingAs($client)->postJson('/projects', $this->form(['files' => [Files::make('old.pdf', 10), Files::make('keep.pdf', 10)]]));
         $project = $client->projects()->sole();
         [$old, $keep] = $project->attachments;
 
@@ -131,7 +132,7 @@ class ProjectTest extends TestCase
         $this->get("/projects/{$project->slug}/edit")->assertOk()->assertSee('old.pdf')->assertSee('Web Dev');
         $this->putJson("/projects/{$project->slug}", $this->form([
             'title' => 'New title here', 'budget_type' => 'hourly', 'currency' => 'USD', 'budget_min' => '8', 'budget_max' => '15.5', 'skills' => ['MySQL'],
-            'remove_files' => [$old->id], 'files' => [UploadedFile::fake()->create('new.docx', 10)],
+            'remove_files' => [$old->id], 'files' => [Files::make('new.docx', 10)],
         ]))->assertOk()->assertJsonPath('redirect', route('projects.show', $project->slug));
 
         $edited = $project->fresh();
@@ -140,7 +141,7 @@ class ProjectTest extends TestCase
         $this->assertSame(['keep.pdf', 'new.docx'], $edited->attachments->pluck('name')->all());
         Storage::disk('local')->assertMissing($old->path)->assertExists($keep->path);
 
-        $this->putJson("/projects/{$project->slug}", $this->form(['files' => array_fill(0, 4, UploadedFile::fake()->create('x.pdf', 1))]))->assertJsonValidationErrorFor('files');
+        $this->putJson("/projects/{$project->slug}", $this->form(['files' => array_fill(0, 4, Files::make('x.pdf', 1))]))->assertJsonValidationErrorFor('files');
     }
 
     public function test_nobody_can_change_the_project_of_someone_else(): void

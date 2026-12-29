@@ -20,7 +20,7 @@ class SignupRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge(['email' => Str::lower(trim((string) ($this->google()['email'] ?? $this->input('email'))))]);
+        $this->merge(['email' => Str::lower(trim((string) ($this->google()['email'] ?? (is_string($this->input('email')) ? $this->input('email') : ''))))]);
     }
 
     public function rules(): array

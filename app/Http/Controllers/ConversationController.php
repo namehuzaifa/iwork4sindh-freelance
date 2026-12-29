@@ -9,6 +9,7 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Offer;
 use App\Models\User;
+use App\Support\FileRules;
 use App\Support\Notify;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -52,7 +53,7 @@ class ConversationController extends Controller
         $limits = config('marketplace.limits');
         $validator = Validator::make($request->all(), [
             'body' => ['nullable', 'string', 'max:5000'],
-            'file' => ['nullable', 'file', 'extensions:'.implode(',', ContractFile::EXTENSIONS), 'max:'.($limits['files_mb'] * 1024)],
+            'file' => ['nullable', ...FileRules::file()],
         ], [
             'body.max' => 'A message can be up to 5,000 characters.',
             'file.extensions' => 'We do not accept this type of file. Use PDF, Word, Excel, PowerPoint, text, image or ZIP files.',

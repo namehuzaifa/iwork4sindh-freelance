@@ -64,7 +64,7 @@ class SettingsController extends Controller
     public function requestEmail(Request $request, OtpService $otp): RedirectResponse
     {
         $user = $request->user();
-        $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
+        $request->merge(['email' => Str::lower(trim(is_string($request->input('email')) ? $request->input('email') : ''))]);
         $data = $request->validateWithBag('email', [
             'email' => ['required', 'email:rfc', 'max:255', Rule::notIn([$user->email]),
                 Rule::unique('users')->whereNotNull('email_verified_at')->ignore($user->id)],

@@ -100,11 +100,12 @@ class Notify
             "submitted “{$milestone->title}” for your review", self::path('contracts.show', $contract->id), 'Review work'));
     }
 
-    public static function milestoneApproved(Milestone $milestone): void
+    /** @param  string|null  $endsOn  after the last milestone: the day the contract ends by itself */
+    public static function milestoneApproved(Milestone $milestone, ?string $endsOn = null): void
     {
         $contract = $milestone->contract;
         self::send($contract->freelancer, new SiteNotification('contracts', 'bi-check2-circle', $contract->client->display_name,
-            "approved “{$milestone->title}”", self::path('contracts.show', $contract->id), 'Open workspace', green: true));
+            "approved “{$milestone->title}”".($endsOn ? ". All the work is done: the contract ends by itself on {$endsOn}" : ''), self::path('contracts.show', $contract->id), 'Open workspace', green: true));
     }
 
     public static function changesRequested(Milestone $milestone): void
@@ -114,8 +115,17 @@ class Notify
             "asked for changes to “{$milestone->title}”: “".RichText::excerpt($milestone->change_note, 140).'”', self::path('contracts.show', $contract->id), 'See the changes'));
     }
 
-    public static function contractEnded(Contract $contract, User $by): void
+    /** @param  User|null  $by  null when it ended by itself: then both sides are told */
+    public static function contractEnded(Contract $contract, ?User $by): void
     {
+        if (! $by) {
+            foreach ([$contract->client, $contract->freelancer] as $person) {
+                self::send($person, new SiteNotification('contracts', 'bi-flag', null,
+                    "The contract for “{$contract->title}” ended by itself, because all the work was approved. Please leave your feedback", self::path('contracts.show', $contract->id), 'Leave feedback'));
+            }
+
+            return;
+        }
         $other = $contract->isClient($by) ? $contract->freelancer : $contract->client;
         self::send($other, new SiteNotification('contracts', 'bi-flag', $by->display_name,
             "ended the contract for “{$contract->title}”. Please leave your feedback", self::path('contracts.show', $contract->id), 'Leave feedback'));

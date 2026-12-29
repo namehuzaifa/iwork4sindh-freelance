@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 /** An accepted offer: who works for whom, on what terms. Its page is the project workspace. */
 class Contract extends Model
@@ -135,11 +136,42 @@ class Contract extends Model
         $this->record('cancelled', null);
     }
 
-    /** Either side ends the contract. Feedback is saved separately. */
-    public function end(User $by): void
+    /** One side ends the contract, or nobody: it ended by itself. App\Services\EndContract does the rest. Feedback is saved separately. */
+    public function end(?User $by): void
     {
-        $this->forceFill(['status' => self::COMPLETED, 'ended_at' => now(), 'ended_by' => $by->id])->save();
-        $this->record('ended', $by);
+        $this->forceFill(['status' => self::COMPLETED, 'ended_at' => now(), 'ended_by' => $by?->id])->save();
+        $this->record($by ? 'ended' : 'auto_ended', $by);
+    }
+
+    /**
+     * Contracts that end by themselves now: all milestones were approved at least marketplace.auto_end_days ago.
+     * Not hourly ones, which have no milestones, and not while the team looks into a report about the contract.
+     */
+    public function scopeDueToEnd(Builder $query): void
+    {
+        $before = now()->subDays((int) config('marketplace.auto_end_days'));
+        $query->where('status', self::ACTIVE)->where('budget_type', 'fixed')->whereHas('milestones')
+            ->whereDoesntHave('milestones', fn ($m) => $m->where(fn ($m) => $m
+                ->where('status', '!=', Milestone::APPROVED)->orWhereNull('approved_at')->orWhere('approved_at', '>', $before)))
+            ->whereDoesntHave('reports', fn ($report) => $report->where('status', '!=', ContractReport::RESOLVED));
+    }
+
+    /** All the work of a running contract is approved, so it only has to be ended. */
+    public function isFinished(): bool
+    {
+        return $this->isActive() && $this->isFixed() && $this->milestones->isNotEmpty()
+            && $this->milestones->every(fn (Milestone $m) => $m->status === Milestone::APPROVED);
+    }
+
+    /** The day a finished contract ends by itself; null while there is work left. */
+    public function endsItselfOn(): ?Carbon
+    {
+        return $this->isFinished() ? $this->milestones->max('approved_at')?->copy()->addDays((int) config('marketplace.auto_end_days')) : null;
+    }
+
+    public function endedByItself(): bool
+    {
+        return $this->status === self::COMPLETED && ! $this->ended_by && $this->events->contains('type', 'auto_ended');
     }
 
     public function reviewBy(User $user): ?Review

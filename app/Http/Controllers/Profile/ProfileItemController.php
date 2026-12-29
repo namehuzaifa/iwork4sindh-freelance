@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Profile;
 
 use App\Http\Controllers\Controller;
 use App\Models\Certification;
+use App\Models\ContractFile;
 use App\Models\FreelancerProfile;
 use App\Models\PortfolioItem;
 use App\Models\UserActivity;
 use App\Services\FreelancerProfileData;
 use App\Services\ImageStore;
 use App\Services\ProfileStrength;
+use App\Support\FileRules;
 use App\Support\ProfileRules;
 use App\Support\RichText;
 use Illuminate\Database\Eloquent\Model;
@@ -109,11 +111,9 @@ class ProfileItemController extends Controller
     {
         $isOwner = $request->user() && $certification->profile->user_id === $request->user()->id;
         abort_unless($isOwner || Auth::guard('admin')->user()?->is_active, 404);
-        abort_unless($certification->file_path && Storage::disk('local')->exists($certification->file_path), 404);
+        abort_unless($certification->file_path, 404);
 
-        return Storage::disk('local')->response($certification->file_path, $certification->file_name, [
-            'Cache-Control' => 'private, no-store',
-        ]);
+        return ContractFile::send($certification->file_path, $certification->file_name, view: true);
     }
 
     private function input(Request $request, string $type, FreelancerProfile $profile, ?Model $item = null): array
@@ -199,16 +199,16 @@ class ProfileItemController extends Controller
     private function certification(Request $request, ?Certification $item): array
     {
         $data = $request->validate(ProfileRules::certification() + [
-            'file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
-        ], [], ProfileRules::names());
+            'file' => ['nullable', ...FileRules::file(['pdf', 'jpg', 'jpeg', 'png', 'webp'], 5)],
+        ], ['file.extensions' => 'Please choose a PDF, JPG, PNG or WebP file.', 'file.max' => 'The file can be up to 5 MB.'], ProfileRules::names());
 
         unset($data['file']);
         if ($file = $request->file('file')) {
             if ($item?->file_path) {
                 Storage::disk('local')->delete($item->file_path);
             }
-            $data['file_path'] = $file->store('certificates', 'local');
-            $data['file_name'] = mb_substr(basename($file->getClientOriginalName()), -200);
+            $data['file_path'] = ContractFile::keep($file, 'certificates');
+            $data['file_name'] = ContractFile::cleanName($file);
         }
 
         return $data;

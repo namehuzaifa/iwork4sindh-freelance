@@ -69,7 +69,7 @@
       'maxSkills' => $limits['portfolio_skills'],
   ];
 @endphp
-<script>window.PORTFOLIO = @json($data);</script>
+<script nonce="{{ csp_nonce() }}">window.PORTFOLIO = @json($data);</script>
 <script src="{{ asset_v('js/pictures.js') }}"></script>
 <script src="{{ asset_v('js/portfolio.js') }}"></script>
 @endpush

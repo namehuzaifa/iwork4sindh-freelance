@@ -122,6 +122,6 @@
 </section>
 @endsection
 @push('scripts')
-<script>window.PROJECT = @json($page);</script>
+<script nonce="{{ csp_nonce() }}">window.PROJECT = @json($page);</script>
 <script src="{{ asset_v('js/project.js') }}"></script>
 @endpush

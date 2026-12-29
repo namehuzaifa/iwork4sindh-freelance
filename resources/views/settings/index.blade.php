@@ -112,7 +112,7 @@
 @endsection
 
 @push('scripts')
-<script>
+<script nonce="{{ csp_nonce() }}">
   document.querySelectorAll('[data-pref]').forEach((box) => box.addEventListener('change', async () => {
     box.disabled = true;
     try {

@@ -100,6 +100,6 @@
 </section>
 @endsection
 @push('scripts')
-<script>window.PROPOSAL = @json($page);</script>
+<script nonce="{{ csp_nonce() }}">window.PROPOSAL = @json($page);</script>
 <script src="{{ asset_v('js/proposal.js') }}"></script>
 @endpush

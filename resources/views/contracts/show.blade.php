@@ -31,15 +31,20 @@
     <nav class="breadcrumb fl-bc" aria-label="Breadcrumb"><a href="{{ route('dashboard') }}">Dashboard</a><i class="bi bi-chevron-right"></i><a href="{{ route('workspace') }}">Contracts</a><i class="bi bi-chevron-right"></i><span aria-current="page">Workspace</span></nav>
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
     @if (session('error'))<x-note icon="bi-exclamation-circle" warn>{{ session('error') }}</x-note>@endif
-    @if ($active && $fixed && $total && $done === $total)
-      <x-note icon="bi-trophy">All milestones are approved. When you are both happy, end the contract and leave feedback. <button class="btn btn-soft btn-sm mt-2" type="button" data-modal-open="endModal">End contract</button></x-note>
+    @if ($contract->isFinished())
+      <x-note icon="bi-trophy"><b>All milestones are approved.</b>
+        @if ($openReport)It stays open while our team looks into your report.
+        @elseif ($endsOn?->isFuture())The contract ends by itself on <b>{{ $endsOn->format('j M Y') }}</b>. You do not have to wait: you can end it now and leave your feedback.
+        @else When you are both happy, end the contract and leave feedback.
+        @endif
+        <br><button class="btn btn-soft btn-sm mt-2" type="button" data-modal-open="endModal">End contract</button></x-note>
     @elseif ($contract->cancel_reason)
       <x-note icon="bi-x-octagon" warn>The {{ site('name') }} team cancelled this contract on {{ $contract->ended_at?->format('j M Y') }}. Reason: {{ $contract->cancel_reason }}
         @if ($chatDeletes)<br><b>The chat is closed. Its messages and the files shared in it will be deleted on {{ $chatDeletes->format('j M Y') }}.</b>@endif
         @unless ($myReview)<br><button class="btn btn-soft btn-sm mt-2" type="button" data-modal-open="reviewModal"><i class="bi bi-star"></i>Leave feedback for {{ $other->display_name }}</button>@endunless
       </x-note>
     @elseif (! $active)
-      <x-note icon="bi-flag">This contract ended on {{ $contract->ended_at?->format('j M Y') }}{{ $contract->endedBy ? ' ('.($contract->endedBy->is($me) ? 'by you' : 'by '.$contract->endedBy->display_name).')' : '' }}. You can still read everything here.
+      <x-note icon="bi-flag">This contract ended on {{ $contract->ended_at?->format('j M Y') }}{{ $contract->endedBy ? ' ('.($contract->endedBy->is($me) ? 'by you' : 'by '.$contract->endedBy->display_name).')' : ($contract->endedByItself() ? ' by itself, because all the work was approved' : '') }}. You can still read everything here.
         @if ($chatDeletes)<br><b>The chat is closed. Its messages and the files shared in it will be deleted on {{ $chatDeletes->format('j M Y') }}.</b> Milestones and the files sent with them stay.@endif
         @unless ($myReview)<button class="btn btn-soft btn-sm mt-2" type="button" data-modal-open="reviewModal"><i class="bi bi-star"></i>Leave feedback for {{ $other->display_name }}</button>@endunless
       </x-note>
