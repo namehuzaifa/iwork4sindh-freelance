@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\UserActivity;
 use App\Notifications\EmailChanged;
 use App\Services\OtpService;
+use App\Support\Identity;
 use App\Support\Notify;
 use App\Support\Phone;
 use App\Support\ProfileRules;
@@ -31,6 +32,7 @@ class SettingsController extends Controller
 
         return view('settings.index', [
             'user' => $request->user(),
+            'nameLocked' => Identity::locksName($request->user()),
             'tab' => array_key_exists($tab, self::TABS) ? $tab : 'account',
             'pendingEmail' => $request->session()->get('email_change'),
         ]);
@@ -38,6 +40,9 @@ class SettingsController extends Controller
 
     public function updateAccount(Request $request): RedirectResponse
     {
+        if (Identity::locksName($request->user())) {
+            $request->merge($request->user()->only(['first_name', 'last_name']));
+        }
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:80'],
             'last_name' => ['required', 'string', 'max:80'],

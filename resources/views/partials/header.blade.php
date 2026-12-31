@@ -99,12 +99,14 @@
             @endif
             <a href="{{ $me->edit_profile_url }}"><i class="bi bi-pencil-square"></i>Edit profile</a>
             <a href="{{ route('dashboard') }}"><i class="bi bi-grid-1x2"></i>Dashboard</a>
+            @if (\App\Support\Identity::on())<a href="{{ route('identity') }}"><i class="bi bi-person-vcard"></i>Identity verification</a>@endif
             <a href="{{ route('settings') }}"><i class="bi bi-gear"></i>Settings</a>
             <hr>
             <form method="post" action="{{ route('logout') }}">@csrf<button type="submit" data-logout><i class="bi bi-box-arrow-right"></i>Log out</button></form>
           </div>
         </div>
       @else
+        @if (\App\Support\Theme::hasDark())<x-theme-toggle class="flh__icon" />@endif
         <a class="flh__login" href="{{ route('login') }}">Log in</a>
         <a class="btn btn-primary btn-sm" href="{{ route('signup') }}">Sign up</a>
       @endif
@@ -128,9 +130,10 @@
       @endforeach
       @auth
         <a href="{{ route('notifications') }}"><i class="bi bi-bell"></i>Notifications {{ $countBadge($unreadNotices) }}</a>
+        @if (\App\Support\Identity::on())<a href="{{ route('identity') }}"><i class="bi bi-person-vcard"></i>Identity verification</a>@endif
         <a href="{{ route('settings') }}"><i class="bi bi-gear"></i>Settings</a>
-        <x-theme-toggle label />
       @endauth
+      @if (\App\Support\Theme::hasDark())<x-theme-toggle label />@endif
       <div class="flh__mfoot">
         @auth
           <a class="btn btn-outline btn-block" href="{{ route('dashboard') }}">Dashboard</a>

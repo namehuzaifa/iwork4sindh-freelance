@@ -96,14 +96,14 @@ class SiteSettingsTest extends TestCase
     {
         $dark = '<html lang="en" data-theme="dark">';
         foreach ([User::factory()->ready()->create(), User::factory()->client()->ready()->create()] as $user) {
-            $this->browser()->actingAs($user)->get('/dashboard')->assertOk()->assertSee('data-theme-toggle="site_theme"', false)->assertSee('css/dark.css', false)->assertDontSee($dark, false);
+            $this->browser()->actingAs($user)->get('/dashboard')->assertOk()->assertSee('data-theme-toggle', false)->assertSee('css/dark.css', false)->assertDontSee($dark, false);
             foreach (['/dashboard', '/find-work', '/find-talent', '/settings', '/', '/faq'] as $page) {
-                $this->browser()->actingAs($user)->withUnencryptedCookie('site_theme', 'dark')->get($page)->assertOk()->assertSee($dark, false);
+                $this->browser()->actingAs($user)->withUnencryptedCookie('fl_theme', 'dark')->get($page)->assertOk()->assertSee($dark, false);
             }
-            $this->browser()->actingAs($user)->withUnencryptedCookie('site_theme', '"><script>')->get('/dashboard')->assertOk()->assertDontSee('<html lang="en" data-theme', false);
+            $this->browser()->actingAs($user)->withUnencryptedCookie('fl_theme', '"><script>')->get('/dashboard')->assertOk()->assertDontSee('<html lang="en" data-theme', false);
         }
         // Visitors have no button, so an old choice of someone who logged out is not used for them
-        $this->browser()->withUnencryptedCookie('site_theme', 'dark')->get('/')->assertOk()->assertDontSee('data-theme', false)->assertDontSee('css/dark.css', false);
+        $this->browser()->withUnencryptedCookie('fl_theme', 'dark')->get('/')->assertOk()->assertDontSee('data-theme', false)->assertDontSee('css/dark.css', false);
     }
 
     public function test_dark_mode_keeps_the_chosen_colours_readable(): void

@@ -14,7 +14,7 @@
 <section class="card adm-person">
   <x-avatar :user="$user" size="lg" />
   <div class="adm-person__who">
-    <div class="row"><h1>{{ $user->display_name }}</h1><x-admin.status :user="$user" /></div>
+    <div class="row"><h1>{{ $user->display_name }}</h1><x-admin.status :user="$user" /><x-identity-badge :user="$user" /></div>
     <p>{{ $isClient ? 'Client' : 'Freelancer' }}@if ($user->freelancerProfile?->title ?? $client?->industry) · {{ $user->freelancerProfile?->title ?? $client?->industry }}@endif</p>
     <ul>
       <li><i class="bi bi-envelope"></i><a href="mailto:{{ $user->email }}">{{ $user->email }}</a></li>
@@ -25,13 +25,7 @@
     </ul>
   </div>
   <div class="adm-person__do">
-  @if ($user->hasProfile() && ! $user->isSuspended() && $user->email_verified_at)<a class="btn btn-outline btn-sm" href="{{ $user->profile_url }}" target="_blank" rel="noopener"><i class="bi bi-eye"></i>Public profile</a>@endif
-  @unless ($user->email_verified_at)<form method="post" action="{{ route('admin.users.verify-email', $user) }}" data-confirm="Mark this email as verified? Only do this if you know the address belongs to this person.">@csrf<button class="btn btn-outline btn-sm" type="submit"><i class="bi bi-envelope-check"></i>Mark email as verified</button></form>@endunless
-  @if ($user->isSuspended())
-    <form method="post" action="{{ route('admin.users.reactivate', $user) }}" data-confirm="Make this account active again?">@csrf<button class="btn btn-green btn-sm" type="submit"><i class="bi bi-check-circle"></i>Reactivate</button></form>
-  @else
-    <button class="btn btn-danger btn-sm" type="button" data-modal-open="suspend"><i class="bi bi-slash-circle"></i>Suspend</button>
-  @endif
+    <x-admin.person-actions :user="$user" />
   </div>
 </section>
 @endsection
@@ -164,6 +158,7 @@
       <dl class="adm-dl adm-dl--narrow">
         <dt>Full name</dt><dd>{{ $user->full_name }}</dd>
         <dt>Email</dt><dd>{{ $user->email }} @if ($user->email_verified_at)<span class="badge badge-green">Verified</span>@else<span class="badge badge-warning">Not verified</span>@endif</dd>
+        <dt>Identity</dt><dd>@if ($user->identity_verified_at)<span class="badge badge-green">Verified</span> {{ $user->identity_verified_at->format('j M Y') }}@elseif ($user->identityCheck)<span class="badge badge-warning">{{ $user->identityCheck->status_label }}</span>@else<span class="text-muted">Nothing sent</span>@endif @if ($user->identityCheck && auth('admin')->user()->checksIdentity()) <a href="{{ route('admin.identity.show', $user->identityCheck) }}">Open</a>@endif</dd>
         <dt>Phone</dt><dd>{{ $user->phone ?: '—' }}</dd>
         <dt>Logs in with</dt><dd>{{ implode(' and ', array_filter([$user->password ? 'Password' : null, $user->google_id ? 'Google' : null])) }}</dd>
         <dt>Last login</dt><dd>{{ $user->last_login_at?->format('j M Y, g:i a') ?? 'Never' }}</dd>
@@ -180,8 +175,5 @@
     <aside class="card"><h2 class="card-title tag-title">What admins changed</h2><x-admin.history :entries="$history" none="No admin has changed this account." /></aside>
   </div>
 @endif
-<x-admin.modal id="suspend" title="Suspend this account" :action="route('admin.users.suspend', $user)" submit="Suspend account" danger>
-  <p class="text-muted mb-0">{{ $user->full_name }} will be logged out and the public profile will be hidden. You can reactivate the account at any time.</p>
-  <div class="field"><label class="label" for="reason">Reason (only admins see this) <span class="req">*</span></label><textarea class="textarea" id="reason" name="reason" rows="3" minlength="5" maxlength="500" required></textarea></div>
-</x-admin.modal>
+<x-admin.suspend />
 @endsection

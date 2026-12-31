@@ -7,6 +7,7 @@ use App\Models\ContactMessage;
 use App\Models\Contract;
 use App\Models\ContractReport;
 use App\Models\Conversation;
+use App\Models\IdentityCheck;
 use App\Models\Invitation;
 use App\Models\Message;
 use App\Models\Milestone;
@@ -192,6 +193,38 @@ class Notify
             "reported {$report->reported->display_name} on “{$report->contract->title}”: {$report->reason_label}", self::path('admin.reports.show', $report->id), 'Open report', email: true));
     }
 
+    /** On the bell of the admins who may open identity documents. */
+    public static function identityReceived(IdentityCheck $check): void
+    {
+        self::admins(new AdminNotification('bi-person-vcard', $check->user->display_name, 'sent documents to verify the identity', self::path('admin.identity.show', $check->id), 'Check the documents'),
+            fn (Admin $admin) => $admin->checksIdentity());
+    }
+
+    public static function identityApproved(User $user): void
+    {
+        self::send($user, new SiteNotification('account', 'bi-patch-check', null,
+            'Your identity is verified. The “Identity verified” badge is on your profile now', self::path('dashboard'), 'Open dashboard', green: true));
+    }
+
+    /** What to correct. No detail of the document is in it: emails are not a safe place. */
+    public static function identityRejected(IdentityCheck $check, bool $takenBack): void
+    {
+        $why = implode(' ', array_filter([...array_map(fn ($reason) => IdentityCheck::REASONS[$reason][1] ?? null, $check->reasons ?? []), $check->note]));
+        self::send($check->user, new SiteNotification('account', 'bi-x-circle', null,
+            ($takenBack ? 'Your identity is no longer verified. ' : 'We could not verify your identity. ').Str::limit($why, 600), self::path('identity'), 'See what to do'));
+    }
+
+    /** A client wants to hire someone whose identity is not verified yet. One notice until it is read. */
+    public static function identityNeeded(Proposal $proposal): void
+    {
+        $key = "identity:{$proposal->id}";
+        if ($proposal->freelancer->unreadNotifications()->where('data->key', $key)->exists()) {
+            return;
+        }
+        self::send($proposal->freelancer, new SiteNotification('offers', 'bi-person-vcard', $proposal->project->client->display_name,
+            "wants to accept your proposal for “{$proposal->project->title}”. Verify your identity so that the contract can start", self::path('identity'), 'Verify identity', key: $key));
+    }
+
     /** On the admin bell only. */
     public static function contactMessage(ContactMessage $message): void
     {
@@ -215,9 +248,10 @@ class Notify
         }
     }
 
-    private static function admins(AdminNotification $notification): void
+    /** @param  (callable(Admin): bool)|null  $who  null: every active admin */
+    private static function admins(AdminNotification $notification, ?callable $who = null): void
     {
-        foreach (Admin::where('is_active', true)->get() as $admin) {
+        foreach (Admin::where('is_active', true)->get()->filter($who ?? fn () => true) as $admin) {
             try {
                 $admin->notify($notification);
             } catch (Throwable $e) {

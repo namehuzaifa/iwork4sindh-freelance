@@ -7,6 +7,7 @@ use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\Undertaking;
 use App\Models\UserActivity;
+use App\Support\Identity;
 use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,6 +49,7 @@ class ProjectProposalController extends Controller
             ],
             'proposals' => $proposals,
             'current' => $current?->load(['attachments', 'freelancer.freelancerProfile.skills', 'undertaking']),
+            'unverified' => $current ? Identity::missingToHire($request->user(), $current->freelancer) : null,
             'chat' => $current ? Conversation::where('project_id', $project->id)->where('freelancer_id', $current->user_id)->whereNotNull('contract_id')->first() : null,
         ]);
     }
@@ -68,7 +70,7 @@ class ProjectProposalController extends Controller
                 ! $project->isOpen() || ! $project->isLive() => 'This project is closed. Open it again from your dashboard to hire.',
                 ! $proposal->isActive() => 'This proposal is no longer active.',
                 $proposal->termsKey() !== $seen => "{$proposal->freelancer->first_name} has just changed the terms. Please check the new terms, then accept again.",
-                default => null,
+                default => Identity::cannotHire($client, $proposal->freelancer, $client),
             };
             if ($problem) {
                 return $problem;
@@ -88,6 +90,17 @@ class ProjectProposalController extends Controller
         Notify::proposalAccepted($result->load(['client', 'freelancer']));
 
         return redirect()->route('contracts.show', $result)->with('status', "You hired {$result->freelancer->full_name}! The contract has started.");
+    }
+
+    /** "Ask to verify": the client wants to hire, only the freelancer's identity check is missing. */
+    public function askIdentity(Request $request, int $id): RedirectResponse
+    {
+        $proposal = $this->received($request, $id)->load(['project.client', 'freelancer']);
+        if ($proposal->isActive() && Identity::missingToHire($proposal->project->client, $proposal->freelancer) === 'freelancer') {
+            Notify::identityNeeded($proposal);
+        }
+
+        return back()->with('status', "We told {$proposal->freelancer->first_name} that you want to accept the bid.");
     }
 
     public function shortlist(Request $request, int $id): RedirectResponse

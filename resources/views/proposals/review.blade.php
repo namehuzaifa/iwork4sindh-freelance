@@ -47,14 +47,15 @@
           @php
             $f = $current->freelancer;
             $offer = $current->latestOffer; // an offer sent before bids were accepted directly
-            $canHire = $project->isOpen() && $current->isActive() && ! $offer?->isPending();
+            $open = $project->isOpen() && $current->isActive() && ! $offer?->isPending();
+            $canHire = $open && ! $unverified; // both identities have to be verified, when the owner asks for it
           @endphp
           <div class="row-between" style="align-items:flex-start;flex-wrap:wrap">
             <div class="fl-mini"><x-avatar :user="$f" size="lg" /><div><strong style="font-size:var(--fs-lg)">{{ $f->full_name }}</strong><small>{{ $f->freelancerProfile?->title }} · {{ $f->location }}</small>
               <small>{{ \App\Support\Money::format($f->freelancerProfile?->hourly_rate ?? 0, $f->freelancerProfile?->rate_currency ?? 'PKR') }}/hr profile rate · {{ $f->freelancerProfile?->level_label }}</small></div></div>
             <a class="link-arrow" href="{{ $f->profile_url }}" target="_blank" rel="noopener">Full profile <i class="bi bi-arrow-right"></i></a>
           </div>
-          @if ($f->freelancerProfile)<div class="row mt-4" style="gap:var(--s-3);flex-wrap:wrap"><x-freelancer-stats :profile="$f->freelancerProfile" :rate="false" /><x-freelancer-badge :profile="$f->freelancerProfile" /></div>@endif
+          @if ($f->freelancerProfile)<div class="row mt-4" style="gap:var(--s-3);flex-wrap:wrap"><x-freelancer-stats :profile="$f->freelancerProfile" :rate="false" /><x-freelancer-badge :profile="$f->freelancerProfile" /><x-identity-badge :user="$f" /></div>@endif
           <div class="fl-split__actions mt-6">
             @if ($current->status === 'hired' && $project->contract)
               <a class="btn btn-primary" href="{{ route('contracts.show', $project->contract) }}"><i class="bi bi-kanban"></i>Open contract</a>
@@ -64,11 +65,24 @@
               <a class="btn btn-primary" href="{{ route('offers.show', $offer) }}"><i class="bi bi-hourglass-split"></i>Offer sent · awaiting response</a>
             @elseif ($canHire)
               <button class="btn btn-primary" type="button" data-modal-open="acceptModal"><i class="bi bi-check2-circle"></i>Accept bid</button>
+            @elseif ($open)
+              <button class="btn btn-primary" type="button" disabled><i class="bi bi-check2-circle"></i>Accept bid</button>
             @endif
             @if ($chat)<a class="btn btn-outline" href="{{ route('messages.show', $chat->id) }}"><i class="bi bi-chat-dots"></i>Message</a>@endif
             <form method="post" action="{{ route('proposals.shortlist', $current->id) }}">@csrf<button class="btn btn-outline" type="submit"><i class="bi {{ $current->shortlisted_at ? 'bi-bookmark-star-fill' : 'bi-bookmark-star' }}"></i>{{ $current->shortlisted_at ? 'Shortlisted' : 'Shortlist' }}</button></form>
             @if ($current->status !== 'hired')<form method="post" action="{{ route('proposals.archive', $current->id) }}">@csrf<button class="btn btn-ghost" type="submit"><i class="bi bi-archive"></i>{{ $current->archived_at ? 'Unarchive' : 'Archive' }}</button></form>@endif
           </div>
+          @if ($open && $unverified === 'client')
+            <x-callout class="mt-6" tone="warn" icon="bi-shield-exclamation" title="Verify your identity to accept a bid">
+              <p class="mb-0 mt-2">{{ \App\Support\Identity::state($project->client) === 'pending' ? 'Our team is checking your documents. We will tell you as soon as you can hire.' : 'It takes about 5 minutes. A contract starts only between two verified people.' }}</p>
+              <x-slot:actions><a class="btn btn-primary btn-sm" href="{{ route('identity') }}">{{ \App\Support\Identity::state($project->client) === 'pending' ? 'View status' : 'Verify identity' }}</a></x-slot:actions>
+            </x-callout>
+          @elseif ($open && $unverified === 'freelancer')
+            <x-callout class="mt-6" icon="bi-hourglass-split" :title="$f->first_name.'’s identity is not verified yet'">
+              <p class="mb-0 mt-2">You can accept this bid as soon as it is. Shortlist it to find it again quickly.</p>
+              @if (\App\Support\Identity::state($f) !== 'pending')<x-slot:actions><form method="post" action="{{ route('proposals.ask-identity', $current->id) }}">@csrf<button class="btn btn-outline btn-sm" type="submit"><i class="bi bi-bell"></i>Tell {{ $f->first_name }} I want to accept</button></form></x-slot:actions> @endif
+            </x-callout>
+          @endif
           @if ($canHire)<p class="help mt-4 mb-0"><i class="bi bi-info-circle"></i> Accepting starts the contract on {{ $f->first_name }}’s terms below, and your chat with {{ $f->first_name }} opens then. {{ $f->first_name }} can change the bid until you accept it.</p>@endif
           <div class="mt-8">@include('proposals._details', ['proposal' => $current])</div>
           @if ($f->freelancerProfile?->skills->isNotEmpty())

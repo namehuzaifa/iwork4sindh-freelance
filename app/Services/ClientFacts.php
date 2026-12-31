@@ -6,6 +6,7 @@ use App\Models\Contract;
 use App\Models\Milestone;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\Identity;
 use App\Support\LocalTime;
 use App\Support\Money;
 
@@ -19,6 +20,7 @@ class ClientFacts
         [$rating, $reviews] = $client->ratingSummary();
 
         return [
+            'verified' => Identity::badge($client),
             'rating' => $rating,
             'reviews' => $reviews,
             'posted' => $projects->count(),

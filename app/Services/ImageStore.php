@@ -19,6 +19,15 @@ class ImageStore
     /** $maxHeight: for tall pictures such as a screenshot of a whole web page; otherwise $maxWidth counts for both sides. */
     public function put(UploadedFile $file, string $folder, int $maxWidth, string $field = 'photo', ?int $maxHeight = null, string $format = 'webp'): string
     {
+        $path = $folder.'/'.Str::uuid().'.'.$format;
+        Storage::disk('public')->put($path, $this->redraw($file, $maxWidth, $field, $maxHeight, $format));
+
+        return $path;
+    }
+
+    /** The content of the new picture, without saving it. */
+    public function redraw(UploadedFile $file, int $maxWidth, string $field = 'photo', ?int $maxHeight = null, string $format = 'webp'): string
+    {
         $source = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
         if (! $source) {
             throw ValidationException::withMessages([$field => 'This image could not be opened. Please try a JPG or PNG file.']);
@@ -40,7 +49,7 @@ class ImageStore
         }
         imagecopyresampled($canvas, $source, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
 
-        return $this->save($canvas, $folder, $format);
+        return $this->encode($canvas, $format);
     }
 
     /**
@@ -75,7 +84,10 @@ class ImageStore
                 $fromX, $fromY, (int) round($partWidth * $scale), (int) round($partHeight * $scale), $partWidth, $partHeight);
         }
 
-        return $this->save($canvas, $folder);
+        $path = $folder.'/'.Str::uuid().'.webp';
+        Storage::disk('public')->put($path, $this->encode($canvas));
+
+        return $path;
     }
 
     /** Fills the thumbnail: the middle of a wide picture, the top of a tall one. */
@@ -110,7 +122,7 @@ class ImageStore
     }
 
     /** @param  string  $format  webp, or png (browser icon) and jpg (picture of a shared link) where not every program reads WebP */
-    private function save(GdImage $image, string $folder, string $format = 'webp'): string
+    private function encode(GdImage $image, string $format = 'webp'): string
     {
         ob_start();
         match ($format) {
@@ -118,10 +130,8 @@ class ImageStore
             'jpg' => imagejpeg($image, null, 85),
             default => imagewebp($image, null, 82),
         };
-        $path = $folder.'/'.Str::uuid().'.'.$format;
-        Storage::disk('public')->put($path, (string) ob_get_clean());
 
-        return $path;
+        return (string) ob_get_clean();
     }
 
     public function delete(?string ...$paths): void

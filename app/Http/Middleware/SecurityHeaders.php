@@ -15,7 +15,7 @@ class SecurityHeaders
         $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+        $response->headers->set('Permissions-Policy', 'camera='.($request->routeIs('identity') ? '(self)' : '()').', microphone=(), geolocation=(), payment=()'); // the selfie of the identity check
         // Pages only: a file to view brings its own policy. Laravel's page with details of an error, on a developer's computer, needs its scripts.
         $page = str_starts_with((string) $response->headers->get('Content-Type'), 'text/html') && ! $response->headers->has('Content-Security-Policy');
         if ($page && ! ($response->isServerError() && config('app.debug'))) {

@@ -9,7 +9,7 @@
   <div class="fl-fcard__head">
     <div class="fl-fcard__ava"><x-avatar :user="$user" size="lg" />@if ($user->isOnline())<span class="fl-online" title="Online now" aria-label="Online now"></span>@endif</div>
     <div class="fl-fcard__id">
-      <{{ $heading }} class="fl-fcard__name"><a href="{{ $user->profile_url }}">{{ $user->full_name }}</a> <x-freelancer-badge :profile="$profile" /></{{ $heading }}>
+      <{{ $heading }} class="fl-fcard__name"><a href="{{ $user->profile_url }}">{{ $user->full_name }}</a> <x-identity-badge :user="$user" short /> <x-freelancer-badge :profile="$profile" /></{{ $heading }}>
       <p>{{ $profile->title }}</p>
       <span class="fl-fcard__loc"><i class="bi bi-geo-alt"></i>{{ $user->location }} · {{ $profile->level_label }}</span>
     </div>

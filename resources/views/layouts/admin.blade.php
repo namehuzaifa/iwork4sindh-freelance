@@ -10,6 +10,7 @@
   $waiting = [
       'reports' => \App\Models\ContractReport::where('status', 'new')->count(),
       'skills' => \App\Models\Skill::where('is_approved', false)->count(),
+      'identity' => $me->checksIdentity() ? \App\Support\Identity::waiting() : 0,
       'messages' => \App\Models\ContactMessage::where('status', 'new')->count(),
   ];
   // Part => [[label, address, active pattern, icon, count], …]
@@ -18,7 +19,6 @@
       'People' => [
           ['Freelancers', route('admin.freelancers'), $person === 'freelancer' ? 'admin.users.show' : 'admin.freelancers', 'bi-person-workspace', 0],
           ['Clients', route('admin.clients'), $person === 'client' ? 'admin.users.show' : 'admin.clients', 'bi-building', 0],
-          ['All accounts', route('admin.users.index'), 'admin.users.index', 'bi-people', 0],
       ],
       'Work' => [
           ['Projects', route('admin.projects.index'), 'admin.projects.*', 'bi-megaphone', 0],
@@ -28,11 +28,12 @@
           ['Milestones & payments', route('admin.payments.index'), 'admin.payments.*', 'bi-cash-stack', 0],
           ['Services', route('admin.services.index'), 'admin.services.*', 'bi-box-seam', 0],
       ],
-      'Trust' => [
+      'Trust' => array_filter([
+          $me->checksIdentity() ? ['Identity checks', route('admin.identity.index'), 'admin.identity.*', 'bi-person-vcard', $waiting['identity']] : null,
           ['Reports', route('admin.reports.index'), 'admin.reports.*', 'bi-shield-exclamation', $waiting['reports']],
           ['Reviews', route('admin.reviews.index'), 'admin.reviews.*', 'bi-star', 0],
           ['Messages', route('admin.messages.index'), 'admin.messages.*', 'bi-envelope', $waiting['messages']],
-      ],
+      ]),
       'Website' => array_filter([
           $super ? ['Site settings', route('admin.settings'), 'admin.settings*', 'bi-sliders', 0] : null,
           $super ? ['SEO', route('admin.seo'), 'admin.seo', 'bi-search-heart', 0] : null,

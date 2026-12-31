@@ -12,12 +12,24 @@ window.FL = window.FL || {};
 
   /* ---------- Light or dark ----------
      A cookie, so the server sends the next page in the right colours at once (App\Support\Theme::isDark) */
-  $$('[data-theme-toggle]').forEach((button, i, all) => button.addEventListener('click', () => {
+  const setTheme = (dark) => {
+    document.documentElement.toggleAttribute('data-theme', dark);
+    if (dark) document.documentElement.dataset.theme = 'dark';
+    $$('[data-theme-toggle]').forEach(button => button.setAttribute('aria-pressed', String(dark)));
+  };
+  $$('[data-theme-toggle]').forEach(button => button.addEventListener('click', () => {
     const dark = document.documentElement.dataset.theme !== 'dark';
-    if (dark) document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
-    all.forEach(b => b.setAttribute('aria-pressed', String(dark)));
-    document.cookie = `${button.dataset.themeToggle}=${dark ? 'dark' : 'light'}; path=${button.dataset.path}; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
+    setTheme(dark);
+    document.cookie = `fl_theme=${dark ? 'dark' : 'light'}; path=/; max-age=31536000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`;
   }));
+  /* After "Back", and in other open tabs, the browser shows a copy of the page from before the click */
+  const keepTheme = () => {
+    const saved = document.cookie.match(/(?:^|; )fl_theme=(dark|light)/)?.[1];
+    if (saved && $('link[href*="/css/dark.css"]')) setTheme(saved === 'dark');
+  };
+  keepTheme();
+  window.addEventListener('pageshow', keepTheme);
+  document.addEventListener('visibilitychange', keepTheme);
 
   /* ---------- Helpers ---------- */
   FL.esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -435,6 +447,7 @@ window.FL = window.FL || {};
     if (v.typeMismatch && el.type === 'email') return 'Please enter a full email address, for example name@example.com.';
     if (v.typeMismatch && el.type === 'url') return 'Please enter a full address that starts with https://';
     if (v.tooShort) return `Please use at least ${el.minLength} characters.`;
+    if (v.rangeUnderflow && el.dataset.tooLow) return el.dataset.tooLow;
     return el.validationMessage;
   };
   FL.clearError = (el) => {

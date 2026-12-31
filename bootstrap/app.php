@@ -24,7 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth', 'throttle:120,10,broadcast']])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [DropLists::class, EnsureAccountIsActive::class, SecurityHeaders::class, AnswerKeptForm::class]);
-        $middleware->encryptCookies(except: ['admin_theme', 'site_theme']); // written by app.js: "dark" or "light"
+        $middleware->encryptCookies(except: ['fl_theme', 'admin_theme', 'site_theme']); // written by app.js: "dark" or "light"
         $middleware->authenticateSessions(); // a changed password logs out every other browser
         $middleware->alias(['role' => EnsureRole::class, 'admin.active' => EnsureAdminIsActive::class]);
         $middleware->redirectGuestsTo(fn (Request $request) => route($request->is('admin', 'admin/*') ? 'admin.login' : 'login'));

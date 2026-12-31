@@ -3,7 +3,6 @@
   $text = fn (string $section) => html_entity_decode((string) $__env->yieldContent($section), ENT_QUOTES | ENT_HTML5); // sections are escaped already
   $seo = $inAdmin ? null : \App\Support\Seo::head(request(), trim($text('title')), trim($text('description')));
   $theme = $inAdmin ? '' : \App\Support\Theme::css();
-  $hasDark = $inAdmin || auth('web')->check(); // visitors have no button for it
   $look = app(\App\Support\Site::class);
   $track = $inAdmin ? null : fn (string $key) => site($key) ?: null;
 @endphp
@@ -37,7 +36,7 @@
   <link rel="stylesheet" href="{{ asset_v('css/freelancing.css') }}">
   <link rel="stylesheet" href="{{ asset_v('css/site.css') }}">
   @stack('styles')
-  @if ($hasDark)<link rel="stylesheet" href="{{ asset_v('css/dark.css') }}" media="screen">@endif
+  @if (\App\Support\Theme::hasDark())<link rel="stylesheet" href="{{ asset_v('css/dark.css') }}" media="screen">@endif
   @if ($theme)<style>{!! $theme !!}</style>@endif
   @unless ($inAdmin)
     @include('partials.tracking')

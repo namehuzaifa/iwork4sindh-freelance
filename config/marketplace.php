@@ -83,7 +83,7 @@ return [
 
     'company_sizes' => ['Just me', '2 – 10 employees', '11 – 50 employees', '51 – 200 employees', '200+ employees'],
 
-    /* Profile strength: points add up to 100. Identity verification joins this list with the KYC module. */
+    /* Profile strength: points add up to 100. Not the identity check: the owner can switch it off (App\Support\Identity). */
     'strength' => [
         'photo' => ['label' => 'Add a profile photo', 'points' => 10, 'section' => 'photo'],
         'title' => ['label' => 'Title, rate & location', 'points' => 10, 'section' => 'intro'],

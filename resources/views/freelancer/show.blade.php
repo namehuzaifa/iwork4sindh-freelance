@@ -35,7 +35,7 @@
           <div class="fl-profile-head">
             <div class="fl-profile-head__ava"><x-avatar :user="$user" size="xl" />@if ($presence['state'] === 'online')<span class="fl-online" title="Online now" aria-label="Online now"></span>@endif</div>
             <div class="fl-profile-head__info">
-              <h1>{{ $user->full_name }} @if ($profile->isTopRated())<x-freelancer-badge :profile="$profile" />@elseif ($facts['new'])<span class="fl-top fl-top--new"><i class="bi bi-stars"></i>New freelancer</span>@endif</h1>
+              <h1>{{ $user->full_name }} <x-identity-badge :user="$user" /> @if ($profile->isTopRated())<x-freelancer-badge :profile="$profile" />@elseif ($facts['new'])<span class="fl-top fl-top--new"><i class="bi bi-stars"></i>New freelancer</span>@endif</h1>
               <p class="fl-profile-head__title"><span>{{ $profile->title }}</span></p>
               <ul class="fl-meta">
                 <li><i class="bi bi-geo-alt"></i><span>{{ $user->location }}</span></li>

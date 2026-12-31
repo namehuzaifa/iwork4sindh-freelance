@@ -45,6 +45,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'identity_verified_at' => 'datetime',
             'suspended_at' => 'datetime',
             'last_login_at' => 'datetime',
             'last_seen_at' => 'datetime',
@@ -89,6 +90,18 @@ class User extends Authenticatable
     public function emailOtp(): HasOne
     {
         return $this->hasOne(EmailOtp::class);
+    }
+
+    /** Every time the person sent an identity document (KYC). */
+    public function identityChecks(): HasMany
+    {
+        return $this->hasMany(IdentityCheck::class);
+    }
+
+    /** The newest one. Whether the identity is verified: identity_verified_at, or App\Support\Identity for the rules. */
+    public function identityCheck(): HasOne
+    {
+        return $this->hasOne(IdentityCheck::class)->latestOfMany();
     }
 
     /** Projects posted by a client. */

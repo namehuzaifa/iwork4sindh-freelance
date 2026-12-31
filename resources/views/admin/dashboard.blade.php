@@ -16,8 +16,8 @@
 @section('content')
 <section class="card adm-now" aria-label="Right now">
   @foreach ([
-      ['bi-people', number_format($now['users']), 'Accounts', number_format($now['freelancers']).' freelancers · '.number_format($now['clients']).' clients', route('admin.users.index')],
-      ['bi-broadcast', number_format($now['online']), 'Online now', null, route('admin.users.index', ['status' => 'online'])],
+      ['bi-people', number_format($now['users']), 'Accounts', number_format($now['freelancers']).' freelancers · '.number_format($now['clients']).' clients', route('admin.freelancers')],
+      ['bi-broadcast', number_format($now['online']), 'Online now', number_format($now['online_freelancers']).' freelancers · '.number_format($now['online'] - $now['online_freelancers']).' clients', route($now['online'] && ! $now['online_freelancers'] ? 'admin.clients' : 'admin.freelancers', ['status' => 'online'])],
       ['bi-megaphone', number_format($now['open_projects']), 'Open projects', number_format($now['waiting_bids']).' '.Str::plural('bid', $now['waiting_bids']).' waiting', route('admin.projects.index', ['status' => 'open'])],
       ['bi-kanban', number_format($now['active_contracts']), 'Contracts in progress', $rs($now['open_value']).' of work not finished', route('admin.contracts.index', ['status' => 'active'])],
       ['bi-hourglass-split', number_format($now['to_review']), 'Waiting for clients', 'to approve the work', route('admin.payments.index', ['status' => 'submitted'])],

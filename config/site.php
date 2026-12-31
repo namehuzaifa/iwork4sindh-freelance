@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\Identity;
+
 /*
  * The website settings of the admin panel (Website > Site settings) and what they are until an admin changes them.
  * App\Support\Site reads them: site('name'). Adding a field here is enough to show, check and save it.
@@ -132,7 +134,7 @@ return [
             ],
         ]],
 
-        'marketplace' => ['Marketplace', 'bi-shop', 'Exchange rates, badges and how long things are kept', [
+        'marketplace' => ['Marketplace', 'bi-shop', 'Exchange rates, badges, identity checks and how long things are kept', [
             'Exchange rates' => [
                 'rate_usd' => ['number', 'Rupees for 1 US dollar', 276, ['required' => true, 'min' => 1, 'max' => 100000, 'step' => 0.01, 'config' => 'marketplace.currencies.USD.pkr', 'help' => 'Only used to compare and add up amounts in different currencies. An agreed amount never changes.']],
                 'rate_eur' => ['number', 'Rupees for 1 euro', 298, ['required' => true, 'min' => 1, 'max' => 100000, 'step' => 0.01, 'config' => 'marketplace.currencies.EUR.pkr']],
@@ -147,6 +149,10 @@ return [
             ],
             'Contracts' => [
                 'auto_end_days' => ['number', 'Days until a finished contract ends by itself', 7, ['required' => true, 'min' => 1, 'max' => 90, 'config' => 'marketplace.auto_end_days', 'help' => 'Counted from the day the last milestone was approved. Hourly contracts have no milestones and never end by themselves.']],
+            ],
+            'Identity checks (KYC)' => [
+                'identity_mode' => ['select', 'Identity verification', 'optional', ['choices' => Identity::MODES, 'config' => 'marketplace.identity.mode', 'help' => 'Required: a freelancer sends a CNIC or passport before the first bid, and a contract starts only when both sides are verified. Running contracts go on.']],
+                'identity_days' => ['number', 'Days the documents stay after the decision', 30, ['required' => true, 'min' => 1, 'max' => 365, 'config' => 'marketplace.identity.keep_days', 'help' => 'Then the pictures, name, number and date of birth are deleted for good. The result and the last 4 digits stay.']],
             ],
             'How long things are kept' => [
                 'chat_days' => ['number', 'Days a chat stays after its contract ended', 30, ['required' => true, 'min' => 1, 'max' => 365, 'config' => 'marketplace.chat_keep_days', 'help' => 'Then its messages and files are deleted for good.']],

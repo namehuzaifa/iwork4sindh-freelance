@@ -7,7 +7,7 @@
   <div class="card"><x-empty icon="bi-search" title="Nothing found" text="Check the spelling or try a shorter word." /></div>
 @else
   <div class="adm-grid">
-    @if ($users->isNotEmpty())<section class="card card--flush"><div class="card__head"><h2>People</h2><a class="link-arrow" href="{{ route('admin.users.index', ['q' => $q]) }}">All <i class="bi bi-arrow-right"></i></a></div>
+    @if ($users->isNotEmpty())<section class="card card--flush"><div class="card__head"><h2>People</h2><span class="row"><a class="link-arrow" href="{{ route('admin.freelancers', ['q' => $q]) }}">Freelancers <i class="bi bi-arrow-right"></i></a><a class="link-arrow" href="{{ route('admin.clients', ['q' => $q]) }}">Clients <i class="bi bi-arrow-right"></i></a></span></div>
       @foreach ($users as $user)<a class="adm-mini" href="{{ route('admin.users.show', $user) }}"><x-avatar :user="$user" size="sm" /><div><strong>{{ $user->display_name }}</strong><small>{{ ucfirst($user->role) }} · {{ $user->email }}</small></div></a>@endforeach</section>@endif
     @if ($projects->isNotEmpty())<section class="card card--flush"><div class="card__head"><h2>Projects</h2><a class="link-arrow" href="{{ route('admin.projects.index', ['q' => $q]) }}">All <i class="bi bi-arrow-right"></i></a></div>
       @foreach ($projects as $project)<a class="adm-mini" href="{{ route('admin.projects.show', $project) }}"><i class="bi bi-megaphone"></i><div><strong>{{ $project->title }}</strong><small>{{ $project->client->display_name }} · {{ \App\Models\Project::STATUSES[$project->status] }}</small></div></a>@endforeach</section>@endif

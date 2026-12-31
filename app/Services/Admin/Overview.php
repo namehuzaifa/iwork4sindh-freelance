@@ -13,6 +13,7 @@ use App\Models\Review;
 use App\Models\Skill;
 use App\Models\User;
 use App\Models\UserActivity;
+use App\Support\Identity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -86,6 +87,7 @@ class Overview
             'freelancers' => User::where('role', User::FREELANCER)->count(),
             'clients' => User::where('role', User::CLIENT)->count(),
             'online' => User::online()->count(),
+            'online_freelancers' => User::online()->where('role', User::FREELANCER)->count(),
             'open_projects' => Project::open()->count(),
             'waiting_bids' => Proposal::where('status', Proposal::ACTIVE)->whereHas('project', fn ($q) => $q->where('status', Project::OPEN))->count(),
             'active_contracts' => Contract::where('status', Contract::ACTIVE)->count(),
@@ -101,13 +103,16 @@ class Overview
         return collect([
             ['New reports on contracts', ContractReport::where('status', ContractReport::NEW)->count(), 'bi-shield-exclamation', route('admin.reports.index', ['status' => ContractReport::NEW]), true],
             ['Reports under review', ContractReport::where('status', ContractReport::REVIEWING)->count(), 'bi-hourglass-split', route('admin.reports.index', ['status' => ContractReport::REVIEWING]), false],
+            ['Identities to check', auth('admin')->user()?->checksIdentity() ? Identity::waiting() : 0, 'bi-person-vcard', route('admin.identity.index'), true],
             ['New messages', ContactMessage::where('status', 'new')->count(), 'bi-envelope', route('admin.messages.index', ['status' => 'new']), true],
             ['Milestones past their date', People::overdue()->count(), 'bi-calendar-x', route('admin.payments.index', ['status' => 'overdue']), true],
             ['Work waiting for the client for over 3 days', People::milestones()->where('contracts.status', Contract::ACTIVE)->where('milestones.status', Milestone::SUBMITTED)->where('milestones.submitted_at', '<', now()->subDays(3))->count(), 'bi-hourglass', route('admin.payments.index', ['status' => 'submitted']), false],
             ['1–2 star reviews in 30 days', Review::visible()->where('rating', '<=', 2)->where('created_at', '>=', today()->subDays(29))->count(), 'bi-star-half', route('admin.reviews.index', ['rating' => 'low', 'state' => 'visible']), false],
             ['New skills to check', Skill::where('is_approved', false)->count(), 'bi-stars', route('admin.skills.index'), false],
-            ['Emails not verified', User::whereNull('email_verified_at')->count(), 'bi-envelope-exclamation', route('admin.users.index', ['status' => 'unverified']), false],
-            ['Suspended accounts', User::where('status', 'suspended')->count(), 'bi-slash-circle', route('admin.users.index', ['status' => 'suspended']), false],
+            ['Freelancers with an email not verified', User::where('role', User::FREELANCER)->whereNull('email_verified_at')->count(), 'bi-envelope-exclamation', route('admin.freelancers', ['status' => 'unverified']), false],
+            ['Clients with an email not verified', User::where('role', User::CLIENT)->whereNull('email_verified_at')->count(), 'bi-envelope-exclamation', route('admin.clients', ['status' => 'unverified']), false],
+            ['Suspended freelancers', User::where('role', User::FREELANCER)->where('status', 'suspended')->count(), 'bi-slash-circle', route('admin.freelancers', ['status' => 'suspended']), false],
+            ['Suspended clients', User::where('role', User::CLIENT)->where('status', 'suspended')->count(), 'bi-slash-circle', route('admin.clients', ['status' => 'suspended']), false],
         ])->filter(fn ($item) => $item[1])->values();
     }
 

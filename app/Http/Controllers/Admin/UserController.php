@@ -13,26 +13,14 @@ use App\Models\User;
 use App\Models\UserActivity;
 use App\Services\Admin\Earnings;
 use App\Services\Admin\People;
-use App\Support\Csv;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/** One freelancer or client: everything about the person, and the actions. The lists are in PeopleController. */
 class UserController extends Controller
 {
-    public const STATUSES = ['active' => 'Active', 'online' => 'Online now', 'unverified' => 'Email not verified', 'suspended' => 'Suspended', 'no_profile' => 'Profile not finished'];
-
-    public function index(Request $request): View
-    {
-        return view('admin.users.index', [
-            'users' => $this->filtered($request)->with(['freelancerProfile', 'clientProfile'])->latest('id')->paginate(25)->withQueryString(),
-            'statuses' => self::STATUSES,
-            'countries' => User::whereNotNull('country_code')->groupBy('country_code')->selectRaw('country_code, count(*) as total')->pluck('total', 'country_code')->all(),
-        ]);
-    }
-
     /** One account in tabs; each tab loads only what it shows. */
     public function show(Request $request, User $user): View
     {
@@ -104,22 +92,6 @@ class UserController extends Controller
         return back()->with('status', 'The email is marked as verified. The person can log in now.');
     }
 
-    public function export(Request $request): StreamedResponse
-    {
-        $query = $this->filtered($request)->with(['freelancerProfile', 'clientProfile']);
-        AdminActivity::record('users.exported', 'Downloaded the user list ('.$query->count().' rows)');
-
-        return Csv::download('users', ['ID', 'Account', 'Name', 'Business', 'Email', 'Email verified', 'Phone', 'Country', 'City', 'Status', 'Joined', 'Last login'], function ($add) use ($query) {
-            foreach ($query->lazyById(500) as $user) {
-                $add([
-                    $user->id, $user->role, $user->full_name, $user->clientProfile?->display_name, $user->email,
-                    $user->email_verified_at ? 'yes' : 'no', $user->phone, $user->country_name, $user->city, $user->status,
-                    $user->created_at->format('Y-m-d H:i'), $user->last_login_at?->format('Y-m-d H:i'),
-                ]);
-            }
-        });
-    }
-
     /** By name, business, email or phone. */
     public static function search(Builder $query, string $search): Builder
     {
@@ -134,22 +106,5 @@ class UserController extends Controller
                 ->orWhereHas('clientProfile', fn ($client) => $client->where('display_name', 'like', $like))
                 ->when(strlen($digits) >= 5, fn ($q) => $q->orWhere('users.phone', 'like', "%{$digits}%")));
         });
-    }
-
-    private function filtered(Request $request): Builder
-    {
-        return self::search(User::query(), (string) $request->query('q'))
-            ->when(in_array($request->query('role'), [User::CLIENT, User::FREELANCER], true), fn ($q) => $q->where('role', $request->query('role')))
-            ->when(is_string($request->query('country')) && $request->query('country') !== '', fn ($q) => $q->where('country_code', $request->query('country')))
-            ->when($request->query('status'), fn (Builder $q, $status) => match ($status) {
-                'active' => $q->where('status', 'active')->whereNotNull('email_verified_at'),
-                'online' => $q->online(),
-                'unverified' => $q->whereNull('email_verified_at'),
-                'suspended' => $q->where('status', 'suspended'),
-                'no_profile' => $q->whereNotNull('email_verified_at')->where(fn ($q) => $q
-                    ->where(fn ($q) => $q->where('role', User::FREELANCER)->doesntHave('freelancerProfile'))
-                    ->orWhere(fn ($q) => $q->where('role', User::CLIENT)->whereDoesntHave('clientProfile', fn ($q) => $q->whereNotNull('completed_at')))),
-                default => $q,
-            });
     }
 }

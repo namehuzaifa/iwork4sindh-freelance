@@ -17,12 +17,19 @@ class Theme
     /** The home page uses a second font for its headlines; it is only loaded there. */
     private const HOME_HEADINGS = 'Fraunces';
 
-    /** Whether this page is shown in dark colours: the choice of a logged-in person or an admin, kept in a cookie by app.js. */
+    /** Who can choose dark colours: people who are logged in, and admins, also on the pages outside the panel. Visitors have no button. */
+    public static function hasDark(): bool
+    {
+        return request()->is('admin', 'admin/*') || auth('web')->check() || auth('admin')->check();
+    }
+
+    /** Whether this page is shown in dark colours. One choice for the whole website and the panel, kept in the cookie fl_theme by app.js. */
     public static function isDark(): bool
     {
-        $inAdmin = request()->is('admin', 'admin/*');
+        // Before 31 December 2026 the website and the panel each had their own cookie: used until the button is pressed again
+        $before = request()->is('admin', 'admin/*') ? 'admin_theme' : 'site_theme';
 
-        return request()->cookie($inAdmin ? 'admin_theme' : 'site_theme') === 'dark' && ($inAdmin || auth('web')->check());
+        return self::hasDark() && (request()->cookie('fl_theme') ?? request()->cookie($before)) === 'dark';
     }
 
     /** @return string CSS, or '' when nothing was changed */

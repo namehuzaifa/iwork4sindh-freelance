@@ -26,6 +26,7 @@ class AdminController extends Controller
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:255', 'unique:admins'],
             'role' => ['required', Rule::in(array_keys(Admin::ROLES))],
+            'checks_identity' => ['sometimes', 'boolean'],
         ]);
 
         $password = Str::password(16, symbols: false);
@@ -40,6 +41,7 @@ class AdminController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'role' => ['required', Rule::in(array_keys(Admin::ROLES))],
+            'checks_identity' => ['sometimes', 'boolean'],
             'is_active' => ['required', 'boolean'],
         ]);
         if ($admin->is($request->user('admin'))) {
@@ -47,7 +49,7 @@ class AdminController extends Controller
         }
 
         $admin->update($data);
-        AdminActivity::record('admin.updated', "Changed admin {$admin->email}: {$admin->role_label}, ".($admin->is_active ? 'active' : 'not active'), $admin);
+        AdminActivity::record('admin.updated', "Changed admin {$admin->email}: {$admin->role_label}, ".($admin->is_active ? 'active' : 'not active').(! $admin->isSuper() && $admin->checks_identity ? ', may check identities' : ''), $admin);
 
         return back()->with('status', 'Admin saved.');
     }

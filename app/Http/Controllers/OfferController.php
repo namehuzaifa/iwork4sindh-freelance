@@ -7,6 +7,7 @@ use App\Models\Offer;
 use App\Models\Project;
 use App\Models\UserActivity;
 use App\Support\DeclineReason;
+use App\Support\Identity;
 use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,6 +62,9 @@ class OfferController extends Controller
             }
             if (! $project->isOpen() || ! $project->isLive()) {
                 return 'This project is no longer open, so the offer cannot be accepted.';
+            }
+            if ($problem = Identity::cannotHire($project->client, $user, $user)) {
+                return $problem;
             }
 
             return $offer->setRelation('project', $project)->startContract();

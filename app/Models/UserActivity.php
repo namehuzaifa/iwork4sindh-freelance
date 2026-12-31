@@ -30,6 +30,7 @@ class UserActivity extends Model
         'contract' => ['Contracts & milestones', 'bi-kanban'],
         'service' => ['Services', 'bi-box-seam'],
         'report' => ['Reports', 'bi-shield-exclamation'],
+        'identity' => ['Identity checks', 'bi-person-vcard'],
     ];
 
     /** Actions with an icon of their own */

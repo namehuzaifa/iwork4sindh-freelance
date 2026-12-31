@@ -21,6 +21,7 @@ class EnsureAdminIsActive
         }
 
         abort_if($role === 'super' && ! $admin->isSuper(), 403);
+        abort_if($role === 'identity' && ! $admin->checksIdentity(), 403);
 
         return $next($request);
     }

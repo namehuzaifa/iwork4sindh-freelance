@@ -11,6 +11,7 @@
       <div class="row"><a class="btn btn-outline" href="{{ $user->profile_url }}"><i class="bi bi-eye"></i>View profile</a><a class="btn btn-primary" href="{{ route('post-project') }}"><i class="bi bi-plus-lg"></i>Post a project</a></div>
     </div>
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
+    <x-identity-callout :user="$user" />
     @if ($welcome)
       <div class="fl-start"><h2>Get started</h2><p>Three steps to your first hire.</p><div class="fl-start__steps">
         <div class="fl-start__step is-done"><div class="row"><span class="fl-start__n"><i class="bi bi-check-lg"></i></span><strong>Set up your profile</strong></div><p>Business details added.</p><a class="link-arrow" href="{{ route('client.profile.edit') }}">Edit <i class="bi bi-arrow-right"></i></a></div>
@@ -78,6 +79,7 @@
         @endif
       </div>
       <aside class="fl-side">
+        <x-identity-card :user="$user" />
         <div class="card"><h2 class="card-title tag-title">Freelancers to look at</h2>
           <div class="stack">
             @forelse ($recommended as $profile)

@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\CodeController;
 use App\Http\Controllers\Admin\ContractController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EarningController;
+use App\Http\Controllers\Admin\IdentityController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\NotificationController;
 use App\Http\Controllers\Admin\PaymentController;
@@ -46,8 +47,7 @@ Route::middleware(['auth:admin', 'admin.active'])->group(function () {
     Route::get('/clients', [PeopleController::class, 'clients'])->name('clients');
     Route::get('/people/{role}/export', [PeopleController::class, 'export'])->whereIn('role', ['freelancers', 'clients'])->middleware('admin.active:super')->name('people.export');
 
-    Route::get('/users', [UserController::class, 'index'])->name('users.index');
-    Route::get('/users/export', [UserController::class, 'export'])->middleware('admin.active:super')->name('users.export');
+    Route::redirect('/users', '/admin/freelancers')->name('users.old'); // was one list of all accounts
     Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
     Route::post('/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
     Route::post('/users/{user}/reactivate', [UserController::class, 'reactivate'])->name('users.reactivate');
@@ -81,6 +81,14 @@ Route::middleware(['auth:admin', 'admin.active'])->group(function () {
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/{report}', [ReportController::class, 'show'])->name('reports.show');
     Route::put('/reports/{report}', [ReportController::class, 'update'])->name('reports.update');
+
+    Route::middleware('admin.active:identity')->prefix('identity')->name('identity.')->group(function () {
+        Route::get('/', [IdentityController::class, 'index'])->name('index');
+        Route::get('/{check}', [IdentityController::class, 'show'])->name('show');
+        Route::get('/{check}/{kind}', [IdentityController::class, 'picture'])->whereIn('kind', ['front', 'back', 'selfie'])->name('picture');
+        Route::post('/{check}/approve', [IdentityController::class, 'approve'])->name('approve');
+        Route::post('/{check}/reject', [IdentityController::class, 'reject'])->name('reject');
+    });
 
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
     Route::post('/notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read');

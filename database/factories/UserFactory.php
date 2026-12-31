@@ -31,6 +31,11 @@ class UserFactory extends Factory
         return $this->state(['email_verified_at' => null]);
     }
 
+    public function freelancer(): static
+    {
+        return $this->state(['role' => User::FREELANCER]);
+    }
+
     public function client(): static
     {
         return $this->state(['role' => User::CLIENT]);

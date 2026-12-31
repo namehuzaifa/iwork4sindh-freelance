@@ -13,6 +13,7 @@ use App\Http\Controllers\ContractReportController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\IdentityController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ManageProjectController;
@@ -140,6 +141,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/proposals/{id}/shortlist', [ProjectProposalController::class, 'shortlist'])->name('proposals.shortlist');
         Route::post('/proposals/{id}/archive', [ProjectProposalController::class, 'archive'])->name('proposals.archive');
         Route::post('/proposals/{id}/accept', [ProjectProposalController::class, 'accept'])->middleware('throttle:30,60,proposal-accept')->name('proposals.accept');
+        Route::post('/proposals/{id}/ask-identity', [ProjectProposalController::class, 'askIdentity'])->middleware('throttle:20,60,ask-identity')->name('proposals.ask-identity');
         Route::post('/offers/{id}/withdraw', [OfferController::class, 'withdraw'])->name('offers.withdraw'); // offers sent before bids were accepted directly
         Route::post('/workspace/{id}/milestones/{milestone}/approve', [MilestoneController::class, 'approve'])->name('milestones.approve');
         Route::post('/workspace/{id}/milestones/{milestone}/changes', [MilestoneController::class, 'changes'])->name('milestones.changes');
@@ -190,6 +192,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
     Route::post('/notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read');
     Route::get('/notifications/{notification}', [NotificationController::class, 'open'])->whereUuid('notification')->name('notifications.open');
+
+    Route::get('/identity', [IdentityController::class, 'show'])->name('identity');
+    Route::post('/identity', [IdentityController::class, 'store'])->middleware('throttle:20,60,identity')->name('identity.store');
 
     Route::get('/settings', [SettingsController::class, 'show'])->name('settings');
     Route::put('/settings/account', [SettingsController::class, 'updateAccount'])->name('settings.account');

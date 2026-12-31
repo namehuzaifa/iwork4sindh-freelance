@@ -28,7 +28,7 @@ class AdminTest extends TestCase
     public function test_the_panel_is_closed_to_everyone_else(): void
     {
         $this->get('/admin')->assertRedirect('/admin/login');
-        $this->actingAs(User::factory()->ready()->create())->get('/admin/users')->assertRedirect('/admin/login');
+        $this->actingAs(User::factory()->ready()->create())->get('/admin/freelancers')->assertRedirect('/admin/login');
     }
 
     public function test_login_and_logout(): void
@@ -69,7 +69,7 @@ class AdminTest extends TestCase
         $client = User::factory()->client()->create();
         $message = ContactMessage::create(['name' => 'A', 'email' => 'a@example.com', 'subject' => 'S', 'message' => 'Hello there']);
         $project = Project::factory()->skills(['PHP'])->create();
-        foreach (['', "/projects/{$project->id}", '/projects', "/users/{$project->user_id}", '/users', "/users/{$user->id}", "/users/{$client->id}", '/categories', '/skills', '/skills?tab=approved', '/messages', "/messages/{$message->id}", '/admins', '/activity', '/account'] as $url) {
+        foreach (['', "/projects/{$project->id}", '/projects', "/users/{$project->user_id}", '/freelancers', '/clients', "/users/{$user->id}", "/users/{$client->id}", '/categories', '/skills', '/skills?tab=approved', '/messages', "/messages/{$message->id}", '/admins', '/activity', '/account'] as $url) {
             $this->get("/admin{$url}")->assertOk();
         }
         $this->assertSame('read', $message->fresh()->status);
@@ -78,8 +78,8 @@ class AdminTest extends TestCase
     public function test_moderators_cannot_open_super_admin_pages(): void
     {
         $this->login('moderator');
-        $this->get('/admin/users')->assertOk();
-        foreach (['/admin/admins', '/admin/activity', '/admin/users/export'] as $url) {
+        $this->get('/admin/freelancers')->assertOk();
+        foreach (['/admin/admins', '/admin/activity', '/admin/people/freelancers/export'] as $url) {
             $this->get($url)->assertForbidden();
         }
         $this->post('/admin/admins', ['name' => 'X', 'email' => 'x@example.com', 'role' => 'super_admin'])->assertForbidden();
@@ -91,14 +91,18 @@ class AdminTest extends TestCase
         $this->login();
         User::factory()->ready()->create(['first_name' => 'Sana', 'last_name' => 'Rind', 'phone' => '+923001234567']);
         User::factory()->client()->unverified()->create(['first_name' => 'Bilal']);
-        foreach (['q=sana+rind', 'q=0300-1234567', 'role=freelancer', 'status=active'] as $query) {
-            $this->get("/admin/users?{$query}")->assertSee('Sana Rind')->assertDontSee('Bilal');
+        foreach (['', 'q=sana+rind', 'q=0300-1234567', 'status=active', 'country=PK'] as $query) {
+            $this->get("/admin/freelancers?{$query}")->assertSee('Sana Rind')->assertDontSee('Bilal');
         }
-        $this->get('/admin/users?status=unverified')->assertSee('Bilal')->assertDontSee('Sana Rind');
-        $this->get('/admin/users?q=%25')->assertDontSee('Sana Rind');
-        $this->get('/admin/users')->assertSeeInOrder(['All countries', 'Users from', 'data-count="2"', 'Pakistan', 'Other countries', 'United Kingdom'], false)->assertDontSee('</i>Clear</a>', false);
-        $this->get('/admin/users?country=PK')->assertSee('Sana Rind')->assertSee('</i>Clear</a>', false);
-        $this->get('/admin/users?country=GB')->assertDontSee('Sana Rind');
+        foreach (['q=%25', 'country=GB', 'status=suspended', 'status=unverified', 'status=no_profile'] as $query) {
+            $this->get("/admin/freelancers?{$query}")->assertOk()->assertSee('No freelancers found')->assertDontSee('Sana Rind');
+        }
+        foreach (['', 'status=unverified', 'status=unverified&sort=spent&q=bilal'] as $query) {
+            $this->get("/admin/clients?{$query}")->assertSee('Bilal')->assertDontSee('Sana Rind');
+        }
+        $this->get('/admin/freelancers')->assertSeeInOrder(['Active <b>1</b>', 'Suspended <b>0</b>', 'All countries', 'Freelancers from', 'data-count="1"', 'Pakistan', 'Other countries', 'United Kingdom'], false)->assertDontSee('</i>Clear</a>', false);
+        $this->get('/admin/freelancers?country=PK')->assertSee('</i>Clear</a>', false);
+        $this->get('/admin/users')->assertRedirect('/admin/freelancers'); // was one list of all accounts
     }
 
     public function test_suspend_and_reactivate(): void
@@ -106,7 +110,9 @@ class AdminTest extends TestCase
         $admin = $this->login('moderator');
         $user = User::factory()->ready()->create();
         $this->post("/admin/users/{$user->id}/suspend", ['reason' => ''])->assertSessionHasErrors('reason');
-        $this->post("/admin/users/{$user->id}/suspend", ['reason' => 'Spam profile'])->assertSessionHas('status');
+        $this->get('/admin/freelancers')->assertSee("/admin/users/{$user->id}/suspend")->assertDontSee('Reactivate');
+        $this->from('/admin/freelancers?status=active')->post("/admin/users/{$user->id}/suspend", ['reason' => 'Spam profile'])->assertRedirect('/admin/freelancers?status=active')->assertSessionHas('status');
+        $this->get('/admin/freelancers?status=suspended')->assertSee($user->full_name)->assertSee("/admin/users/{$user->id}/reactivate")->assertDontSee("/admin/users/{$user->id}/suspend");
         $this->assertTrue($user->fresh()->isSuspended());
         $this->assertDatabaseHas('admin_activities', ['action' => 'user.suspended', 'subject_id' => $user->id]);
         $this->browser()->get($user->profile_url)->assertNotFound();
@@ -128,7 +134,7 @@ class AdminTest extends TestCase
     {
         $this->login();
         User::factory()->create(['first_name' => '=HYPERLINK("http://x")', 'last_name' => 'A', 'phone' => '+923001234567']);
-        $csv = $this->get('/admin/users/export')->assertOk()->streamedContent();
+        $csv = $this->get('/admin/people/freelancers/export')->assertOk()->streamedContent();
         $this->assertStringContainsString("'=HYPERLINK", $csv);
         $this->assertStringContainsString(',+923001234567,', $csv);
     }

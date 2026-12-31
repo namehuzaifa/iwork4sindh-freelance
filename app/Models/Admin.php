@@ -11,7 +11,7 @@ class Admin extends Authenticatable
 
     public const ROLES = ['super_admin' => 'Super admin', 'moderator' => 'Moderator'];
 
-    protected $fillable = ['name', 'email', 'password', 'role', 'is_active'];
+    protected $fillable = ['name', 'email', 'password', 'role', 'checks_identity', 'is_active'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -19,12 +19,18 @@ class Admin extends Authenticatable
 
     protected function casts(): array
     {
-        return ['password' => 'hashed', 'is_active' => 'boolean', 'two_factor' => 'boolean', 'last_login_at' => 'datetime'];
+        return ['password' => 'hashed', 'is_active' => 'boolean', 'checks_identity' => 'boolean', 'two_factor' => 'boolean', 'last_login_at' => 'datetime'];
     }
 
     public function isSuper(): bool
     {
         return $this->role === 'super_admin';
+    }
+
+    /** May open identity documents and decide about them: super admins, and moderators who were given it. */
+    public function checksIdentity(): bool
+    {
+        return $this->isSuper() || $this->checks_identity;
     }
 
     public function getRoleLabelAttribute(): string

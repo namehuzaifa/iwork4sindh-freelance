@@ -12,8 +12,8 @@
     <a href="{{ route('home') }}" class="brand" aria-label="{{ site('name') }} home"><x-logo /></a>
     <nav class="nav" aria-label="Main"><a href="{{ route('home') }}" class="nav-feature"><i class="bi bi-laptop"></i>{{ site('product') ?: site('name') }}<span class="nav-new">New</span></a></nav>
     <div class="header-actions">
+      @if (\App\Support\Theme::hasDark())<x-theme-toggle class="flh__icon" />@endif
       @auth
-        <x-theme-toggle class="flh__icon" />
         <a href="{{ route('dashboard') }}" class="btn btn-primary btn-sm"><i class="bi bi-grid-1x2"></i>Dashboard</a>
       @else
         <a href="{{ route('login') }}" class="btn btn-ghost btn-sm signin-btn" aria-label="Sign In"><i class="bi bi-person-circle"></i><span>Sign In</span></a>

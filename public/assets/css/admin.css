@@ -160,6 +160,8 @@ a.stage:hover { border-color: var(--primary-300); }
 .card--flush .pagination { margin: 0; padding: var(--s-5); border-top: 1px solid var(--gray-100); flex-wrap: wrap; }
 .adm-actions { display: flex; gap: 6px; justify-content: flex-end; }
 .adm-actions form { margin: 0; }
+.adm-actions .btn-icon { flex: none; width: 36px; }
+.adm-actions .adm-bad { --btn-fg: var(--danger-500); }
 .adm-count { padding: 10px var(--s-5); margin: 0; font-size: var(--fs-xs); color: var(--gray-500); }
 .adm .table th { padding: 10px var(--s-4); text-transform: none; letter-spacing: 0; background: #FAFBFC; border-bottom: 1px solid var(--adm-line); white-space: nowrap; }
 .adm .table td { padding: 12px var(--s-4); }
@@ -168,7 +170,12 @@ a.stage:hover { border-color: var(--primary-300); }
 .table td.nowrap { white-space: nowrap; }
 .table .is-earned { color: var(--green-700); }
 .adm .table--money th, .adm .table--money td { padding-inline: 11px; }
-.table--money .adm-progress { min-width: 84px; }
+.table--money .adm-progress, .table--people .adm-progress { min-width: 84px; }
+.adm .table--people :is(th, td) { padding-inline: 10px; }
+/* The buttons stay in view when the table is wider than the screen */
+.table--people :is(th, td):last-child { position: sticky; right: 0; padding-right: var(--s-5); }
+.table--people td:last-child { background: var(--white); }
+.table--people tr:hover td:last-child { background: var(--gray-50); }
 .adm-what { display: flex; align-items: flex-start; gap: 10px; min-width: 260px; }
 .adm-what .bi { flex: none; line-height: 1.5; color: var(--gray-500); }
 .adm-what .bi.is-bad { color: var(--danger-500); }
@@ -196,6 +203,7 @@ a.stage:hover { border-color: var(--primary-300); }
 .adm-log small { display: block; color: var(--gray-500); margin-top: 2px; }
 .adm-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .adm-dl--narrow { grid-template-columns: 110px minmax(0, 1fr); }
+.adm-dl.mt-4 { margin-top: var(--s-4); }
 .adm-mini { display: flex; align-items: center; gap: var(--s-3); padding: 11px var(--s-5); border-bottom: 1px solid var(--gray-100); color: inherit; }
 .adm-mini:last-child { border-bottom: 0; }
 .adm-mini:hover { background: var(--gray-50); }
@@ -306,6 +314,16 @@ a.stage:hover { border-color: var(--primary-300); }
 /* A short list of steps, e.g. on a report */
 .adm-steps { margin: 0; padding-left: 1.2em; list-style: disc; color: var(--gray-700); }
 .adm-steps li + li { margin-top: 6px; }
+.adm-steps--list { list-style: decimal; font-size: var(--fs-sm); }
+
+/* Pictures of an identity document next to the selfie */
+.adm-ids { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); }
+.adm-ids figure { margin: 0; }
+.adm-ids .is-wide { grid-column: 1 / -1; }
+.adm-ids img { display: block; width: 100%; max-height: 320px; object-fit: contain; border: 1px solid var(--gray-200); border-radius: var(--r-sm); background: var(--gray-50); }
+.adm-ids .is-wide img { max-height: 440px; }
+.adm-ids figcaption { margin-top: 6px; font-size: var(--fs-xs); color: var(--gray-500); }
+@media (max-width: 640px) { .adm-ids { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- Website settings ---------- */
 .set-page--preview { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s-4); align-items: start; }

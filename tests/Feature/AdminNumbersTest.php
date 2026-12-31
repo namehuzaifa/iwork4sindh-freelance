@@ -112,7 +112,7 @@ class AdminNumbersTest extends TestCase
         foreach (['', '?days=7', '?days=84', '?days=365', '?days=5'] as $query) {
             $this->get("/admin{$query}")->assertOk()->assertSee('Projects that earned most');
         }
-        foreach (['freelancers', 'clients', 'users', 'projects', 'bids', 'contracts', 'payments', 'earnings', 'services', 'reviews', 'reports'] as $page) {
+        foreach (['freelancers', 'clients', 'projects', 'bids', 'contracts', 'payments', 'earnings', 'services', 'reviews', 'reports'] as $page) {
             $this->get("/admin/{$page}")->assertOk();
             $this->get("/admin/{$page}?q=100%25'\"&status=none&sort=none&busy=none")->assertOk();
         }
@@ -130,11 +130,18 @@ class AdminNumbersTest extends TestCase
 
     public function test_light_and_dark(): void
     {
-        $this->get('/admin')->assertOk()->assertSee('data-theme-toggle="admin_theme"', false)->assertDontSee('data-theme="dark"', false);
-        $this->withUnencryptedCookie('admin_theme', 'dark')->get('/admin')->assertOk()->assertSee('<html lang="en" data-theme="dark">', false);
-        $this->withUnencryptedCookie('admin_theme', '"><script>')->get('/admin')->assertOk()->assertDontSee('<html lang="en" data-theme', false);
-        $this->browser()->withUnencryptedCookie('admin_theme', 'dark')->get('/')->assertOk()->assertDontSee('data-theme', false);
-        $this->browser()->actingAs($this->sana)->withUnencryptedCookie('admin_theme', 'dark')->get('/dashboard')->assertOk()->assertDontSee('<html lang="en" data-theme', false);
+        $this->get('/admin')->assertOk()->assertSee('data-theme-toggle', false)->assertDontSee('data-theme="dark"', false);
+        $dark = '<html lang="en" data-theme="dark">';
+        $this->withUnencryptedCookie('admin_theme', 'dark')->get('/admin')->assertOk()->assertSee($dark, false); // the cookie of before
+        $this->withUnencryptedCookie('fl_theme', 'light')->get('/admin')->assertOk()->assertDontSee($dark, false);
+        $this->withUnencryptedCookie('fl_theme', '"><script>')->get('/admin')->assertOk()->assertDontSee('<html lang="en" data-theme', false);
+        // One choice everywhere: in the panel, on a page an admin opens from it, and as a freelancer in the same browser
+        $this->withUnencryptedCookie('fl_theme', 'dark')->get('/admin/projects')->assertOk()->assertSee($dark, false);
+        $this->app['auth']->shouldUse('web'); // as in a real request for a page outside the panel
+        $this->get('/')->assertOk()->assertSee($dark, false)->assertSee('data-theme-toggle', false);
+        $this->get('/faq')->assertOk()->assertSee($dark, false)->assertSee('data-theme-toggle', false);
+        $this->browser()->actingAs($this->sana)->get('/dashboard')->assertOk()->assertSee($dark, false);
+        $this->browser()->get('/')->assertOk()->assertDontSee('data-theme', false);
     }
 
     public function test_lists_as_files_for_excel(): void

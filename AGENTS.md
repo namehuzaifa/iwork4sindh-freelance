@@ -3,7 +3,7 @@
 Laravel 13, MySQL, Blade, plain CSS and JavaScript. Read `README.md` for setup, structure and the module list.
 
 - The site is built module by module. `freelance/` is the original HTML prototype: copy its design and wording, never edit it.
-- KYC (identity checks) is postponed. Do not build it until the owner asks.
+- Identity checks (KYC): the rules (off, optional, required) are in `App\Support\Identity`; ask it, never `identity_verified_at` alone. Documents are encrypted (`IdentityFiles`), opened only on the admin page that logs it, never emailed, never on a public page, and deleted by `identity:purge`.
 - No React and no build step. Assets live in `public/assets` and are linked with `asset_v()`.
 - Users (`web` guard, role `freelancer` or `client`) and admins (`admin` guard) are separate. In shared views use `auth('web')` when the page can also be seen by an admin.
 - Never put contact details (email, phone) on a public page.

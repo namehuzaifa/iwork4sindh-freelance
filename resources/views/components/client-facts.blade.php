@@ -11,6 +11,7 @@
     @else<i class="bi bi-star"></i><span>No reviews yet</span>@endif
   </li>
   <li><i class="bi bi-patch-check-fill text-primary"></i><span>Email address verified</span></li>
+  @if ($facts['verified'])<li><i class="bi bi-patch-check-fill text-primary"></i><span>Identity verified</span></li>@endif
 </ul>
 <dl class="fl-facts-list">
   <div><dt>{{ $client->location ?: 'Location not given' }}</dt>@if ($facts['localTime'])<dd>{{ $facts['localTime'] }} local time</dd>@endif</div>

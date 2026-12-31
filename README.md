@@ -60,7 +60,7 @@ Users and admins are separate: two tables, two logins (`web` and `admin` guards)
 | 0 | Setup | Done |
 | 1 | Sign up, log in, email code, Google, password reset | Done |
 | 2 | Freelancer and client profiles | Done |
-| 3 | Admin panel | Done. Identity checks (KYC) come later |
+| 3 | Admin panel | Done |
 | 4 | Projects: post, browse, search, save | Done |
 | 5 | Find talent, saved talent, invites | Done |
 | 6 | Proposals: apply, review, shortlist, withdraw | Done |
@@ -70,14 +70,15 @@ Users and admins are separate: two tables, two logins (`web` and `admin` guards)
 | 10 | Notifications (on the site and by email), settings, two-step login, reviews on profiles | Done |
 | 11 | Admin contracts and reviews, security review, launch preparation | Done. Going live needs the server details |
 | 12 | Services: fixed-price packages that clients order | Done |
+| 13 | Identity verification (KYC), checked by admins | Done. Starts as optional |
 
 **Admin panel.**
 
-- *People*: freelancers and clients, each with a list to search and sort by bids, contracts, milestones and money, and one page per person with tabs for all of it. *All accounts* also has people who have not finished signing up.
+- *People*: freelancers and clients, each with a list to search and sort by bids, contracts, milestones and money, and one page per person with tabs for all of it. Tabs above the lists show who is online, suspended, or has not finished signing up. Suspend, reactivate, "mark email as verified" and the public profile are buttons in the list and on the person's page (`<x-admin.person-actions>`).
 - *Work*: projects (with the freelancer that was hired), bids, contracts, earnings, milestones & payments, services. A super admin can read a contract's chat to settle a complaint; each read is logged.
 - *Earnings* (`App\Services\Admin\Earnings`) lists what each project earned, with a total, per project, freelancer or client, and between two dates. "Earned" is the sum of approved milestones: the website moves no money. Hourly contracts have no milestones, so nothing is recorded for them. Totals over several currencies are also shown in rupees, using the exchange rates of the settings.
 - Amounts of several currencies are shown as one number in rupees, with the original amounts in small print under it (`Money::total()` and `Money::parts()`).
-- *Light or dark*: the moon in the top bar, here and on the website for logged-in people. The choice is a cookie (`admin_theme`, `site_theme`) that `Theme::isDark()` reads. The colours are other values for the tokens of `main.css`, in `dark.css`; what belongs only to the panel is at the end of `admin.css`. A new style with a fixed colour needs a dark version there.
+- *Light or dark*: the moon in the top bar, here and on the website for logged-in people. One choice for everything, in the cookie `fl_theme` that `Theme::isDark()` reads; `app.js` applies it again after "Back" and in other open tabs. The colours are other values for the tokens of `main.css`, in `dark.css`; what belongs only to the panel is at the end of `admin.css`. A new style with a fixed colour needs a dark version there.
 - *Trust*: reports, reviews (hide one with a reason), contact messages.
 - *Website*: settings, SEO, custom code, categories, skills. *Admins* and the activity log.
 - *Activity log*: what freelancers and clients do (logins, profile changes, projects, bids, milestones, services, reports) and, in a second tab, what admins do. Code records a step with `UserActivity::record()` or `AdminActivity::record()`; the steps of a contract come from `Contract::record()`. Chat messages are not in it. Entries of users are deleted after a year (Site settings > Marketplace); those of admins stay.
@@ -92,7 +93,7 @@ Moderators see everything except settings, SEO, custom code, admins, the activit
 
 Freelancers choose who can see their profile (`visibility`: everyone, signed-in users only, or only the clients they work with or sent a bid to). The introduction video is a YouTube link, not an upload. A portfolio project has its own page and its own editor (`public/assets/js/portfolio.js`): details, preview, thumbnail; the server cuts the thumbnail (`ImageStore::thumbnail()`). Linked accounts are only links the freelancer typed: the site does not check them, and says so.
 
-A "Pakistan only" project (`talent_scope`) is shown only to freelancers whose profile says they are based in Pakistan, and to its client. Every list of projects uses `Project::open()->shownTo($viewer)` and every single project `isVisibleTo($viewer)`. The country is what the freelancer entered: nothing checks it until KYC is built.
+A "Pakistan only" project (`talent_scope`) is shown only to freelancers whose profile says they are based in Pakistan, and to its client. Every list of projects uses `Project::open()->shownTo($viewer)` and every single project `isVisibleTo($viewer)`. The country is what the freelancer entered; who checks an identity sees it next to the document.
 
 A project with a hired freelancer is open only to its client and that freelancer (`Project::isVisibleTo()`). Everyone else is sent to Find Work.
 
@@ -102,6 +103,14 @@ A project with a hired freelancer is open only to its client and that freelancer
 
 **Undertaking.** The freelancer signs the "Freelancing User Undertaking" with a bid, the client when accepting it; contracts from before it existed ask each side to sign. The text (English, Urdu, Sindhi) is in `config/undertaking.php`. Never edit a version that people have signed: add a new one and set `current`. The form is `<x-undertaking>`, a signature is drawn (saved as the lines of an SVG path) or typed, and the date is the server's. Both sides and admins can open it as one A4 page to print or save as PDF; a signature is never shown to anyone else.
 
+**Identity verification (KYC).** Freelancers and clients send a CNIC (both sides) or a passport, the details on it and a selfie from the camera at `/identity`; an admin compares them under Trust > Identity checks and approves or says what to correct. Site settings > Marketplace has the switch, and `App\Support\Identity` is the only place that reads it:
+
+- *Off*: nothing about it is shown.
+- *Optional* (the start): a verified person gets the “Identity verified” badge, nothing else changes.
+- *Required*: a freelancer has to send the documents before the first bid, and a contract starts only when both sides are verified. Running contracts are never stopped.
+
+Super admins can open documents, and moderators only when "Identity documents" is switched on for them on the Admins page. Opening them is written in the activity log. The same document on another account is shown to the admin, and one that belongs to a suspended account cannot be approved. The name on the account cannot be changed while documents are being checked or after they were approved. The check is done by people: it cannot tell whether NADRA really issued a card.
+
 The platform does not handle payments: a bid and its contract only record the agreed amount, and "earnings" on the freelancer dashboard are the milestones clients approved.
 
 ## Security
@@ -110,6 +119,7 @@ The platform does not handle payments: a bid and its contract only record the ag
 - **SQL:** all queries go through Eloquent or have `?` for values. Sorting and columns are chosen from fixed lists, never taken from the address.
 - **Scripts:** the `Content-Security-Policy` header (`App\Support\Csp`) lets browsers run only our own scripts. JavaScript or HTML under Website > Custom code, or Google Tag Manager, switches that rule off on the public pages.
 - **Logins:** limits per person, address and account, email codes (optional) for users and admins, and other browsers are logged out when the password changes. An admin who cannot get in: `php artisan admin:create "Name" email --reset` prints a new password.
+- **Identity documents:** pictures and details are encrypted with `APP_KEY` (`App\Services\IdentityFiles`), so a copy of the files or the database alone shows nothing. Without that key they cannot be read again: keep a copy of it, apart from the backups. `identity:purge` deletes pictures, name, number and date of birth 30 days after the decision (`identity_days` in Site settings) and keeps the result, the last 4 characters and a code that recognises the same document.
 - `tests/Feature/SecurityTest.php` tries these attacks. `composer audit` lists known weaknesses in packages; run it every month.
 
 ## Going live
@@ -138,7 +148,7 @@ In `.env`:
 - The `PUSHER_` keys and `BROADCAST_CONNECTION=pusher` for instant chat (optional)
 - `TRUSTED_PROXIES` only when the site sits behind Cloudflare or a load balancer: its addresses, or `*`. Without it the limits on logins and forms count every visitor as the proxy
 
-One cron job, every minute, sends queued emails, ends finished contracts (`contracts:end-finished`, every hour: all milestones approved a week ago, `auto_end_days` in Site settings > Marketplace) and runs the daily jobs: old email codes, activity of users after a year, notifications of users and admins after 10 days (`notifications_keep_days`), freelancers whose "Not available until" date has come (`freelancers:available-again`), and the messages and chat files of a contract's chat 30 days after the contract ended (`chats:purge`; both sides see the date in the closed chat, and `chat_keep_days` in `config/marketplace.php` sets the days). Without the cron, emails stay in the queue and old chats are never deleted:
+One cron job, every minute, sends queued emails, ends finished contracts (`contracts:end-finished`, every hour: all milestones approved a week ago, `auto_end_days` in Site settings > Marketplace) and runs the daily jobs: old email codes, activity of users after a year, notifications of users and admins after 10 days (`notifications_keep_days`), freelancers whose "Not available until" date has come (`freelancers:available-again`), identity documents 30 days after the decision (`identity:purge`), and the messages and chat files of a contract's chat 30 days after the contract ended (`chats:purge`; both sides see the date in the closed chat, and `chat_keep_days` in `config/marketplace.php` sets the days). Without the cron, emails stay in the queue and old chats are never deleted:
 
 ```
 * * * * * cd /path/to/iwork4sindh-freelance && php artisan schedule:run >> /dev/null 2>&1

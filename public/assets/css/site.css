@@ -28,6 +28,7 @@ a.fl-port { display: block; }
 .soon .icon-box { margin: 0 auto var(--s-5); }
 .soon .row { justify-content: center; flex-wrap: wrap; }
 button:disabled { cursor: not-allowed; }
+.btn:disabled { opacity: .5; box-shadow: none; transform: none; }
 .pre-line { white-space: pre-line; overflow-wrap: anywhere; }
 .fl-photo-btn { position: absolute; right: 0; bottom: 0; cursor: pointer; }
 .fl-photo-btn:focus-within { outline: 2px solid var(--primary-500); outline-offset: 2px; }

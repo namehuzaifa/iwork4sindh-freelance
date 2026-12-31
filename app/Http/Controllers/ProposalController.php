@@ -13,6 +13,7 @@ use App\Models\Service;
 use App\Models\Undertaking;
 use App\Models\User;
 use App\Models\UserActivity;
+use App\Support\Identity;
 use App\Support\Notify;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -65,6 +66,11 @@ class ProposalController extends Controller
         if ($problem = $this->cannotApply($user, $project)) {
             return redirect()->route('projects.show', $project)->with('error', $problem);
         }
+        if ($problem = Identity::cannotBid($user)) {
+            $request->session()->put(IdentityController::NEXT, [route('proposals.create', $project), $project->title]);
+
+            return redirect()->route('identity')->with('error', $problem);
+        }
 
         return view('proposals.create', [
             'project' => $project->load(['client.clientProfile', 'skills']),
@@ -89,7 +95,7 @@ class ProposalController extends Controller
     public function store(ProposalRequest $request, Project $project): JsonResponse
     {
         $user = $request->user();
-        if ($problem = $this->cannotApply($user, $project)) {
+        if ($problem = $this->cannotApply($user, $project) ?? Identity::cannotBid($user)) {
             abort(422, $problem);
         }
         $data = $request->validated();

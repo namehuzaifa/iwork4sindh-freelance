@@ -15,6 +15,7 @@
       <div class="row"><a class="btn btn-outline" href="{{ $user->profile_url }}"><i class="bi bi-eye"></i>View profile</a><a class="btn btn-primary" href="{{ route('find-work') }}"><i class="bi bi-search"></i>Find work</a></div>
     </div>
     @if (session('status'))<x-note>{{ session('status') }}</x-note>@endif
+    <x-identity-callout :user="$user" />
     @if ($welcome)
       <div class="fl-start"><h2>Get started</h2><p>Three steps to your first project.</p><div class="fl-start__steps">
         <div class="fl-start__step is-done"><div class="row"><span class="fl-start__n"><i class="bi bi-check-lg"></i></span><strong>Create your profile</strong></div><p>Title, skills, rate and location added.</p><a class="link-arrow" href="{{ $user->profile_url }}">View your profile <i class="bi bi-arrow-right"></i></a></div>
@@ -56,6 +57,7 @@
           @endif
           <a class="btn btn-soft btn-block btn-sm mt-4" href="{{ route('freelancer.profile.edit') }}">{{ $todo->isEmpty() ? 'Edit profile' : 'Improve profile' }}</a>
         </div>
+        <x-identity-card :user="$user" />
         <div class="card"><h2 class="card-title tag-title">Earnings overview</h2>
           @forelse ($earnings as $currency => $total)
             <div class="fl-amount fl-amount--lg">{{ \App\Support\Money::format($total, $currency) }}</div>
